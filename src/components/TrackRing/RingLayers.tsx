@@ -641,25 +641,25 @@ export function RingCenter({
       ) : weather ? (
         <g data-testid="ring-center-weather" aria-label="Track weather">
           {[
-            { label: "TRACK", value: weather.track, x: cx - 72, tone: "rgb(var(--color-orange))", Icon: Thermometer },
-            { label: "AIR", value: weather.air, x: cx - 23, tone: "rgb(var(--color-teal))", Icon: ThermometerSun },
-            { label: "HUMIDITY", value: weather.humidity, x: cx + 26, tone: "rgb(var(--color-blue))", Icon: Droplets },
+            { label: "TRACK", value: weather.track, x: cx - 72, tone: "orange", Icon: Thermometer },
+            { label: "AIR", value: weather.air, x: cx - 23, tone: "teal", Icon: ThermometerSun },
+            { label: "HUMIDITY", value: weather.humidity, x: cx + 26, tone: "blue", Icon: Droplets },
           ].map(({ label, value, x, tone, Icon }) => (
-            <g key={label}>
-              <rect x={x} y={cy + weatherY} width={46} height={weatherTileHeight} rx={3} fill={PANEL} />
-              <rect x={x + 4} y={cy + weatherY} width={38} height={1.4} rx={0.7} fill={tone} opacity={0.9} />
+            <g key={label} data-testid={`ring-weather-${label.toLowerCase()}`}>
+              <rect x={x} y={cy + weatherY} width={46} height={weatherTileHeight} rx={3} fill={`rgb(var(--color-${tone}-tint))`} stroke={`rgb(var(--color-${tone}-line))`} strokeWidth={0.6} />
+              <rect x={x + 4} y={cy + weatherY} width={38} height={1.4} rx={0.7} fill={`rgb(var(--color-${tone}))`} />
               <Icon
                 x={x + 5}
                 y={cy + weatherY + weatherTileHeight * 0.32 - 3}
                 size={6}
                 strokeWidth={2}
-                color={muted}
+                color={`rgb(var(--color-${tone}-fg))`}
                 aria-hidden="true"
               />
-              <text x={x + 13} y={cy + weatherY + weatherTileHeight * 0.32} textAnchor="start" fontSize={4.6} fill={muted} fontWeight="700" letterSpacing="0.06em" dominantBaseline="middle">
+              <text x={x + 13} y={cy + weatherY + weatherTileHeight * 0.32} textAnchor="start" fontSize={4.6} fill={`rgb(var(--color-${tone}-fg))`} fontWeight="700" letterSpacing="0.06em" dominantBaseline="middle">
                 {label}
               </text>
-              <text x={x + 23} y={cy + weatherY + weatherTileHeight * (label === "HUMIDITY" ? 0.62 : 0.7)} textAnchor="middle" fontSize={8.5} fontFamily={MONO} fill={fg} fontWeight="800" dominantBaseline="middle">
+              <text x={x + 23} y={cy + weatherY + weatherTileHeight * (label === "HUMIDITY" ? 0.62 : 0.7)} textAnchor="middle" fontSize={9.5} fontFamily={MONO} fill={fg} fontWeight="800" dominantBaseline="middle">
                 {value}
               </text>
               {label === "HUMIDITY" && Number.isFinite(weather.humidityPct) && (
@@ -671,7 +671,7 @@ export function RingCenter({
                     width={34 * Math.min(1, Math.max(0, weather.humidityPct / 100))}
                     height={1.6}
                     rx={0.8}
-                    fill={tone}
+                    fill={`rgb(var(--color-${tone}))`}
                   />
                 </g>
               )}
@@ -693,8 +693,9 @@ export function RingCenter({
               stroke={weather.raining ? "rgb(var(--color-blue-line))" : "none"}
               strokeWidth={0.6}
             />
-            <Wind x={-67} y={weatherBottomHeight * 0.32 - 3} size={6} strokeWidth={2} color={muted} aria-hidden="true" />
+            <Wind x={-67} y={weatherBottomHeight * 0.32 - 3} size={6} strokeWidth={2} color="rgb(var(--color-teal-fg))" aria-hidden="true" />
             <text x={-59} y={weatherBottomHeight * 0.32} fontSize={4.6} fontWeight="700" fill={muted} letterSpacing="0.06em">WIND</text>
+            <circle cx={-63 + windArrowSize / 2} cy={weatherBottomHeight * 0.7} r={5.5} fill="rgb(var(--color-teal-tint))" stroke="rgb(var(--color-teal-line))" strokeWidth={0.6} aria-hidden="true" />
             <g
               data-testid="ring-weather-wind-arrow"
               transform={`rotate(${windFlowDeg} ${-63 + windArrowSize / 2} ${weatherBottomHeight * 0.7})`}
@@ -704,11 +705,11 @@ export function RingCenter({
                 y={weatherBottomHeight * 0.7 - windArrowSize / 2}
                 size={windArrowSize}
                 strokeWidth={2.4}
-                color={fg}
+                color="rgb(var(--color-teal-fg))"
                 aria-hidden="true"
               />
             </g>
-            <text x={-52} y={weatherBottomHeight * 0.7} fontSize={6} fontFamily={MONO} fontWeight="700" fill={fg} textAnchor="start">
+            <text x={-52} y={weatherBottomHeight * 0.7} fontSize={6.5} fontFamily={MONO} fontWeight="700" fill={fg} textAnchor="start">
               {weather.wind}
             </text>
             {weather.raining ? (
@@ -732,9 +733,7 @@ export function RingCenter({
             )}
             <text x={16} y={weatherBottomHeight * 0.32} fontSize={4.6} fontWeight="700" fill={weather.raining ? rainFg : muted} letterSpacing="0.06em">RAINFALL</text>
             {weather.raining && (
-              <circle cx={12} cy={weatherBottomHeight * 0.7} r={2.2} fill={rainFg} aria-hidden="true">
-                <animate attributeName="opacity" values="1;0.35;1" dur="1.6s" repeatCount="indefinite" />
-              </circle>
+              <circle cx={12} cy={weatherBottomHeight * 0.7} r={2.2} fill={rainFg} aria-hidden="true" />
             )}
             <text
               x={weather.raining ? 18 : 11}
