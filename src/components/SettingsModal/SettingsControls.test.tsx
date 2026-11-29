@@ -538,6 +538,15 @@ describe("SettingsControls", () => {
     expect(screen.getByRole("button", { name: "Live preview Show" })).toHaveAttribute("aria-expanded", "false");
   });
 
+  it("explains that DRS / Overtake Mode gap rings do not confirm eligibility", () => {
+    render(<SettingsBody initialTab="track" />);
+    const row = screen.getByText("DRS / Overtake Mode gap rings").parentElement!.parentElement!;
+    expect(row).toHaveTextContent("within 1 s of the car ahead");
+    expect(row).toHaveTextContent("does not confirm eligibility at a detection point");
+    fireEvent.click(within(row).getByRole("switch"));
+    expect(state.setSetting).toHaveBeenCalledWith("mapShowBattleRings", false);
+  });
+
   it.each([
     ["2d", "Monza production track map"],
     ["3d", "circuit 1 3D track map"],

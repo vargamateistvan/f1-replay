@@ -19,7 +19,7 @@ const CAR_OPTIONS: readonly Option[] = [
   ["mapShowDriverAcronym", "Driver labels"],
   ["mapShowDriverNumberInside", "Driver numbers"],
   ["mapShowCompoundBadges", "Tyre badges"],
-  ["mapShowBattleRings", "DRS battle rings"],
+  ["mapShowBattleRings", "DRS / Overtake Mode gap rings"],
   ["mapShowDriverHud", "Focused driver HUD"],
 ];
 const WEATHER_2D: OptionGroup = { label: "Weather", options: [

@@ -1191,7 +1191,7 @@ export default function RaceWeekend() {
       return null;
     return latestIntervalSeconds(intervals.data, sessionStartMs + tSlow);
   }, [intervals.data, sessionStartMs, tSlow, isMapVisible]);
-  // Cars within 1.0 s of the car ahead → highlight DRS battle on the map.
+  // Highlight cars within 1.0 s of the car ahead, not detection-point eligibility.
   const battlingDrivers = useMemo(
     () =>
       intervalSeconds ? battlingFrom(intervalSeconds, 1.0) : new Set<number>(),

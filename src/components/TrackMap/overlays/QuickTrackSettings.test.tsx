@@ -51,6 +51,15 @@ describe("QuickTrackSettings", () => {
     expect(light).toHaveAttribute("aria-checked", "false");
   });
 
+  it.each(["2d", "ring", "3d"] as const)("toggles DRS / Overtake Mode gap rings in %s", (view) => {
+    open(view);
+    const option = screen.getByRole("switch", { name: "DRS / Overtake Mode gap rings" });
+    expect(option).toHaveAttribute("aria-checked", "false");
+    fireEvent.click(option);
+    expect(useSettings.getState().mapShowBattleRings).toBe(true);
+    expect(option).toHaveAttribute("aria-checked", "true");
+  });
+
   it.each([false, true])("groups timing controls by purpose (mobile: %s)", (mobileTiming) => {
     render(<QuickTrackSettings view="timing" buttonClass="test-button" mobileTiming={mobileTiming} />);
     fireEvent.click(screen.getByRole("button", { name: "Quick timing settings" }));

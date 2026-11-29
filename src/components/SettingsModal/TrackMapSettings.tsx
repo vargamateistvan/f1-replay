@@ -391,7 +391,7 @@ export function TrackMapSettings({
         {row("mapShowDriverAcronym", "Driver acronym labels", "Show 3-letter driver labels next to cars")}
         {row("mapShowDriverNumberInside", "Driver number inside dot", "Show the driver number centred in each car marker")}
         {row("mapShowCompoundBadges", "Tyre compound badges", "Compound colour on each car marker")}
-        {row("mapShowBattleRings", "DRS battle rings", "Highlight drivers within 1 s of the car ahead")}
+        {row("mapShowBattleRings", "DRS / Overtake Mode gap rings", "Highlight drivers within 1 s of the car ahead. The current gap does not confirm eligibility at a detection point")}
         {is3d &&
           row(
             "mapView3dCarModels",
