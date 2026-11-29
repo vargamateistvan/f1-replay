@@ -659,6 +659,8 @@ export function TrackRing({
     focusPosition === null || focusPosition <= 1
       ? null
       : Array.from(positionByDriver ?? []).find(([, position]) => position === focusPosition - 1)?.[0] ?? null;
+  const aheadDriverData = focusAheadDriver === null ? undefined : driverByNumber.get(focusAheadDriver);
+  const behindDriverData = focusBehindDriver === null ? undefined : driverByNumber.get(focusBehindDriver);
   const focusGapBehind =
     focusBehindDriver === null
       ? null
@@ -680,6 +682,10 @@ export function TrackRing({
           gapBehind: focusGapBehind,
           aheadNeighbour: focusAheadDriver,
           behindNeighbour: focusBehindDriver,
+          aheadAcronym: focusAheadDriver === null ? null : aheadDriverData?.name_acronym || `#${focusAheadDriver}`,
+          behindAcronym: focusBehindDriver === null ? null : behindDriverData?.name_acronym || `#${focusBehindDriver}`,
+          aheadColor: teamColor(aheadDriverData?.team_colour, "rgb(var(--color-fg))"),
+          behindColor: teamColor(behindDriverData?.team_colour, "rgb(var(--color-fg))"),
           aheadSeconds: gapTrendSeconds(focusGapRow, focusGapAhead),
           behindSeconds: gapTrendSeconds(
             focusBehindDriver === null ? undefined : intervalRows?.get(focusBehindDriver),

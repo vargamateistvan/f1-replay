@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { cloneElement } from "react";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import type { Driver, Lap, Location, Stint, Weather } from "@/api/types";
 import {
   RING_CARDINAL_LABEL_RADIUS,
@@ -483,7 +483,7 @@ describe("TrackRing", () => {
     expect(driverInfo).toHaveTextContent("LEC");
     expect(driverInfo).toHaveTextContent("#16");
     expect(driverInfo).toHaveTextContent("AHEAD+1.234");
-    expect(driverInfo).toHaveTextContent("BEHIND+0.840");
+    expect(driverInfo).toHaveTextContent("BEHINDVER+0.840");
     expect(driverInfo).toHaveTextContent("MEDIUM · 12L");
     expect(driverInfo.querySelectorAll("rect")).toHaveLength(3);
     expect(screen.getByLabelText("Tyre: MEDIUM")).toBeInTheDocument();
@@ -491,6 +491,37 @@ describe("TrackRing", () => {
     expect(driverInfo.querySelector(".lucide-chevron-down")).not.toBeNull();
     expect(screen.queryByText("LAP")).not.toBeInTheDocument();
     expect(screen.queryByTestId("ring-center-empty")).not.toBeInTheDocument();
+  });
+
+  it("shows and updates the neighbouring driver codes in the gap tiles", () => {
+    const field = [...drivers, { driver_number: 44, name_acronym: "HAM", team_colour: "E8002D" } as Driver];
+    const element = (positions: ReadonlyMap<number, number>, focus = 16) => (
+      <TrackRing sessionKey={1} drivers={field} locationData={[]} sessionStartMs={START}
+        focusDriver={focus} positionByDriver={positions}
+        intervalRows={new Map([
+          [16, { interval: 1.2, gap_to_leader: 1.2 }],
+          [44, { interval: 0.8, gap_to_leader: 2 }],
+          [1, { interval: 0.5, gap_to_leader: 2.5 }],
+        ])} />
+    );
+    const { rerender } = render(element(new Map([[1, 1], [16, 2], [44, 3]])));
+    const info = screen.getByTestId("ring-focused-driver-info");
+    expect(info).toHaveTextContent("AHEADVER+1.200");
+    expect(info).toHaveTextContent("BEHINDHAM+0.800");
+    expect(within(info).getByText("VER")).toHaveAttribute("fill", "#3671C6");
+    expect(within(info).getByText("HAM")).toHaveAttribute("fill", "#E8002D");
+    expect(screen.getByLabelText(/^Gap ahead:/)).toHaveAccessibleName(/VER/);
+    rerender(element(new Map([[44, 1], [16, 2], [1, 3]])));
+    expect(info).toHaveTextContent("AHEADHAM+1.200");
+    expect(info).toHaveTextContent("BEHINDVER+0.500");
+    expect(within(info).getByText("HAM")).toHaveAttribute("fill", "#E8002D");
+    expect(within(info).getByText("VER")).toHaveAttribute("fill", "#3671C6");
+    rerender(element(new Map([[77, 1], [16, 2], [1, 3]])));
+    expect(info).toHaveTextContent("AHEAD#77+1.200");
+    expect(within(info).getByText("#77")).toHaveAttribute("fill", "rgb(var(--color-fg))");
+    rerender(element(new Map([[16, 1], [1, 2]])));
+    expect(info).toHaveTextContent("AHEADLEADER");
+    expect(info).toHaveTextContent("BEHINDVER+0.500");
   });
 
   it("colours both gap trends relative to the focused driver and expires them independently", () => {

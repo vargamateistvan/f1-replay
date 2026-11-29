@@ -441,6 +441,10 @@ export function RingCenter({
     gapBehind: string | null;
     aheadNeighbour: number | null;
     behindNeighbour: number | null;
+    aheadAcronym: string | null;
+    behindAcronym: string | null;
+    aheadColor: string;
+    behindColor: string;
     aheadSeconds: number | null;
     behindSeconds: number | null;
     compound: Stint["compound"] | null;
@@ -619,7 +623,8 @@ export function RingCenter({
             <text x={cx - 58} y={cy + gapLabelY} textAnchor="start" fontSize={4.5} fill={muted} fontWeight="700" letterSpacing="0.1em" dominantBaseline="middle">
               AHEAD
             </text>
-            <text x={cx - 64} y={cy + gapValueY} textAnchor="start" fontSize={compactTelemetry ? 7 : 7.5} fontFamily={MONO} fill={trendColor("ahead")} fontWeight="800" dominantBaseline="middle" aria-label={`Gap ahead: ${formatCenterGap(focusInfo.gapAhead)}${gapTrends.ahead ? `, ${gapTrends.ahead}` : ""}`}>
+            {focusInfo.aheadAcronym && <text x={cx - 10} y={cy + gapLabelY} textAnchor="end" fontSize={5.5} fill={focusInfo.aheadColor} fontWeight="800" dominantBaseline="middle">{focusInfo.aheadAcronym}</text>}
+            <text x={cx - 64} y={cy + gapValueY} textAnchor="start" fontSize={compactTelemetry ? 7 : 7.5} fontFamily={MONO} fill={trendColor("ahead")} fontWeight="800" dominantBaseline="middle" aria-label={`Gap ahead: ${formatCenterGap(focusInfo.gapAhead)}${focusInfo.aheadAcronym ? `, ${focusInfo.aheadAcronym}` : ""}${gapTrends.ahead ? `, ${gapTrends.ahead}` : ""}`}>
               {formatCenterGap(focusInfo.gapAhead)}
             </text>
             {gapTrends.ahead && <text x={cx - 11} y={cy + gapValueY} textAnchor="end" fontSize={6} fill={trendColor("ahead")} dominantBaseline="middle" aria-hidden="true">{gapTrends.ahead === "gaining" ? "▲" : "▼"}</text>}
@@ -627,7 +632,8 @@ export function RingCenter({
             <text x={cx + 17} y={cy + gapLabelY} textAnchor="start" fontSize={4.5} fill={muted} fontWeight="700" letterSpacing="0.1em" dominantBaseline="middle">
               BEHIND
             </text>
-            <text x={cx + 11} y={cy + gapValueY} textAnchor="start" fontSize={compactTelemetry ? 7 : 7.5} fontFamily={MONO} fill={trendColor("behind")} fontWeight="800" dominantBaseline="middle" aria-label={`Gap behind: ${formatCenterGap(focusInfo.gapBehind)}${gapTrends.behind ? `, ${gapTrends.behind}` : ""}`}>
+            {focusInfo.behindAcronym && <text x={cx + 65} y={cy + gapLabelY} textAnchor="end" fontSize={5.5} fill={focusInfo.behindColor} fontWeight="800" dominantBaseline="middle">{focusInfo.behindAcronym}</text>}
+            <text x={cx + 11} y={cy + gapValueY} textAnchor="start" fontSize={compactTelemetry ? 7 : 7.5} fontFamily={MONO} fill={trendColor("behind")} fontWeight="800" dominantBaseline="middle" aria-label={`Gap behind: ${formatCenterGap(focusInfo.gapBehind)}${focusInfo.behindAcronym ? `, ${focusInfo.behindAcronym}` : ""}${gapTrends.behind ? `, ${gapTrends.behind}` : ""}`}>
               {formatCenterGap(focusInfo.gapBehind)}
             </text>
             {gapTrends.behind && <text x={cx + 64} y={cy + gapValueY} textAnchor="end" fontSize={6} fill={trendColor("behind")} dominantBaseline="middle" aria-hidden="true">{gapTrends.behind === "gaining" ? "▲" : "▼"}</text>}
