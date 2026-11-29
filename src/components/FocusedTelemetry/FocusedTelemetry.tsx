@@ -377,7 +377,6 @@ function DriverHud({
         brake={sample.brake}
         widget={widget}
       />
-      <TelemetryDrsBadge drs={sample.drs} />
     </div>
   );
 
@@ -427,11 +426,18 @@ function DriverHud({
               metricSystem={metricSystem}
               widget={widget}
             />
-            <TelemetryGear
-              gear={sample.n_gear}
-              size={widget ? "widget" : "panel"}
-              showLabel
-            />
+            <div className="flex items-center gap-1">
+              <TelemetryGear
+                gear={sample.n_gear}
+                size={widget ? "widget" : "panel"}
+                showLabel
+              />
+              <TelemetryDrsBadge
+                drs={sample.drs}
+                compact={widget}
+                showState={widget}
+              />
+            </div>
           </>
         )}
       </div>

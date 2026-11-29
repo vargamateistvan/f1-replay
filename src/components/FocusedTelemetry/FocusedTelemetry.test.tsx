@@ -127,6 +127,12 @@ describe("FocusedTelemetry", () => {
     if (layout === "widget") {
       expect(screen.getByText("Driver telemetry")).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Clear focus" })).not.toHaveClass("hidden");
+      const drsState = screen.getByText("DRS OPEN");
+      expect(drsState.parentElement).toContainElement(
+        screen.getByTitle("Neutral"),
+      );
+    } else {
+      expect(screen.getByText("DRS")).toBeInTheDocument();
     }
   });
 
@@ -181,13 +187,37 @@ describe("FocusedTelemetry", () => {
     expect(screen.getByTitle("DRS eligible (raw value 8)")).toBeInTheDocument();
   });
 
+  it("shows the closed DRS state in compact telemetry", () => {
+    state.windowData = [{
+      date: "2024-01-01T00:00:10.000Z",
+      speed: 280,
+      n_gear: 7,
+      rpm: 11500,
+      throttle: 100,
+      brake: 0,
+      drs: 0,
+    }];
+
+    render(
+      <FocusedTelemetry
+        layout="widget"
+        sessionKey={1}
+        driver={driverA}
+        sessionStartMs={Date.parse("2024-01-01T00:00:00.000Z")}
+        onClear={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText("DRS OFF")).toBeInTheDocument();
+  });
+
   it.each([false, true])("shows the ring driver photo and acronym, expanded=%s", (expanded) => {
     state.windowData = [{
       date: "2024-01-01T00:00:05.000Z", speed: 250, n_gear: 6,
-      rpm: 11000, throttle: 95, brake: 0, drs: null,
+      rpm: 11000, throttle: 95, brake: 0, drs: 8,
     }, {
       date: "2024-01-01T00:00:10.000Z", speed: 280, n_gear: 7,
-      rpm: 11500, throttle: 100, brake: 0, drs: null,
+      rpm: 11500, throttle: 100, brake: 0, drs: 8,
     }];
     render(
       <FocusedTelemetry layout="ring" expandedRing={expanded} sessionKey={1}
@@ -195,6 +225,7 @@ describe("FocusedTelemetry", () => {
         sessionStartMs={Date.parse("2024-01-01T00:00:00.000Z")} onClear={vi.fn()} />,
     );
     expect(screen.getByText("280")).toBeInTheDocument();
+    expect(screen.getByText("DRS READY")).toBeInTheDocument();
     expect(screen.getByTitle("Gear 7")).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "11500 rpm" })).toBeInTheDocument();
     expect(screen.getByTestId("focused-speed-trace")).toBeInTheDocument();
