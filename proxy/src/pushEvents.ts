@@ -9,6 +9,7 @@ export interface PushSession {
   session_key: number;
   meeting_key: number;
   year: number;
+  meeting_name: string;
   session_name: string;
   session_type: string;
   date_start: string;

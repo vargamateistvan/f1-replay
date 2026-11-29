@@ -7,7 +7,7 @@ import { build } from "esbuild";
 import { resolve } from "node:path";
 import { DEFAULT_PUSH_PREFERENCES } from "../../src/utils/pushPreferences";
 import { discoverPushAlerts } from "../src/pushDiscovery";
-import { cleanPushAlerts, processPushAlerts } from "../src/pushDelivery";
+import { cleanPushAlerts, processPushAlerts, pushNotificationTitle } from "../src/pushDelivery";
 import type { Env } from "../src/index";
 
 const now = Date.parse("2026-07-05T13:50:00Z");
@@ -80,7 +80,9 @@ beforeEach(async () => {
     }
     if (apiStatus !== 200) return new Response(null, { status: apiStatus, headers: { "Retry-After": "120" } });
     if (url.includes("/sessions?")) return Response.json([calendar]);
-    if (url.includes("/meetings?")) return Response.json([{ meeting_key: 2, is_cancelled: false }]);
+    if (url.includes("/meetings?")) return Response.json([{
+      meeting_key: 2, meeting_name: "Qatar Grand Prix", is_cancelled: false,
+    }]);
     if (url.includes("/race_control?")) return Response.json(controls);
     if (url.includes("/session_result?")) return Response.json(resultRows);
     if (url.includes("/drivers?")) return Response.json(driverRows);
@@ -97,6 +99,16 @@ describe("automatic push pipeline", () => {
     await discoverPushAlerts(env, now);
     await discoverPushAlerts(env, now);
     expect(await env.NOTIFICATIONS!.prepare("SELECT count(*) AS count FROM push_alert_events").first()).toEqual({ count: 1 });
+    const storedEvent = await env.NOTIFICATIONS!.prepare(
+      "SELECT session_json FROM push_alert_events",
+    ).first<{ session_json: string }>();
+    expect(JSON.parse(storedEvent!.session_json).meeting_name).toBe("Qatar Grand Prix");
+    expect(pushNotificationTitle({
+      year: 2026, meeting_name: "Qatar Grand Prix", session_name: "Qualifying",
+    }, "results")).toBe("2026 Qatar Grand Prix Qualifying results");
+    expect(pushNotificationTitle({
+      year: 2026, meeting_name: "Qatar Grand Prix", session_name: "Qualifying",
+    }, "started")).toBe("2026 Qatar Grand Prix Qualifying");
     expect(await processPushAlerts(env)).toBe(true);
     const deliveries = await env.NOTIFICATIONS!.prepare("SELECT credential_hash, status FROM push_alert_deliveries").all();
     expect(deliveries.results).toEqual([{ credential_hash: "a", status: "sent" }]);
@@ -292,7 +304,9 @@ describe("automatic push pipeline", () => {
         const url = new URL(request.url);
         outbound.push(url.hostname);
         if (url.pathname === "/v1/sessions") return Response.json([realSession]);
-        if (url.pathname === "/v1/meetings") return Response.json([{ meeting_key: 2, is_cancelled: false }]);
+        if (url.pathname === "/v1/meetings") return Response.json([{
+          meeting_key: 2, meeting_name: "Qatar Grand Prix", is_cancelled: false,
+        }]);
         if (url.hostname === "web.push.apple.com") {
           expect(request.headers.get("content-encoding")).toBe("aes128gcm");
           expect((await request.arrayBuffer()).byteLength).toBeGreaterThan(0);

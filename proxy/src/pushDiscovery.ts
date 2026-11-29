@@ -16,7 +16,7 @@ function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-function sessionValid(value: unknown): value is PushSession {
+function sessionValid(value: unknown): value is Omit<PushSession, "meeting_name"> {
   return record(value) && Number.isSafeInteger(value.session_key) &&
     Number.isSafeInteger(value.meeting_key) && Number.isSafeInteger(value.year) &&
     typeof value.session_name === "string" && typeof value.session_type === "string" &&
@@ -94,16 +94,26 @@ async function discover(env: Env, now: number): Promise<void> {
       record(m) && Number.isSafeInteger(m.meeting_key) && typeof m.is_cancelled === "boolean")) {
       throw new Error("Invalid OpenF1 push calendar");
     }
-    const cancellations = new Map<number, boolean>();
+    const meetings = new Map<number, { name: string; isCancelled: boolean }>();
     for (const m of rawMeetings) {
-      if (record(m) && typeof m.meeting_key === "number" && typeof m.is_cancelled === "boolean") {
-        cancellations.set(m.meeting_key, m.is_cancelled);
+      if (record(m) && typeof m.meeting_key === "number" &&
+          typeof m.meeting_name === "string" && m.meeting_name.trim() !== "" &&
+          typeof m.is_cancelled === "boolean") {
+        meetings.set(m.meeting_key, { name: m.meeting_name, isCancelled: m.is_cancelled });
       }
     }
-    if (rawSessions.some((s) => !cancellations.has(s.meeting_key))) {
+    if (rawSessions.some((s) => !meetings.has(s.meeting_key))) {
       throw new Error("Incomplete OpenF1 push calendar");
     }
-    sessions.push(...rawSessions.map((s) => ({ ...s, is_cancelled: s.is_cancelled || cancellations.get(s.meeting_key) === true })));
+    sessions.push(...rawSessions.map((s) => {
+      const meeting = meetings.get(s.meeting_key);
+      if (!meeting) throw new Error("Incomplete OpenF1 push calendar");
+      return {
+        ...s,
+        meeting_name: meeting.name,
+        is_cancelled: s.is_cancelled || meeting.isCancelled,
+      };
+    }));
   }
   await db.prepare(`
     INSERT INTO push_alert_state (key, value, updated_at) VALUES ('calendar', ?, ?)

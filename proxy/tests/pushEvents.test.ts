@@ -5,7 +5,8 @@ import {
 
 const start = Date.parse("2026-07-05T14:00:00Z");
 const session: PushSession = {
-  session_key: 10, meeting_key: 2, year: 2026, session_name: "Qualifying",
+  session_key: 10, meeting_key: 2, year: 2026, meeting_name: "Qatar Grand Prix",
+  session_name: "Qualifying",
   session_type: "Qualifying", date_start: new Date(start).toISOString(),
   date_end: new Date(start + 60 * 60_000).toISOString(), is_cancelled: false,
 };

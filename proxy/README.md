@@ -8,6 +8,8 @@ The Worker supports encrypted test pushes and implements opt-in automatic
 reminders, confirmed starts and results. The checked-in `wrangler.toml` enables
 automatic alerts and binds the required queues; create the queues and apply the
 migrations before deploying. Existing subscriptions do not opt in automatically.
+Automatic notification titles include the year, race weekend and session, for
+example `2026 Qatar Grand Prix Qualifying results`.
 
 The frontend manifest allows Home Screen installation. The root service worker
 handles only push and notification clicks; it does not intercept requests,

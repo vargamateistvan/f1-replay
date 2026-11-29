@@ -49,6 +49,7 @@ function sessionFromJson(value: string): PushSession {
   }
   return {
     session_key: s.session_key, meeting_key: s.meeting_key, year: s.year,
+    meeting_name: typeof s.meeting_name === "string" ? s.meeting_name : "",
     session_name: s.session_name, session_type: s.session_type, date_start: s.date_start,
     date_end: s.date_end, is_cancelled: s.is_cancelled,
   };
@@ -100,6 +101,14 @@ function retryTime(response: Response, now: number, attempts: number): number {
     seconds ? now + seconds * 1000 : Number.isFinite(date) ? date : 0);
 }
 
+export function pushNotificationTitle(
+  session: Pick<PushSession, "year" | "meeting_name" | "session_name">,
+  kind: PushEvent["kind"],
+): string {
+  const title = `${session.year} ${session.meeting_name} ${session.session_name}`;
+  return kind === "results" ? `${title} results` : title;
+}
+
 async function finish(db: D1Database, row: DeliveryRow, token: string, status: string, nextAttempt = 0): Promise<void> {
   await db.prepare(`
     UPDATE push_alert_deliveries SET status = ?, next_attempt = ?, lease_token = NULL, lease_until = 0
@@ -141,7 +150,7 @@ async function sendOne(env: Env, row: DeliveryRow, token: string, sessions: Push
       endpoint: device.endpoint, keys: { p256dh: device.p256dh, auth: device.auth },
     });
     const payload = await buildPushPayload({
-      data: { version: 1, title: `${session.session_name} · ${session.year}`, body, tag: row.event_key, url },
+      data: { version: 1, title: pushNotificationTitle(session, row.kind), body, tag: row.event_key, url },
       options: { ttl: Math.max(1, Math.floor((row.expires_at - now) / 1000)) },
     }, { ...subscription, expirationTime: null }, {
       subject: env.VAPID_SUBJECT!, publicKey: env.VAPID_PUBLIC_KEY!, privateKey: env.VAPID_PRIVATE_KEY!,
