@@ -18,9 +18,7 @@ import { teamColor } from "@/utils/color";
 import { laneDuration } from "@/utils/pit";
 import {
   PIT_LANE_FALLBACK_MS,
-  TELEMETRY_RPM_BAR_MAX,
-  TELEMETRY_RPM_HIGH,
-  TELEMETRY_RPM_SHIFT,
+  TELEMETRY_SPEED_ALERT_KMH,
   TELEMETRY_SPEED_BAR_MAX_KMH,
 } from "@/constants";
 import { deriveFinishedDrivers } from "@/utils/finish";
@@ -58,6 +56,12 @@ import { extractInvolvedDriverNumbers } from "@/utils/driverEvents";
 import { DriverHeadshot } from "@/components/DriverHeadshot";
 import { TOKEN_HEX } from "@/designTokens";
 import type { PitBattle } from "@/utils/undercut";
+import {
+  TelemetryDrsBadge,
+  TelemetryGear,
+  TelemetryPedals,
+  TelemetryShiftLights,
+} from "@/components/TelemetryReadouts/TelemetryReadouts";
 
 interface Props {
   readonly drivers: Driver[];
@@ -310,80 +314,6 @@ function clampPct(value: number) {
   return Math.max(0, Math.min(100, value));
 }
 
-type PedalPhase = "brake" | "full" | "lift" | "partial";
-
-function pedalPhase(throttle: number, brake: number): PedalPhase {
-  if (brake >= 10) return "brake";
-  if (throttle >= 98) return "full";
-  if (throttle < 15) return "lift";
-  return "partial";
-}
-
-// Same solid-fill badge vocabulary as the DRS / status badges in the tower.
-const PEDAL_PHASE_BADGE: Record<PedalPhase, string> = {
-  brake: "bg-red text-red-on",
-  full: "bg-green text-green-on",
-  lift: "bg-orange text-orange-on",
-  partial: "bg-panel text-muted",
-};
-
-function PedalFill({
-  value,
-  color,
-  heightClass,
-}: {
-  value: number;
-  color: string;
-  heightClass: string;
-}) {
-  return (
-    <span className={`block ${heightClass} overflow-hidden bg-panel`}>
-      <span
-        className="block h-full transition-[width] duration-150 ease-out motion-reduce:transition-none"
-        style={{ width: `${clampPct(value)}%`, background: color }}
-      />
-    </span>
-  );
-}
-
-function PedalBars({
-  throttle,
-  brake,
-  widthClass,
-}: {
-  throttle: number;
-  brake: number;
-  widthClass: string;
-}) {
-  const t = Math.round(clampPct(throttle));
-  const b = Math.round(clampPct(brake));
-  const phase = pedalPhase(t, b);
-  const phaseLabel: Record<PedalPhase, string> = {
-    brake: "BRK",
-    full: "FULL",
-    lift: "LIFT",
-    partial: `${t}`,
-  };
-  return (
-    <span
-      role="img"
-      aria-label={`Throttle ${t}%, brake ${b}%`}
-      title={`Throttle ${t}% · Brake ${b}%`}
-      className={`mx-auto flex items-center gap-1.5 ${widthClass}`}
-    >
-      <span className="flex min-w-0 flex-1 flex-col gap-[2px]">
-        <PedalFill value={t} color={THROTTLE_COLOR} heightClass="h-[7px]" />
-        <PedalFill value={b} color={BRAKE_COLOR} heightClass="h-[4px]" />
-      </span>
-      <span
-        className={`flex w-[2rem] shrink-0 items-center justify-center px-1 py-0.5 text-center leading-none text-tiny font-black uppercase tracking-widest tabular-nums ${PEDAL_PHASE_BADGE[phase]}`}
-      >
-        {phaseLabel[phase]}
-      </span>
-    </span>
-  );
-}
-
 function PedalTrace({ throttle, brake }: { throttle: number; brake: number }) {
   const t = Math.round(clampPct(throttle));
   const b = Math.round(clampPct(brake));
@@ -410,46 +340,28 @@ function PedalTrace({ throttle, brake }: { throttle: number; brake: number }) {
   );
 }
 
-function revColor(rpm: number): string {
-  if (rpm >= TELEMETRY_RPM_SHIFT) return BRAKE_COLOR;
-  if (rpm >= TELEMETRY_RPM_HIGH) return TOKEN_HEX.orange;
-  return THROTTLE_COLOR;
+function isSpeedAlert(speedKmh: number): boolean {
+  return speedKmh > TELEMETRY_SPEED_ALERT_KMH;
 }
 
-function MeterBar({ pct, color }: { pct: number; color: string }) {
+function MeterBar({
+  pct,
+  alert,
+}: {
+  pct: number;
+  alert: boolean;
+}) {
   return (
     <span className="block h-[3px] overflow-hidden bg-panel">
       <span
-        className="block h-full transition-[width] duration-150 ease-out motion-reduce:transition-none"
-        style={{ width: `${Math.max(0, Math.min(100, pct))}%`, background: color }}
+        className={`block h-full transition-[width] duration-150 ease-out motion-reduce:transition-none ${alert ? "bg-red" : "bg-fg"}`}
+        style={{ width: `${Math.max(0, Math.min(100, pct))}%` }}
       />
     </span>
   );
 }
 
-function GearChip({ gear, sizeClass }: { gear: number; sizeClass: string }) {
-  const neutral = gear === 0;
-  return (
-    <span
-      className={`flex shrink-0 items-center justify-center border font-mono font-black tabular-nums leading-none ${sizeClass} ${
-        neutral
-          ? "border-orange/60 text-orange-fg"
-          : "border-panel bg-panel/60 text-fg"
-      }`}
-      title={neutral ? "Neutral" : `Gear ${gear}`}
-    >
-      {neutral ? "N" : gear}
-    </span>
-  );
-}
-
-function drsBadgeClass(open: boolean): string {
-  return open
-    ? "bg-green text-green-on shadow-[0_0_6px_rgb(var(--color-green)/0.6)]"
-    : "border border-panel text-muted";
-}
-
-/** Fixed-width parts (speed 2.5rem · gear 1rem · rpm 2.75rem · pedals · DRS
+/** Fixed-width parts (speed 2.5rem · gear 1rem · rpm shift lights · pedals · DRS
  *  1.75rem) so the column width only depends on whether DRS is shown. */
 function CombinedTelemetry({
   car,
@@ -462,37 +374,24 @@ function CombinedTelemetry({
   speedUnit: string;
   showDrs: boolean;
 }) {
-  const rpm = Math.max(0, Math.round(car.rpm));
-  const revPct = Math.min(100, (rpm / TELEMETRY_RPM_BAR_MAX) * 100);
-  const drsOpen = (car.drs ?? 0) >= 10;
   return (
     <span className="flex items-center gap-1.5 whitespace-nowrap font-mono tabular-nums leading-none">
       <span className="flex w-10 shrink-0 items-baseline justify-end gap-0.5">
-        <span className="text-compact font-bold text-fg">{speed}</span>
+        <span
+          className={`text-compact font-bold ${isSpeedAlert(car.speed) ? "text-red" : "text-fg"}`}
+        >
+          {speed}
+        </span>
         <span className="text-micro font-semibold tracking-wider text-muted">
           {speedUnit}
         </span>
       </span>
-      <GearChip gear={car.n_gear} sizeClass="h-4 w-4 text-caption" />
-      <span
-        role="img"
-        aria-label={`${rpm} rpm`}
-        title={`${rpm} rpm`}
-        className="flex w-11 shrink-0 flex-col gap-[3px]"
-      >
-        <span className="text-right text-tiny text-fg/80">
-          {rpm}
-          <span className="ml-0.5 text-micro text-muted">rpm</span>
-        </span>
-        <MeterBar pct={revPct} color={revColor(rpm)} />
-      </span>
+      <TelemetryGear gear={car.n_gear} size="compact" />
+      <TelemetryShiftLights rpm={car.rpm} compact showLabel={false} />
       <PedalTrace throttle={car.throttle} brake={car.brake} />
       {showDrs && (
-        <span
-          className={`w-7 shrink-0 py-[3px] text-center text-micro font-black uppercase tracking-widest transition-colors duration-150 motion-reduce:transition-none ${drsBadgeClass(drsOpen)}`}
-          title={`DRS raw value ${car.drs ?? 0}`}
-        >
-          DRS
+        <span className="flex w-7 shrink-0 justify-center">
+          <TelemetryDrsBadge drs={car.drs} compact />
         </span>
       )}
     </span>
@@ -684,7 +583,7 @@ export function LiveTiming({
   const showDrs = useMemo(() => {
     if (carData === undefined) return false;
     for (const c of carData.values()) {
-      if ((c.drs as unknown as number | null) != null) return true;
+      if (c.drs !== null) return true;
     }
     return false;
   }, [carData]);
@@ -1707,9 +1606,6 @@ export function LiveTiming({
   const combinedTelemetryWidthClass = showCombinedDrs
     ? "w-[12rem] min-w-[12rem]"
     : "w-[10rem] min-w-[10rem]";
-  const pedalBarsWidthClass = compactDriverColumn
-    ? "w-[4.5rem]"
-    : "w-[5.25rem]";
   const tableMinWidthClass = showTelemetry
     ? compactDriverColumn
       ? "min-w-[62rem]"
@@ -2100,8 +1996,6 @@ export function LiveTiming({
               const gearDisplay = car
                 ? String(car.n_gear === 0 ? "N" : car.n_gear)
                 : "-";
-              const drsValue = car?.drs ?? 0;
-              const drsDisplay = car ? (drsValue >= 10 ? "ON" : "OFF") : "--";
               const pb = personalBestMap.get(num) ?? {
                 s1: null,
                 s2: null,
@@ -2385,13 +2279,15 @@ export function LiveTiming({
                                   </span>
                                 )}
                                 {showDrs && columns.drs && (
-                                  <span
-                                    className={`inline-flex min-w-0 items-center gap-1 ${car && (car.drs ?? 0) >= 10 ? "text-green-fg" : "text-muted"}`}
-                                  >
-                                    <span className="text-muted/80">DRS</span>
-                                    <span className="w-[3ch] text-right">
-                                      {drsDisplay}
-                                    </span>
+                                  <span className="inline-flex min-w-0 items-center gap-1">
+                                    {car ? (
+                                      <TelemetryDrsBadge
+                                        drs={car.drs}
+                                        compact
+                                      />
+                                    ) : (
+                                      <span className="text-muted">—</span>
+                                    )}
                                   </span>
                                 )}
                                 {columns.thrBrk && (
@@ -2652,7 +2548,7 @@ export function LiveTiming({
                       {/* Speed */}
                       {columns.speed && (
                         <td
-                          className={`${speedColumnClass} ${rowCellPad} align-middle ${telemetryPadClass} text-right font-mono text-compact font-bold tabular-nums leading-none text-fg`}
+                          className={`${speedColumnClass} ${rowCellPad} align-middle ${telemetryPadClass} text-right font-mono text-compact font-bold tabular-nums leading-none ${car && isSpeedAlert(car.speed) ? "text-red" : "text-fg"}`}
                         >
                           {car && speedValue !== null ? (
                             <span className="flex flex-col gap-[3px]">
@@ -2662,7 +2558,7 @@ export function LiveTiming({
                                   (car.speed / TELEMETRY_SPEED_BAR_MAX_KMH) *
                                   100
                                 }
-                                color="#38bdf8"
+                                alert={isSpeedAlert(car.speed)}
                               />
                             </span>
                           ) : (
@@ -2676,10 +2572,7 @@ export function LiveTiming({
                           className={`${gearColumnClass} ${rowCellPad} align-middle ${telemetryCenterPadClass} text-center`}
                         >
                           {car ? (
-                            <GearChip
-                              gear={car.n_gear}
-                              sizeClass="mx-auto h-5 w-5 text-small"
-                            />
+                            <TelemetryGear gear={car.n_gear} />
                           ) : (
                             <span className="text-muted">—</span>
                           )}
@@ -2691,16 +2584,11 @@ export function LiveTiming({
                           className={`${rpmColumnClass} ${rowCellPad} align-middle ${telemetryPadClass} text-right font-mono text-caption tabular-nums leading-none text-fg/80`}
                         >
                           {car ? (
-                            <span
-                              className="flex flex-col gap-[3px]"
-                              title={`${Math.round(car.rpm)} rpm`}
-                            >
-                              {Math.round(car.rpm)}
-                              <MeterBar
-                                pct={(car.rpm / TELEMETRY_RPM_BAR_MAX) * 100}
-                                color={revColor(car.rpm)}
-                              />
-                            </span>
+                            <TelemetryShiftLights
+                              rpm={car.rpm}
+                              compact
+                              showLabel={false}
+                            />
                           ) : (
                             <span className="text-muted">—</span>
                           )}
@@ -2712,10 +2600,10 @@ export function LiveTiming({
                           className={`${pedalColumnClass} ${rowCellPad} align-middle ${telemetryCenterPadClass}`}
                         >
                           {car ? (
-                            <PedalBars
+                            <TelemetryPedals
                               throttle={car.throttle}
                               brake={car.brake}
-                              widthClass={pedalBarsWidthClass}
+                              compact
                             />
                           ) : (
                             <span className="block text-center text-muted">
@@ -2730,14 +2618,7 @@ export function LiveTiming({
                           className={`${drsColumnClass} ${rowCellPad} align-middle ${telemetryCenterPadClass} text-center`}
                         >
                           {car ? (
-                            <span
-                              className={`mx-auto flex min-w-[2rem] items-center justify-center px-1 py-0.5 text-center leading-none text-tiny font-black uppercase tracking-widest transition-colors duration-150 motion-reduce:transition-none ${drsBadgeClass(
-                                (car.drs ?? 0) >= 10,
-                              )}`}
-                              title={`DRS raw value ${car.drs ?? 0}`}
-                            >
-                              {(car.drs ?? 0) >= 10 ? "ON" : "OFF"}
-                            </span>
+                            <TelemetryDrsBadge drs={car.drs} compact />
                           ) : (
                             <span className="text-muted">—</span>
                           )}

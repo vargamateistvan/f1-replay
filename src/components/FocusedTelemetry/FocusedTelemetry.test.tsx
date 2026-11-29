@@ -118,6 +118,7 @@ describe("FocusedTelemetry", () => {
     );
 
     expect(screen.getByText("312")).toBeInTheDocument();
+    expect(screen.getByText("Gear")).toBeInTheDocument();
     expect(screen.getByTitle("Neutral")).toHaveTextContent("N");
     expect(screen.getByRole("img", { name: "11000 rpm" })).toBeInTheDocument();
     expect(screen.getByTitle(/^DRS open/)).toBeInTheDocument();
@@ -153,6 +154,31 @@ describe("FocusedTelemetry", () => {
 
     expect(screen.getByTitle("Gear 7")).toBeInTheDocument();
     expect(screen.queryByText("DRS")).not.toBeInTheDocument();
+  });
+
+  it("shows DRS eligibility in the shared telemetry badge", () => {
+    state.windowData = [
+      {
+        date: "2024-01-01T00:00:10.000Z",
+        speed: 280,
+        n_gear: 7,
+        rpm: 11500,
+        throttle: 100,
+        brake: 0,
+        drs: 8,
+      },
+    ];
+
+    render(
+      <FocusedTelemetry
+        sessionKey={1}
+        driver={driverA}
+        sessionStartMs={Date.parse("2024-01-01T00:00:00.000Z")}
+        onClear={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByTitle("DRS eligible (raw value 8)")).toBeInTheDocument();
   });
 
   it.each([false, true])("shows the ring driver photo and acronym, expanded=%s", (expanded) => {

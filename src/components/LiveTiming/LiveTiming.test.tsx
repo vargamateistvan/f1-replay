@@ -929,6 +929,11 @@ describe("LiveTiming", () => {
 
     expect(screen.getAllByText(/mph/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText("187").length).toBeGreaterThan(0);
+    expect(
+      screen.getAllByText("187").some((value) =>
+        value.closest("td")?.classList.contains("text-red"),
+      ),
+    ).toBe(true);
   });
 
   it("shows Q1 eliminations after Q1 is completed", () => {
@@ -1879,12 +1884,41 @@ describe("LiveTiming", () => {
   });
 
   it.each([
-    { drs: 12, drsColumn: true, width: "w-[12rem]", hasDrs: true },
-    { drs: null, drsColumn: true, width: "w-[10rem]", hasDrs: false },
-    { drs: 12, drsColumn: false, width: "w-[10rem]", hasDrs: false },
+    {
+      drs: 12,
+      drsColumn: true,
+      width: "w-[12rem]",
+      hasDrs: true,
+      speed: 301,
+      speedClass: "text-red",
+    },
+    {
+      drs: 8,
+      drsColumn: true,
+      width: "w-[12rem]",
+      hasDrs: true,
+      speed: 300,
+      speedClass: "text-fg",
+    },
+    {
+      drs: null,
+      drsColumn: true,
+      width: "w-[10rem]",
+      hasDrs: false,
+      speed: 301,
+      speedClass: "text-red",
+    },
+    {
+      drs: 12,
+      drsColumn: false,
+      width: "w-[10rem]",
+      hasDrs: false,
+      speed: 301,
+      speedClass: "text-red",
+    },
   ])(
     "sizes the combined telemetry column to $width when drs=$drs and drs column=$drsColumn",
-    ({ drs, drsColumn, width, hasDrs }) => {
+    ({ drs, drsColumn, width, hasDrs, speed, speedClass }) => {
       render(
         <LiveTiming
           drivers={drivers}
@@ -1917,7 +1951,7 @@ describe("LiveTiming", () => {
                   n_gear: 7,
                   rpm: 12001,
                   session_key: 1,
-                  speed: 301,
+                  speed,
                   throttle: 95,
                 },
               ],
@@ -1929,11 +1963,26 @@ describe("LiveTiming", () => {
       const header = screen.getByText("Telemetry").closest("th");
       expect(header?.className).toContain(width);
       expect(header?.textContent?.includes("DRS")).toBe(hasDrs);
-      expect(screen.queryByTitle(/^DRS raw value/) !== null).toBe(hasDrs);
+      expect(
+        screen.getAllByText(String(speed)).some((value) =>
+          value.classList.contains(speedClass),
+        ),
+      ).toBe(true);
+      expect(
+        screen.getByRole("img", { name: "12001 rpm" }),
+      ).toBeInTheDocument();
+      expect(screen.queryAllByTitle(/^DRS (open|eligible|closed)/).length > 0).toBe(
+        hasDrs,
+      );
+      if (drs === 8) {
+        expect(
+          screen.getAllByTitle("DRS eligible (raw value 8)").length,
+        ).toBeGreaterThan(0);
+      }
     },
   );
 
-  it("labels pedal phases as FULL, BRK and LIFT", () => {
+  it("shows throttle and brake percentages like the track-map HUD", () => {
     const sessionStartMs = Date.parse("2024-01-01T00:00:00.000Z");
     const car = (
       driver_number: number,
@@ -1976,8 +2025,8 @@ describe("LiveTiming", () => {
       />,
     );
 
-    expect(screen.getAllByText("FULL").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("BRK").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Thr").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Brk").length).toBeGreaterThan(0);
     expect(
       screen.getAllByRole("img", { name: "Throttle 0%, brake 100%" }).length,
     ).toBeGreaterThan(0);
@@ -1989,7 +2038,9 @@ describe("LiveTiming", () => {
       />,
     );
 
-    expect(screen.getAllByText("LIFT").length).toBeGreaterThan(0);
+    expect(
+      screen.getAllByRole("img", { name: "Throttle 5%, brake 0%" }).length,
+    ).toBeGreaterThan(0);
   });
 
   describe("gap trend colours", () => {

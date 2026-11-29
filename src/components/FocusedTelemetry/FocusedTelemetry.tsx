@@ -15,20 +15,20 @@ import { TOKEN_HEX } from "@/designTokens";
 import { DriverHeadshot } from "@/components/DriverHeadshot";
 import {
   FOCUSED_TELEMETRY_TICK_MS,
-  TELEMETRY_SHIFT_LIGHTS,
   TELEMETRY_SPEED_BAR_MAX_KMH,
   TELEMETRY_TRACE_WINDOW_MS,
 } from "@/constants";
 import {
   buildSpeedTrace,
-  drsState,
-  shiftLightTone,
-  shiftLightsLit,
-  type DrsState,
-  type ShiftLightTone,
   type SpeedTrace,
   type TraceSample,
 } from "./hudModel";
+import {
+  TelemetryDrsBadge,
+  TelemetryGear,
+  TelemetryPedals,
+  TelemetryShiftLights,
+} from "@/components/TelemetryReadouts/TelemetryReadouts";
 
 interface Props {
   readonly sessionKey: number | null;
@@ -46,7 +46,6 @@ interface Props {
   readonly onClear: () => void;
   readonly onClearCompare?: () => void;
 }
-
 // Live speed/throttle/brake/gear/DRS for the spotlighted driver at the playhead.
 // car_data is fetched in windows around `t` for this one driver only.
 export function FocusedTelemetry({
@@ -302,7 +301,6 @@ export function FocusedTelemetry({
     </div>
   );
 }
-
 interface TimedSample extends TraceSample {
   readonly d: CarData;
 }
@@ -323,24 +321,6 @@ function toTimedSamples(
 
 const TRACE_W = 112;
 const TRACE_H = 32;
-
-const SHIFT_LIGHT_CLASS: Record<ShiftLightTone, string> = {
-  green: "bg-green",
-  red: "bg-red",
-  blue: "bg-blue",
-};
-
-const DRS_CLASS: Record<DrsState, string> = {
-  open: "bg-green text-green-on shadow-[0_0_8px_rgb(var(--color-green)/0.6)]",
-  eligible: "border border-green-line bg-green-tint text-green-fg",
-  off: "border border-panel text-faint",
-};
-
-const DRS_TITLE: Record<DrsState, string> = {
-  open: "DRS open",
-  eligible: "DRS eligible",
-  off: "DRS closed",
-};
 
 function DriverHud({
   driver,
@@ -390,10 +370,14 @@ function DriverHud({
       }
     >
       <div className="min-w-0 sm:shrink-0">
-        <ShiftLights rpm={sample.rpm} widget={widget} />
+        <TelemetryShiftLights rpm={sample.rpm} widget={widget} />
       </div>
-      <Pedals throttle={sample.throttle} brake={sample.brake} widget={widget} />
-      <DrsBadge drs={sample.drs} />
+      <TelemetryPedals
+        throttle={sample.throttle}
+        brake={sample.brake}
+        widget={widget}
+      />
+      <TelemetryDrsBadge drs={sample.drs} />
     </div>
   );
 
@@ -443,7 +427,11 @@ function DriverHud({
               metricSystem={metricSystem}
               widget={widget}
             />
-            <GearBox gear={sample.n_gear} widget={widget} />
+            <TelemetryGear
+              gear={sample.n_gear}
+              size={widget ? "widget" : "panel"}
+              showLabel
+            />
           </>
         )}
       </div>
@@ -590,130 +578,5 @@ function SpeedTraceSparkline({
         />
       ))}
     </svg>
-  );
-}
-
-function GearBox({ gear, widget }: { gear: number; widget: boolean }) {
-  const neutral = gear === 0;
-  return (
-    <span className="flex shrink-0 flex-col items-center gap-1">
-      <HudLabel widget={widget}>Gear</HudLabel>
-      <span
-        className={`flex ${widget ? "h-5 w-5 text-compact" : "h-7 w-7 text-lg"} items-center justify-center rounded-sm border font-mono font-black leading-none tabular-nums ${
-          neutral
-            ? "border-orange-line bg-orange-tint text-orange-fg"
-            : "border-line bg-panel text-fg"
-        }`}
-        title={neutral ? "Neutral" : `Gear ${gear}`}
-      >
-        {neutral ? "N" : gear}
-      </span>
-    </span>
-  );
-}
-
-function ShiftLights({ rpm, widget }: { rpm: number; widget: boolean }) {
-  const rounded = Math.max(0, Math.round(rpm));
-  const lit = shiftLightsLit(rounded);
-  const atShift = lit === TELEMETRY_SHIFT_LIGHTS;
-  return (
-    <span className={`flex shrink-0 flex-col ${widget ? "gap-0.5" : "gap-1"}`}>
-      <span className="flex items-baseline justify-between gap-2">
-        <HudLabel widget={widget}>RPM</HudLabel>
-        <span
-          className={`font-mono font-bold leading-none tabular-nums text-fg ${widget ? "text-caption" : "text-compact"}`}
-        >
-          {rounded}
-        </span>
-      </span>
-      <span
-        role="img"
-        aria-label={`${rounded} rpm`}
-        className="flex items-center gap-[2px]"
-      >
-        {Array.from({ length: TELEMETRY_SHIFT_LIGHTS }, (_, i) => (
-          <span
-            key={i}
-            className={`h-1.5 w-1.5 rounded-full transition-colors duration-100 motion-reduce:transition-none ${
-              i < lit
-                ? atShift
-                  ? "bg-blue animate-pulse motion-reduce:animate-none"
-                  : SHIFT_LIGHT_CLASS[shiftLightTone(i)]
-                : "bg-panel"
-            }`}
-          />
-        ))}
-      </span>
-    </span>
-  );
-}
-
-function Pedals({
-  throttle,
-  brake,
-  widget,
-}: {
-  throttle: number;
-  brake: number;
-  widget: boolean;
-}) {
-  return (
-    <span className={`flex shrink-0 flex-col ${widget ? "gap-0.5" : "gap-1"}`}>
-      <PedalBar
-        label="Thr"
-        value={throttle}
-        barClass="bg-green"
-        widget={widget}
-      />
-      <PedalBar label="Brk" value={brake} barClass="bg-red" widget={widget} />
-    </span>
-  );
-}
-
-function PedalBar({
-  label,
-  value,
-  barClass,
-  widget,
-}: {
-  label: string;
-  value: number;
-  barClass: string;
-  widget: boolean;
-}) {
-  const pct = Math.max(0, Math.min(100, Math.round(value)));
-  return (
-    <span className="flex items-center gap-1.5">
-      <span
-        className={`w-6 font-bold uppercase leading-none tracking-widest text-muted ${widget ? "text-tiny" : "text-micro"}`}
-      >
-        {label}
-      </span>
-      <span className="h-1.5 w-16 overflow-hidden rounded-sm bg-panel sm:w-20">
-        <span
-          className={`block h-full transition-[width] duration-200 ease-out motion-reduce:transition-none ${barClass}`}
-          style={{ width: `${pct}%` }}
-        />
-      </span>
-      <span
-        className={`w-[3ch] text-right font-mono leading-none tabular-nums text-fg/80 ${widget ? "text-caption" : "text-tiny"}`}
-      >
-        {pct}
-      </span>
-    </span>
-  );
-}
-
-function DrsBadge({ drs }: { drs: number | null }) {
-  const state = drsState(drs);
-  // Sessions without DRS data (e.g. 2026 active-aero cars) hide the badge.
-  if (state === null) return null;
-  return (
-    <span
-      className={`shrink-0 rounded-sm px-1.5 py-1 text-caption font-black uppercase leading-none tracking-widest transition-colors duration-150 motion-reduce:transition-none ${DRS_CLASS[state]}`}
-      title={`${DRS_TITLE[state]} (raw value ${drs})`}
-    >
-      DRS
-    </span>
   );
 }

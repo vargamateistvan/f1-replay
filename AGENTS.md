@@ -1,6 +1,6 @@
 # F1 Replay — Agent Documentation
 
-> Last updated: 2026-11-28
+> Last updated: 2026-11-29
 > The single source of truth for agents. Provides concise, agent-readable architecture notes, conventions, and guardrails. `docs/` holds mostly historical plans — see Section 12 before trusting one.
 
 ---
@@ -249,6 +249,7 @@ src/
     NotFound.tsx, AppCrash.tsx
 
   components/
+    TelemetryReadouts/     — Shared gear, RPM shift-light, pedal and DRS indicators for the live timing table and map HUD
     (see Section 5)
 
   lib/
@@ -352,6 +353,7 @@ Quick settings mirror every Track Map setting shown for the current view (plus F
 | `SessionInfoBar`                                  | Circuit name, session type, current lap                                                  |
 | `SessionPicker`                                   | Year / meeting / session picker                                                          |
 | `FocusedTelemetry`                                | Selected-driver telemetry when `mapShowDriverHud` is on (`focusedTelemetryPanel` in `RaceWeekend`): compact top-left 2D/3D map widget on desktop (`layout="widget"`), panel below those maps on phones, embedded ring-centre readouts (`layout="ring"`) on every viewport. Replaces the smaller in-map HUD; comparison drivers stack. Identity + lap, speed with a `TELEMETRY_TRACE_WINDOW_MS` speed trace (brake spans red), gear box, steering-wheel shift lights (`TELEMETRY_SHIFT_LIGHTS`, all blue at `TELEMETRY_RPM_SHIFT`), throttle/brake bars, DRS open/eligible/off badge (hidden when `drs` is null, e.g. 2026). Pure maths in `hudModel.ts`; compare mode adds lap speed/throttle/delta charts |
+| `TelemetryReadouts`                               | Shared gear, RPM shift-light, pedal and DRS indicators used by `FocusedTelemetry` and the live timing telemetry columns, keeping thresholds and status semantics consistent |
 | `CatchupSummary`                                  | "You skipped X events" modal; rows reuse the commentary feeds' `CommentaryRow` (jump button replays from a few seconds earlier and closes the dialog) |
 | `EventToast` (stack)                              | Bottom-right toast notifications                                                         |
 | `SettingsModal`                                   | All user preferences                                                                     |

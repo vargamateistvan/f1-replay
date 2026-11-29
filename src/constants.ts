@@ -818,6 +818,8 @@ export const TELEMETRY_RPM_SHIFT = 11_800;
 export const TELEMETRY_RPM_HIGH = 10_500;
 /** Speed (km/h) at which the leaderboard speed bar is full. */
 export const TELEMETRY_SPEED_BAR_MAX_KMH = 350;
+/** Speeds above this value are highlighted in the live timing table. */
+export const TELEMETRY_SPEED_ALERT_KMH = 300;
 
 // ── Focused driver telemetry HUD ──────────────────────────────────────────────
 /** Playhead resolution (ms) of the focused-driver HUD (car_data is ~3.7 Hz). */
