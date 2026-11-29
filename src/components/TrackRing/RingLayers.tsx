@@ -1,5 +1,5 @@
 import { memo, type ReactNode } from "react";
-import { Cloud, CloudRain, Wind } from "lucide-react";
+import { ArrowUp, ChevronDown, ChevronUp, Cloud, CloudRain, Droplets, Thermometer, ThermometerSun, Wind } from "lucide-react";
 import type { Driver, Stint } from "@/api/types";
 import {
   COMPOUND_COLORS,
@@ -23,7 +23,7 @@ import {
   TRACK_PIT_CAR_SCALE,
 } from "@/constants";
 import type { PitLaneStatus, TimingSectorFlags } from "@/timeline/raceControl";
-import { TOKEN_HEX } from "@/designTokens";
+import { FONT_FAMILIES, TOKEN_HEX } from "@/designTokens";
 import { trackEvent } from "@/lib/analytics";
 import { teamColor } from "@/utils/color";
 import { forwardSpan, ringPoint, wrapFraction } from "@/utils/lapProgress";
@@ -45,6 +45,8 @@ import {
 const RING_WIDTH = 14;
 const PIT_WIDTH = 6;
 const FONT = "Inter, sans-serif";
+const MONO = FONT_FAMILIES.mono.join(", ");
+const PANEL = "rgb(var(--color-panel))";
 
 function formatCenterGap(gap: string | null): string {
   if (gap === "LEAD") return "LEADER";
@@ -383,7 +385,11 @@ export function RingCenter({
     track: string;
     air: string;
     humidity: string;
+    /** 0–100, drives the humidity bar. */
+    humidityPct: number;
     wind: string;
+    /** Meteorological direction the wind blows from, degrees clockwise from north. */
+    windDeg: number;
     raining: boolean;
   } | null;
   tyreGuidance?: {
@@ -403,6 +409,24 @@ export function RingCenter({
   const weatherTileHeight = expanded ? 50 : 34;
   const weatherBottomY = weatherY + weatherTileHeight + 4;
   const weatherBottomHeight = 67 - weatherBottomY;
+  // Race layout with the HUD embedded: header + tiles must fit between the
+  // divider and the telemetry box, so the rows tighten up.
+  const compactTelemetry = !!telemetry && !expanded;
+  const chipY = compactTelemetry ? 3 : 2;
+  const chipH = compactTelemetry ? 10 : 12;
+  const headerY = chipY + chipH / 2;
+  const tilesY = compactTelemetry ? 16 : 17;
+  const gapTileH = compactTelemetry ? 18 : 22;
+  const gapLabelY = tilesY + 5.5;
+  const gapValueY = compactTelemetry ? 28.5 : 32;
+  const speedRowY = 48;
+  const tyreBadgeR = compactTelemetry ? 4 : 4.5;
+  const posLabel = focusInfo ? (focusInfo.position == null ? "P—" : `P${focusInfo.position}`) : "";
+  const posChipW = Math.max(18, posLabel.length * 5.2 + 6);
+  const rainFg = "rgb(var(--color-blue-fg))";
+  // Arrow shows where the wind blows to; the label keeps the compass "from" direction.
+  const windFlowDeg = (weather?.windDeg ?? 0) + 180;
+  const windArrowSize = 7;
   return (
     <g
       fontFamily={FONT}
@@ -473,56 +497,112 @@ export function RingCenter({
       />
       {focusInfo ? (
         <g data-testid="ring-focused-driver-info" aria-label={`Focused driver ${focusInfo.acronym}`} transform={`translate(0 ${-focusShift})`}>
-          <line x1={cx - 67} y1={cy + 3} x2={cx - 67} y2={cy + 13} stroke={focusInfo.color} strokeWidth={2.5} />
-          <text x={cx - 61} y={cy + 8} textAnchor="start" fontSize={9} fill={fg} fontWeight="900" dominantBaseline="middle">
-            {focusInfo.position == null ? "P—" : `P${focusInfo.position}`}
+          <rect x={cx - 72} y={cy + chipY} width={posChipW} height={chipH} rx={2} fill={focusInfo.color} />
+          <text
+            x={cx - 72 + posChipW / 2}
+            y={cy + headerY + 0.3}
+            textAnchor="middle"
+            fontSize={7}
+            fontFamily={MONO}
+            fill={labelTextColor(focusInfo.color)}
+            fontWeight="900"
+            dominantBaseline="middle"
+          >
+            {posLabel}
           </text>
-          <text x={cx - 25} y={cy + 8} textAnchor="start" fontSize={9} fill={fg} fontWeight="800" dominantBaseline="middle">
+          <text x={cx - 72 + posChipW + 5} y={cy + headerY} textAnchor="start" fontSize={compactTelemetry ? 9 : 10} fill={fg} fontWeight="900" letterSpacing="0.02em" dominantBaseline="middle">
             {focusInfo.acronym}
+            <tspan dx={4} fontSize={5} fontFamily={MONO} fill={muted} fontWeight="500" letterSpacing="0">
+              #{focusInfo.number}
+            </tspan>
           </text>
-          <text x={cx + 67} y={cy + 8} textAnchor="end" fontSize={5.5} fill={muted} dominantBaseline="middle">
-            #{focusInfo.number}
-          </text>
+          <g data-testid="ring-focused-tyre-row">
+            {focusInfo.compound ? (
+              <>
+                <text x={cx + 72 - tyreBadgeR * 2 - 4} y={cy + headerY} textAnchor="end" fontSize={5} dominantBaseline="middle">
+                  <tspan fill={compoundBadgeColor(focusInfo.compound, lightMode)} fontWeight="800" letterSpacing="0.02em">
+                    {focusInfo.compound}
+                  </tspan>
+                  <tspan fill={muted}> · </tspan>
+                  <tspan fill={fg} fontFamily={MONO} fontWeight="700">
+                    {focusInfo.tyreAge == null ? "—" : `${focusInfo.tyreAge}L`}
+                  </tspan>
+                </text>
+                <g role="img" aria-label={`Tyre: ${focusInfo.compound}`} transform={`translate(${cx + 72 - tyreBadgeR} ${cy + headerY})`}>
+                  <circle r={tyreBadgeR} fill="none" stroke={compoundBadgeColor(focusInfo.compound, lightMode)} strokeWidth={1.5} />
+                  <text y={0.3} textAnchor="middle" fontSize={4.2} fill={fg} fontWeight="900" dominantBaseline="middle">
+                    {COMPOUND_LETTERS[focusInfo.compound]}
+                  </text>
+                </g>
+              </>
+            ) : (
+              <text x={cx + 72} y={cy + headerY} textAnchor="end" fontSize={4.6} fill={muted} fontWeight="800" letterSpacing="0.04em" dominantBaseline="middle">
+                NO TYRE DATA
+              </text>
+            )}
+          </g>
           <g aria-label="Focused driver gaps">
-            <rect x={cx - (expanded ? 75 : 67)} y={cy + 17} width={expanded ? 72 : 64} height={expanded ? 22 : telemetry ? 16 : 22} rx={3} fill="rgb(var(--color-panel))" />
-            <rect x={cx + 3} y={cy + 17} width={expanded ? 72 : 64} height={expanded ? 22 : telemetry ? 16 : 22} rx={3} fill="rgb(var(--color-panel))" />
-            <text x={cx - (expanded ? 67 : 59)} y={cy + 23} textAnchor="start" fontSize={4.5} fill={muted} letterSpacing="0.1em" dominantBaseline="middle">
+            {/* Same 144-unit column as the telemetry box and the weather tiles. */}
+            <rect x={cx - 72} y={cy + tilesY} width={69} height={gapTileH} rx={3} fill={PANEL} />
+            <rect x={cx + 3} y={cy + tilesY} width={69} height={gapTileH} rx={3} fill={PANEL} />
+            <ChevronUp x={cx - 65} y={cy + gapLabelY - 3} size={6} strokeWidth={2.6} color={muted} aria-hidden="true" />
+            <text x={cx - 58} y={cy + gapLabelY} textAnchor="start" fontSize={4.5} fill={muted} fontWeight="700" letterSpacing="0.1em" dominantBaseline="middle">
               AHEAD
             </text>
-            <text x={cx - (expanded ? 67 : 59)} y={cy + (expanded ? 32 : telemetry ? 29 : 32)} textAnchor="start" fontSize={7} fill={fg} fontWeight="800" dominantBaseline="middle">
+            <text x={cx - 64} y={cy + gapValueY} textAnchor="start" fontSize={compactTelemetry ? 7 : 7.5} fontFamily={MONO} fill={fg} fontWeight="800" dominantBaseline="middle">
               {formatCenterGap(focusInfo.gapAhead)}
             </text>
-            <text x={cx + 11} y={cy + 23} textAnchor="start" fontSize={4.5} fill={muted} letterSpacing="0.1em" dominantBaseline="middle">
+            <ChevronDown x={cx + 10} y={cy + gapLabelY - 3} size={6} strokeWidth={2.6} color={muted} aria-hidden="true" />
+            <text x={cx + 17} y={cy + gapLabelY} textAnchor="start" fontSize={4.5} fill={muted} fontWeight="700" letterSpacing="0.1em" dominantBaseline="middle">
               BEHIND
             </text>
-            <text x={cx + 11} y={cy + (expanded ? 32 : telemetry ? 29 : 32)} textAnchor="start" fontSize={7} fill={fg} fontWeight="800" dominantBaseline="middle">
+            <text x={cx + 11} y={cy + gapValueY} textAnchor="start" fontSize={compactTelemetry ? 7 : 7.5} fontFamily={MONO} fill={fg} fontWeight="800" dominantBaseline="middle">
               {formatCenterGap(focusInfo.gapBehind)}
             </text>
           </g>
-          <text x={cx} y={cy + (expanded ? 48 : telemetry ? 36 : 48)} textAnchor="middle" fontSize={5.5} dominantBaseline="middle">
-            <tspan fill={focusInfo.compound ? compoundBadgeColor(focusInfo.compound, lightMode) : muted} fontWeight="800">
-              {focusInfo.compound
-                ? `${focusInfo.compound} · ${focusInfo.tyreAge == null ? "—" : `${focusInfo.tyreAge}L`}`
-                : "TYRE DATA UNAVAILABLE"}
-            </tspan>
-            {focusInfo.speed && <tspan fill={fg}> · {focusInfo.speed}</tspan>}
-          </text>
+          {focusInfo.speed && (
+            <text x={cx} y={cy + speedRowY} textAnchor="middle" fontSize={5.5} fontFamily={MONO} fill={fg} fontWeight="700" dominantBaseline="middle">
+              {focusInfo.speed}
+            </text>
+          )}
         </g>
       ) : weather ? (
         <g data-testid="ring-center-weather" aria-label="Track weather">
           {[
-            { label: "TRACK", value: weather.track, x: cx - 72 },
-            { label: "AIR", value: weather.air, x: cx - 23 },
-            { label: "HUMIDITY", value: weather.humidity, x: cx + 26 },
-          ].map(({ label, value, x }) => (
+            { label: "TRACK", value: weather.track, x: cx - 72, tone: "rgb(var(--color-orange))", Icon: Thermometer },
+            { label: "AIR", value: weather.air, x: cx - 23, tone: "rgb(var(--color-teal))", Icon: ThermometerSun },
+            { label: "HUMIDITY", value: weather.humidity, x: cx + 26, tone: "rgb(var(--color-blue))", Icon: Droplets },
+          ].map(({ label, value, x, tone, Icon }) => (
             <g key={label}>
-              <rect x={x} y={cy + weatherY} width={46} height={weatherTileHeight} rx={3} fill="rgb(var(--color-panel))" />
-              <text x={x + 23} y={cy + weatherY + weatherTileHeight * 0.32} textAnchor="middle" fontSize={4.8} fill={muted} fontWeight="700" letterSpacing="0.06em" dominantBaseline="middle">
+              <rect x={x} y={cy + weatherY} width={46} height={weatherTileHeight} rx={3} fill={PANEL} />
+              <rect x={x + 4} y={cy + weatherY} width={38} height={1.4} rx={0.7} fill={tone} opacity={0.9} />
+              <Icon
+                x={x + 5}
+                y={cy + weatherY + weatherTileHeight * 0.32 - 3}
+                size={6}
+                strokeWidth={2}
+                color={muted}
+                aria-hidden="true"
+              />
+              <text x={x + 13} y={cy + weatherY + weatherTileHeight * 0.32} textAnchor="start" fontSize={4.6} fill={muted} fontWeight="700" letterSpacing="0.06em" dominantBaseline="middle">
                 {label}
               </text>
-              <text x={x + 23} y={cy + weatherY + weatherTileHeight * 0.7} textAnchor="middle" fontSize={8.5} fill={fg} fontWeight="800" dominantBaseline="middle">
+              <text x={x + 23} y={cy + weatherY + weatherTileHeight * (label === "HUMIDITY" ? 0.62 : 0.7)} textAnchor="middle" fontSize={8.5} fontFamily={MONO} fill={fg} fontWeight="800" dominantBaseline="middle">
                 {value}
               </text>
+              {label === "HUMIDITY" && Number.isFinite(weather.humidityPct) && (
+                <g data-testid="ring-weather-humidity-bar">
+                  <rect x={x + 6} y={cy + weatherY + weatherTileHeight - 5} width={34} height={1.6} rx={0.8} fill="rgb(var(--color-line))" />
+                  <rect
+                    x={x + 6}
+                    y={cy + weatherY + weatherTileHeight - 5}
+                    width={34 * Math.min(1, Math.max(0, weather.humidityPct / 100))}
+                    height={1.6}
+                    rx={0.8}
+                    fill={tone}
+                  />
+                </g>
+              )}
             </g>
           ))}
           <g
@@ -530,39 +610,66 @@ export function RingCenter({
             transform={`translate(${cx} ${cy + weatherBottomY})`}
             dominantBaseline="middle"
           >
-            <rect x={-72} y={0} width={69} height={weatherBottomHeight} rx={3} fill="rgb(var(--color-panel))" />
-            <rect x={3} y={0} width={69} height={weatherBottomHeight} rx={3} fill="rgb(var(--color-panel))" />
-            <text x={-64} y={weatherBottomHeight * 0.32} fontSize={4.8} fontWeight="700" fill={muted} letterSpacing="0.06em">WIND</text>
-            <Wind x={-64} y={weatherBottomHeight * 0.7 - 3.5} size={7} strokeWidth={1.8} color={muted} aria-hidden="true" />
-            <text x={-54} y={weatherBottomHeight * 0.7} fontSize={6} fontWeight="700" fill={fg} textAnchor="start">
+            <rect x={-72} y={0} width={69} height={weatherBottomHeight} rx={3} fill={PANEL} />
+            <rect
+              x={3}
+              y={0}
+              width={69}
+              height={weatherBottomHeight}
+              rx={3}
+              fill={weather.raining ? "rgb(var(--color-blue-tint))" : PANEL}
+              stroke={weather.raining ? "rgb(var(--color-blue-line))" : "none"}
+              strokeWidth={0.6}
+            />
+            <Wind x={-67} y={weatherBottomHeight * 0.32 - 3} size={6} strokeWidth={2} color={muted} aria-hidden="true" />
+            <text x={-59} y={weatherBottomHeight * 0.32} fontSize={4.6} fontWeight="700" fill={muted} letterSpacing="0.06em">WIND</text>
+            <g
+              data-testid="ring-weather-wind-arrow"
+              transform={`rotate(${windFlowDeg} ${-63 + windArrowSize / 2} ${weatherBottomHeight * 0.7})`}
+            >
+              <ArrowUp
+                x={-63}
+                y={weatherBottomHeight * 0.7 - windArrowSize / 2}
+                size={windArrowSize}
+                strokeWidth={2.4}
+                color={fg}
+                aria-hidden="true"
+              />
+            </g>
+            <text x={-52} y={weatherBottomHeight * 0.7} fontSize={6} fontFamily={MONO} fontWeight="700" fill={fg} textAnchor="start">
               {weather.wind}
             </text>
-            <text x={11} y={weatherBottomHeight * 0.32} fontSize={4.8} fontWeight="700" fill={muted} letterSpacing="0.06em">RAINFALL</text>
             {weather.raining ? (
               <CloudRain
-                x={11}
-                y={weatherBottomHeight * 0.7 - 3.5}
-                size={7}
-                strokeWidth={1.8}
-                color="rgb(var(--color-blue-fg))"
+                x={8}
+                y={weatherBottomHeight * 0.32 - 3}
+                size={6}
+                strokeWidth={2}
+                color={rainFg}
                 aria-hidden="true"
               />
             ) : (
               <Cloud
-                x={11}
-                y={weatherBottomHeight * 0.7 - 3.5}
-                size={7}
-                strokeWidth={1.8}
+                x={8}
+                y={weatherBottomHeight * 0.32 - 3}
+                size={6}
+                strokeWidth={2}
                 color={muted}
                 aria-hidden="true"
               />
             )}
+            <text x={16} y={weatherBottomHeight * 0.32} fontSize={4.6} fontWeight="700" fill={weather.raining ? rainFg : muted} letterSpacing="0.06em">RAINFALL</text>
+            {weather.raining && (
+              <circle cx={12} cy={weatherBottomHeight * 0.7} r={2.2} fill={rainFg} aria-hidden="true">
+                <animate attributeName="opacity" values="1;0.35;1" dur="1.6s" repeatCount="indefinite" />
+              </circle>
+            )}
             <text
-              x={21}
+              x={weather.raining ? 18 : 11}
               y={weatherBottomHeight * 0.7}
-              fill={weather.raining ? "rgb(var(--color-blue-fg))" : fg}
+              fill={weather.raining ? rainFg : fg}
               textAnchor="start"
-              fontSize={6}
+              fontSize={6.5}
               fontWeight="800"
               letterSpacing="0.04em"
             >

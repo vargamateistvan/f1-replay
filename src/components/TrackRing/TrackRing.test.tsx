@@ -7,6 +7,8 @@ import {
   RING_CENTER_GUIDANCE_SHIFT,
   RING_CENTER_TELEMETRY_HEIGHT,
   RING_CENTER_TELEMETRY_SHIFT,
+  RING_CENTER_TELEMETRY_WIDTH,
+  RING_CENTER_TELEMETRY_Y,
   RING_PIT_RADIUS,
   RING_RADIUS,
   RING_SVG_H,
@@ -483,9 +485,44 @@ describe("TrackRing", () => {
     expect(driverInfo).toHaveTextContent("AHEAD+1.234");
     expect(driverInfo).toHaveTextContent("BEHIND+0.840");
     expect(driverInfo).toHaveTextContent("MEDIUM · 12L");
-    expect(driverInfo.querySelectorAll("rect")).toHaveLength(2);
+    expect(driverInfo.querySelectorAll("rect")).toHaveLength(3);
+    expect(screen.getByLabelText("Tyre: MEDIUM")).toBeInTheDocument();
+    expect(driverInfo.querySelector(".lucide-chevron-up")).not.toBeNull();
+    expect(driverInfo.querySelector(".lucide-chevron-down")).not.toBeNull();
     expect(screen.queryByText("LAP")).not.toBeInTheDocument();
     expect(screen.queryByTestId("ring-center-empty")).not.toBeInTheDocument();
+  });
+
+  it("stacks the focused-driver rows without overlap when the HUD is embedded in a race", () => {
+    renderRing({
+      focusDriver: 16,
+      lapLabel: "21/52",
+      focusCompound: { compound: "SOFT", age: 13 },
+      focusedTelemetryOverlay: <div>Telemetry</div>,
+    });
+    const info = screen.getByTestId("ring-focused-driver-info");
+    const [chip, tileA] = Array.from(info.querySelectorAll("rect"));
+    const chipBottom = Number(chip!.getAttribute("y")) + Number(chip!.getAttribute("height"));
+    const tileTop = Number(tileA!.getAttribute("y"));
+    const tileBottom = tileTop + Number(tileA!.getAttribute("height"));
+    expect(chipBottom).toBeLessThanOrEqual(tileTop);
+    // The tyre badge shares the header row with the position chip and sits above the tiles.
+    const badge = screen.getByLabelText("Tyre: SOFT");
+    const badgeY = Number(/translate\([^ ]+ ([^)]+)\)/.exec(badge.getAttribute("transform") ?? "")?.[1]);
+    const badgeR = Number(badge.querySelector("circle")?.getAttribute("r"));
+    const chipCentre = Number(chip!.getAttribute("y")) + Number(chip!.getAttribute("height")) / 2;
+    expect(badgeY).toBeCloseTo(chipCentre);
+    expect(badgeY + badgeR).toBeLessThanOrEqual(tileTop);
+    // The tiles must clear the telemetry box below them (both are in dashboard space).
+    const focusShift = Number(/translate\(0 (-?[\d.]+)\)/.exec(info.getAttribute("transform") ?? "")?.[1]);
+    const telemetryTop = RING_SVG_H / 2 + RING_CENTER_TELEMETRY_Y;
+    expect(tileBottom + focusShift).toBeLessThanOrEqual(telemetryTop);
+    // The two gap tiles span exactly the telemetry box's column.
+    const tileB = info.querySelectorAll("rect")[2]!;
+    const tilesLeft = Number(tileA!.getAttribute("x"));
+    const tilesRight = Number(tileB.getAttribute("x")) + Number(tileB.getAttribute("width"));
+    expect(tilesLeft).toBe(RING_SVG_W / 2 - RING_CENTER_TELEMETRY_WIDTH / 2);
+    expect(tilesRight).toBe(RING_SVG_W / 2 + RING_CENTER_TELEMETRY_WIDTH / 2);
   });
 
   it("invites driver selection when neither focus nor weather is available", () => {
@@ -639,9 +676,17 @@ describe("TrackRing", () => {
       `translate(${RING_SVG_W / 2} ${RING_SVG_H / 2 + 31})`,
     );
     expect(screen.getByText("NO RAIN").parentElement).toBe(bottomRow);
-    expect(centerWeather.querySelectorAll("rect")).toHaveLength(5);
+    expect(centerWeather.querySelectorAll("rect")).toHaveLength(10);
     expect(centerWeather.querySelector(".lucide-wind")).not.toBeNull();
     expect(centerWeather.querySelector(".lucide-cloud")).not.toBeNull();
+    expect(centerWeather.querySelector(".lucide-thermometer")).not.toBeNull();
+    expect(centerWeather.querySelector(".lucide-droplets")).not.toBeNull();
+    // Wind from the west (270°) blows east: the arrow turns 270 + 180 = 450°.
+    expect(screen.getByTestId("ring-weather-wind-arrow").getAttribute("transform")).toMatch(/^rotate\(450 /);
+    const [humidityTrack, humidityFill] = Array.from(
+      screen.getByTestId("ring-weather-humidity-bar").querySelectorAll("rect"),
+    );
+    expect(Number(humidityFill?.getAttribute("width"))).toBeCloseTo(Number(humidityTrack?.getAttribute("width")) * 0.48);
     expect(screen.queryByText("Track Weather")).not.toBeInTheDocument();
 
     rerender(
@@ -701,6 +746,7 @@ describe("TrackRing", () => {
     const guidance = screen.getByTestId("ring-center-tyre-guidance");
     expect(screen.getByTestId("ring-center-weather")).toHaveTextContent("RAINFALLRAIN");
     expect(screen.queryByText("NO RAIN")).not.toBeInTheDocument();
+    expect(screen.getByTestId("ring-center-weather").querySelector(".lucide-cloud-rain")).not.toBeNull();
     expect(guidance).toHaveTextContent("SUGGESTED");
     expect(guidance).toHaveTextContent("FASTEST");
     expect(screen.getByLabelText("Suggested tyre: INTERMEDIATE")).toBeInTheDocument();

@@ -674,7 +674,9 @@ export function TrackRing({
           track: `${toDisplayTemperature(weatherOverlay.track_temperature, metricSystem).toFixed(0)}°${temperatureUnitLabel(metricSystem)}`,
           air: `${toDisplayTemperature(weatherOverlay.air_temperature, metricSystem).toFixed(0)}°${temperatureUnitLabel(metricSystem)}`,
           humidity: `${weatherOverlay.humidity}%`,
+          humidityPct: weatherOverlay.humidity,
           wind: `${toDisplayWindSpeed(weatherOverlay.wind_speed, metricSystem).toFixed(0)} ${windSpeedUnitLabel(metricSystem)} ${windDir(weatherOverlay.wind_direction)}`,
+          windDeg: weatherOverlay.wind_direction,
           raining: weatherOverlay.rainfall > 0,
         }
       : null;
