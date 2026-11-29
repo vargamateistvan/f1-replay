@@ -484,6 +484,37 @@ describe("TrackRing", () => {
     expect(driverInfo).toHaveTextContent("BEHIND+0.840");
     expect(driverInfo).toHaveTextContent("MEDIUM · 12L");
     expect(driverInfo.querySelectorAll("rect")).toHaveLength(2);
+    expect(screen.queryByText("LAP")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("ring-center-empty")).not.toBeInTheDocument();
+  });
+
+  it("invites driver selection when neither focus nor weather is available", () => {
+    renderRing();
+    expect(screen.getByTestId("ring-center-empty")).toHaveTextContent("SELECT A DRIVER");
+    expect(screen.queryByText("LAP")).not.toBeInTheDocument();
+  });
+
+  it("keeps the lap, status and reference in the same positions across driver and telemetry states", () => {
+    const base = {
+      sessionKey: 1,
+      drivers,
+      locationData: [],
+      sessionStartMs: START,
+      lapLabel: "21/52",
+    };
+    const { rerender } = render(<TrackRing {...base} />);
+    const headerPositions = () => ({
+      transform: screen.getByTestId("ring-center-dashboard").getAttribute("transform"),
+      lapHeading: screen.getByText("LAP").getAttribute("y"),
+      lap: screen.getByTestId("ring-lap-label").getAttribute("y"),
+      status: screen.getByText("Green").getAttribute("y"),
+      reference: screen.getByText("Spaced by distance").getAttribute("y"),
+    });
+    const initial = headerPositions();
+    rerender(<TrackRing {...base} focusDriver={16} />);
+    expect(headerPositions()).toEqual(initial);
+    rerender(<TrackRing {...base} focusDriver={16} focusedTelemetryOverlay={<div>Telemetry</div>} />);
+    expect(headerPositions()).toEqual(initial);
   });
 
   it.each([false, true])("embeds selected-driver telemetry in the dashboard with expanded=%s", (expanded) => {
@@ -549,11 +580,11 @@ describe("TrackRing", () => {
     const centerWeather = screen.getByTestId("ring-center-weather");
     const centerDashboard = screen.getByTestId("ring-center-dashboard");
     const lapLabel = screen.getByTestId("ring-lap-label");
-    expect(lapLabel).toHaveAttribute("y", String(RING_SVG_H / 2 - 44));
+    expect(lapLabel).toHaveAttribute("y", String(RING_SVG_H / 2 - 46));
     const statusLabel = Array.from(centerDashboard.querySelectorAll("text")).find(
       (text) => text.textContent === "Green",
     );
-    expect(statusLabel).toHaveAttribute("y", String(RING_SVG_H / 2 - 22));
+    expect(statusLabel).toHaveAttribute("y", String(RING_SVG_H / 2 - 30));
     expect(centerWeather).toHaveTextContent("TRACK39°C");
     expect(centerWeather).toHaveTextContent("AIR24°C");
     expect(centerWeather).toHaveTextContent("48%");
@@ -561,12 +592,12 @@ describe("TrackRing", () => {
     const bottomRow = screen.getByTestId("ring-weather-bottom-row");
     expect(bottomRow).toHaveAttribute(
       "transform",
-      `translate(${RING_SVG_W / 2} ${RING_SVG_H / 2 + 46})`,
+      `translate(${RING_SVG_W / 2} ${RING_SVG_H / 2 + 35})`,
     );
-    expect(screen.getByText("DRY").parentElement).toBe(bottomRow);
-    expect(centerWeather.querySelectorAll("rect")).toHaveLength(3);
+    expect(screen.getByText("NO RAIN").parentElement).toBe(bottomRow);
+    expect(centerWeather.querySelectorAll("rect")).toHaveLength(5);
     expect(centerWeather.querySelector(".lucide-wind")).not.toBeNull();
-    expect(centerWeather.querySelector(".lucide-cloud-sun")).not.toBeNull();
+    expect(centerWeather.querySelector(".lucide-cloud")).not.toBeNull();
     expect(screen.queryByText("Track Weather")).not.toBeInTheDocument();
 
     rerender(
@@ -624,6 +655,8 @@ describe("TrackRing", () => {
     });
 
     const guidance = screen.getByTestId("ring-center-tyre-guidance");
+    expect(screen.getByTestId("ring-center-weather")).toHaveTextContent("RAINFALLRAIN");
+    expect(screen.queryByText("NO RAIN")).not.toBeInTheDocument();
     expect(guidance).toHaveTextContent("SUGGESTED");
     expect(guidance).toHaveTextContent("FASTEST");
     expect(screen.getByLabelText("Suggested tyre: INTERMEDIATE")).toBeInTheDocument();

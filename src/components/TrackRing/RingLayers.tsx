@@ -1,5 +1,5 @@
 import { memo, type ReactNode } from "react";
-import { CloudRain, CloudSun, Wind } from "lucide-react";
+import { Cloud, CloudRain, Wind } from "lucide-react";
 import type { Driver, Stint } from "@/api/types";
 import {
   COMPOUND_COLORS,
@@ -404,9 +404,9 @@ export function RingCenter({
       fontFamily={FONT}
       pointerEvents="none"
       data-testid="ring-center-dashboard"
-      transform={telemetry ? `translate(0 ${-RING_CENTER_TELEMETRY_SHIFT})` : undefined}
+      transform={telemetry || lapLabel ? `translate(0 ${-RING_CENTER_TELEMETRY_SHIFT})` : undefined}
     >
-      {!expanded && <text
+      {lapLabel && <text
         x={cx}
         y={cy - 62}
         textAnchor="middle"
@@ -422,7 +422,7 @@ export function RingCenter({
         <text
           data-testid="ring-lap-label"
           x={cx}
-          y={cy - (telemetry ? 46 : 44)}
+          y={cy - 46}
           textAnchor="middle"
           fontSize={20}
           fontWeight="900"
@@ -434,10 +434,10 @@ export function RingCenter({
       )}
       {status && (
         <g>
-          <rect x={cx - chipW / 2} y={cy - (expanded ? 70 : telemetry ? 36 : 28)} width={chipW} height={12} rx={3} fill={status.color} />
+          <rect x={cx - chipW / 2} y={cy - (expanded ? 70 : lapLabel ? 36 : 28)} width={chipW} height={12} rx={3} fill={status.color} />
           <text
             x={cx}
-            y={cy - (expanded ? 64 : telemetry ? 30 : 22)}
+            y={cy - (expanded ? 64 : lapLabel ? 30 : 22)}
             textAnchor="middle"
             fontSize={6}
             fontWeight="900"
@@ -451,7 +451,7 @@ export function RingCenter({
       )}
       <text
         x={cx}
-        y={cy - (expanded ? 51 : telemetry ? 19 : 11)}
+        y={cy - (expanded ? 51 : lapLabel ? 19 : 11)}
         textAnchor="middle"
         fontSize={5.5}
         fill={muted}
@@ -461,20 +461,19 @@ export function RingCenter({
       </text>
       <line
         x1={cx - (expanded ? 67 : 72)}
-        y1={cy - (expanded ? 45 : telemetry ? 13 : 4)}
+        y1={cy - (expanded ? 45 : lapLabel ? 13 : 4)}
         x2={cx + (expanded ? 67 : 72)}
-        y2={cy - (expanded ? 45 : telemetry ? 13 : 4)}
+        y2={cy - (expanded ? 45 : lapLabel ? 13 : 4)}
         stroke="rgb(var(--color-surface))"
         strokeWidth={0.6}
       />
       {focusInfo ? (
         <g data-testid="ring-focused-driver-info" aria-label={`Focused driver ${focusInfo.acronym}`} transform={telemetry ? `translate(0 ${-focusShift})` : undefined}>
-          <text x={cx - 67} y={cy + 8} textAnchor="start" fontSize={9} dominantBaseline="middle">
-            <tspan fill={focusInfo.color} fontWeight="900">
-              {focusInfo.position == null ? "P—" : `P${focusInfo.position}`}
-            </tspan>
+          <line x1={cx - 67} y1={cy + 3} x2={cx - 67} y2={cy + 13} stroke={focusInfo.color} strokeWidth={2.5} />
+          <text x={cx - 61} y={cy + 8} textAnchor="start" fontSize={9} fill={fg} fontWeight="900" dominantBaseline="middle">
+            {focusInfo.position == null ? "P—" : `P${focusInfo.position}`}
           </text>
-          <text x={cx - 31} y={cy + 8} textAnchor="start" fontSize={8} fill={fg} fontWeight="800" dominantBaseline="middle">
+          <text x={cx - 25} y={cy + 8} textAnchor="start" fontSize={9} fill={fg} fontWeight="800" dominantBaseline="middle">
             {focusInfo.acronym}
           </text>
           <text x={cx + 67} y={cy + 8} textAnchor="end" fontSize={5.5} fill={muted} dominantBaseline="middle">
@@ -497,7 +496,7 @@ export function RingCenter({
             </text>
           </g>
           <text x={cx} y={cy + (expanded ? 48 : telemetry ? 36 : 48)} textAnchor="middle" fontSize={5.5} dominantBaseline="middle">
-            <tspan fill={focusInfo.compound ? COMPOUND_COLORS[focusInfo.compound] : muted} fontWeight="800">
+            <tspan fill={focusInfo.compound ? compoundBadgeColor(focusInfo.compound, lightMode) : muted} fontWeight="800">
               {focusInfo.compound
                 ? `${focusInfo.compound} · ${focusInfo.tyreAge == null ? "—" : `${focusInfo.tyreAge}L`}`
                 : "TYRE DATA UNAVAILABLE"}
@@ -514,38 +513,40 @@ export function RingCenter({
           ].map(({ label, value, x }) => (
             <g key={label}>
               <rect x={x} y={cy + 2} width={46} height={29} rx={3} fill="rgb(var(--color-panel))" />
-              <text x={x + 23} y={cy + 12} textAnchor="middle" fontSize={4.2} fill={muted} letterSpacing="0.08em" dominantBaseline="middle">
+              <text x={x + 23} y={cy + 11} textAnchor="middle" fontSize={4.8} fill={muted} fontWeight="700" letterSpacing="0.06em" dominantBaseline="middle">
                 {label}
               </text>
-              <text x={x + 23} y={cy + 25} textAnchor="middle" fontSize={7} fill={fg} fontWeight="800" dominantBaseline="middle">
+              <text x={x + 23} y={cy + 23} textAnchor="middle" fontSize={8.5} fill={fg} fontWeight="800" dominantBaseline="middle">
                 {value}
               </text>
             </g>
           ))}
           <g
             data-testid="ring-weather-bottom-row"
-            transform={`translate(${cx} ${cy + 46})`}
-            fontSize={5.5}
+            transform={`translate(${cx} ${cy + 35})`}
             dominantBaseline="middle"
           >
-            <Wind x={-48} y={-3} size={7} strokeWidth={1.8} color={muted} aria-hidden="true" />
-            <text x={-37} y={0} fill={fg} textAnchor="start">
+            <rect x={-72} y={0} width={69} height={22} rx={3} fill="rgb(var(--color-panel))" />
+            <rect x={3} y={0} width={69} height={22} rx={3} fill="rgb(var(--color-panel))" />
+            <text x={-64} y={6} fontSize={4.8} fontWeight="700" fill={muted} letterSpacing="0.06em">WIND</text>
+            <Wind x={-64} y={11} size={7} strokeWidth={1.8} color={muted} aria-hidden="true" />
+            <text x={-54} y={15} fontSize={6} fontWeight="700" fill={fg} textAnchor="start">
               {weather.wind}
             </text>
+            <text x={11} y={6} fontSize={4.8} fontWeight="700" fill={muted} letterSpacing="0.06em">RAINFALL</text>
             {weather.raining ? (
               <CloudRain
-                x={17}
-                y={-3}
+                x={11}
+                y={11}
                 size={7}
                 strokeWidth={1.8}
-                color={TOKEN_HEX.blue}
-                role="img"
-                aria-label="Rain"
+                color="rgb(var(--color-blue-fg))"
+                aria-hidden="true"
               />
             ) : (
-              <CloudSun
-                x={17}
-                y={-3}
+              <Cloud
+                x={11}
+                y={11}
                 size={7}
                 strokeWidth={1.8}
                 color={muted}
@@ -553,19 +554,28 @@ export function RingCenter({
               />
             )}
             <text
-              x={27}
-              y={0}
-              fill={weather.raining ? TOKEN_HEX.blue : muted}
+              x={21}
+              y={15}
+              fill={weather.raining ? "rgb(var(--color-blue-fg))" : fg}
               textAnchor="start"
-              fontSize={5}
+              fontSize={6}
               fontWeight="800"
               letterSpacing="0.04em"
             >
-              {weather.raining ? "RAIN" : "DRY"}
+              {weather.raining ? "RAIN" : "NO RAIN"}
             </text>
           </g>
         </g>
-      ) : null}
+      ) : (
+        <g data-testid="ring-center-empty" fill={muted} textAnchor="middle">
+          <text x={cx} y={cy + 17} fontSize={6.5} fontWeight="800" letterSpacing="0.08em">
+            SELECT A DRIVER
+          </text>
+          <text x={cx} y={cy + 29} fontSize={5.5}>
+            Choose a car for gaps and telemetry
+          </text>
+        </g>
+      )}
       {focusInfo && telemetry && (
         <g transform={`translate(${cx - RING_CENTER_TELEMETRY_WIDTH / 2} ${cy + telemetryY}) scale(${RING_CENTER_TELEMETRY_SCALE})`}>
           <foreignObject
