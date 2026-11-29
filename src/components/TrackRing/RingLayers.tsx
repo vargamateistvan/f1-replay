@@ -646,8 +646,8 @@ export function RingCenter({
             { label: "HUMIDITY", value: weather.humidity, x: cx + 26, tone: "blue", Icon: Droplets },
           ].map(({ label, value, x, tone, Icon }) => (
             <g key={label} data-testid={`ring-weather-${label.toLowerCase()}`}>
-              <rect x={x} y={cy + weatherY} width={46} height={weatherTileHeight} rx={3} fill={`rgb(var(--color-${tone}-tint))`} stroke={`rgb(var(--color-${tone}-line))`} strokeWidth={0.6} />
-              <rect x={x + 4} y={cy + weatherY} width={38} height={1.4} rx={0.7} fill={`rgb(var(--color-${tone}))`} />
+              <rect x={x} y={cy + weatherY} width={46} height={weatherTileHeight} rx={3} fill={PANEL} />
+              <rect x={x + 4} y={cy + weatherY} width={38} height={1.4} rx={0.7} fill={`rgb(var(--color-${tone}))`} opacity={0.6} />
               <Icon
                 x={x + 5}
                 y={cy + weatherY + weatherTileHeight * 0.32 - 3}
@@ -656,7 +656,7 @@ export function RingCenter({
                 color={`rgb(var(--color-${tone}-fg))`}
                 aria-hidden="true"
               />
-              <text x={x + 13} y={cy + weatherY + weatherTileHeight * 0.32} textAnchor="start" fontSize={4.6} fill={`rgb(var(--color-${tone}-fg))`} fontWeight="700" letterSpacing="0.06em" dominantBaseline="middle">
+              <text x={x + 13} y={cy + weatherY + weatherTileHeight * 0.32} textAnchor="start" fontSize={4.6} fill={muted} fontWeight="700" letterSpacing="0.06em" dominantBaseline="middle">
                 {label}
               </text>
               <text x={x + 23} y={cy + weatherY + weatherTileHeight * (label === "HUMIDITY" ? 0.62 : 0.7)} textAnchor="middle" fontSize={9.5} fontFamily={MONO} fill={fg} fontWeight="800" dominantBaseline="middle">
@@ -689,7 +689,7 @@ export function RingCenter({
               width={69}
               height={weatherBottomHeight}
               rx={3}
-              fill={weather.raining ? "rgb(var(--color-blue-tint))" : PANEL}
+              fill={PANEL}
               stroke={weather.raining ? "rgb(var(--color-blue-line))" : "none"}
               strokeWidth={0.6}
             />

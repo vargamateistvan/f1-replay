@@ -762,9 +762,9 @@ describe("TrackRing", () => {
     expect(centerWeather.querySelector(".lucide-cloud")).not.toBeNull();
     expect(centerWeather.querySelector(".lucide-thermometer")).not.toBeNull();
     expect(centerWeather.querySelector(".lucide-droplets")).not.toBeNull();
-    expect(screen.getByTestId("ring-weather-track").querySelector("rect")).toHaveAttribute("fill", "rgb(var(--color-orange-tint))");
-    expect(screen.getByTestId("ring-weather-air").querySelector("rect")).toHaveAttribute("fill", "rgb(var(--color-teal-tint))");
-    expect(screen.getByTestId("ring-weather-humidity").querySelector("rect")).toHaveAttribute("fill", "rgb(var(--color-blue-tint))");
+    for (const tile of ["track", "air", "humidity"]) {
+      expect(screen.getByTestId(`ring-weather-${tile}`).querySelector("rect")).toHaveAttribute("fill", "rgb(var(--color-panel))");
+    }
     // Wind from the west (270°) blows east: the arrow turns 270 + 180 = 450°.
     expect(screen.getByTestId("ring-weather-wind-arrow").getAttribute("transform")).toMatch(/^rotate\(450 /);
     const [humidityTrack, humidityFill] = Array.from(
@@ -831,6 +831,7 @@ describe("TrackRing", () => {
     expect(screen.getByTestId("ring-center-weather")).toHaveTextContent("RAINFALLRAIN");
     expect(screen.queryByText("NO RAIN")).not.toBeInTheDocument();
     expect(screen.getByTestId("ring-center-weather").querySelector(".lucide-cloud-rain")).not.toBeNull();
+    expect(screen.getByTestId("ring-weather-bottom-row").querySelectorAll("rect")[1]).toHaveAttribute("fill", "rgb(var(--color-panel))");
     expect(screen.getByTestId("ring-center-weather").querySelector("animate")).not.toBeInTheDocument();
     expect(guidance).toHaveTextContent("SUGGESTED");
     expect(guidance).toHaveTextContent("FASTEST");
