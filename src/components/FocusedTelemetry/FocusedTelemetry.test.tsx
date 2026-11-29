@@ -1,7 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { FocusedTelemetry } from "@/components/FocusedTelemetry/FocusedTelemetry";
 import type { Driver } from "@/api/types";
+import { useSettings } from "@/stores/settings";
 
 const state = vi.hoisted(() => ({
   t: 20_000,
@@ -57,11 +58,45 @@ const driverB: Driver = {
 } as Driver;
 
 describe("FocusedTelemetry", () => {
+  afterEach(() => {
+    useSettings.setState({ metricSystem: "metric" });
+  });
+
   beforeEach(() => {
     state.windowData = [];
     state.compareWindowData = [];
     state.lapData = [];
     state.compareLapData = [];
+  });
+
+  it.each([
+    { layout: "panel", units: "metric", speed: 300, displayed: "300", color: "text-fg" },
+    { layout: "widget", units: "metric", speed: 301, displayed: "301", color: "text-red" },
+    { layout: "ring", units: "imperial", speed: 300, displayed: "186", color: "text-fg" },
+    { layout: "ring", units: "imperial", speed: 301, displayed: "187", color: "text-red" },
+  ] as const)("highlights $speed km/h in $layout with $units units", ({ layout, units, speed, displayed, color }) => {
+    useSettings.setState({ metricSystem: units });
+    state.windowData = [{
+      date: "2024-01-01T00:00:10.000Z",
+      speed,
+      n_gear: 7,
+      rpm: 11000,
+      throttle: 100,
+      brake: 0,
+      drs: null,
+    }];
+
+    render(
+      <FocusedTelemetry
+        layout={layout}
+        sessionKey={1}
+        driver={driverA}
+        sessionStartMs={Date.parse("2024-01-01T00:00:00.000Z")}
+        onClear={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText(displayed)).toHaveClass(color);
   });
 
   it("shows no-sample message and clear focus action", () => {

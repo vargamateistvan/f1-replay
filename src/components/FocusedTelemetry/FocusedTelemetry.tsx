@@ -15,6 +15,7 @@ import { TOKEN_HEX } from "@/designTokens";
 import { DriverHeadshot } from "@/components/DriverHeadshot";
 import {
   FOCUSED_TELEMETRY_TICK_MS,
+  TELEMETRY_SPEED_ALERT_KMH,
   TELEMETRY_SPEED_BAR_MAX_KMH,
   TELEMETRY_TRACE_WINDOW_MS,
 } from "@/constants";
@@ -525,7 +526,7 @@ function SpeedReadout({
       <HudLabel widget={widget}>Speed</HudLabel>
       <span className="flex items-baseline gap-1 leading-none">
         <span
-          className={`inline-block w-[3ch] text-right font-mono font-black tabular-nums text-fg ${widget ? "text-compact" : "text-stat"}`}
+          className={`inline-block w-[3ch] text-right font-mono font-black tabular-nums ${speed > TELEMETRY_SPEED_ALERT_KMH ? "text-red" : "text-fg"} ${widget ? "text-compact" : "text-stat"}`}
         >
           {Math.round(toDisplaySpeed(speed, metricSystem))}
         </span>
