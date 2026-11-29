@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { ArrowLeftRight, CircleHelp } from "lucide-react";
 import type { Driver, Interval, Lap, Location, Pit, Stint, Weather } from "@/api/types";
 import { teamColor } from "@/utils/color";
+import { parseIntervalSeconds } from "@/utils/intervals";
 import { cleanRaceLaps, type NeutralisedWindow, type PaceLap } from "@/utils/racePace";
 import {
   speedUnitLabel,
@@ -137,6 +138,7 @@ interface Props {
   readonly lapLabel?: string | null;
   /** Latest interval row per driver (races): gap labels. */
   readonly intervalRows?: ReadonlyMap<number, Pick<Interval, "interval" | "gap_to_leader">> | null;
+  readonly gapTimeMs?: number;
   /** Latest gap to leader per driver; enables the focused car's pit window (races). */
   readonly pitRejoinGaps?: ReadonlyMap<number, number> | null;
   /** Current race leader (only they are labelled LEAD); null when unknown. */
@@ -151,6 +153,13 @@ interface Props {
 
 const CX = RING_SVG_W / 2;
 const CY = RING_SVG_H / 2;
+
+function gapTrendSeconds(row: Pick<Interval, "interval" | "gap_to_leader"> | undefined, gap: string | null): number | null {
+  if (!row || !gap || !/^\+\d+\.\d+$/.test(gap) ||
+      (typeof row.gap_to_leader === "string" && /L/i.test(row.gap_to_leader))) return null;
+  const seconds = parseIntervalSeconds(row.interval);
+  return seconds !== null && seconds > 0 ? seconds : null;
+}
 
 /**
  * Ring view: every circuit drawn as a circle, each car at the fraction of the
@@ -194,6 +203,7 @@ export function TrackRing({
   showTrackScreenshot = true,
   lapLabel = null,
   intervalRows = null,
+  gapTimeMs,
   pitRejoinGaps = null,
   leaderNumber = null,
   onSelectDriver,
@@ -645,6 +655,10 @@ export function TrackRing({
     focusPosition === null
       ? null
       : Array.from(positionByDriver ?? []).find(([, position]) => position === focusPosition + 1)?.[0] ?? null;
+  const focusAheadDriver =
+    focusPosition === null || focusPosition <= 1
+      ? null
+      : Array.from(positionByDriver ?? []).find(([, position]) => position === focusPosition - 1)?.[0] ?? null;
   const focusGapBehind =
     focusBehindDriver === null
       ? null
@@ -664,6 +678,13 @@ export function TrackRing({
           color: teamColor(focusDriverData?.team_colour, "#ffffff"),
           gapAhead: focusGapAhead,
           gapBehind: focusGapBehind,
+          aheadNeighbour: focusAheadDriver,
+          behindNeighbour: focusBehindDriver,
+          aheadSeconds: gapTrendSeconds(focusGapRow, focusGapAhead),
+          behindSeconds: gapTrendSeconds(
+            focusBehindDriver === null ? undefined : intervalRows?.get(focusBehindDriver),
+            focusGapBehind,
+          ),
           compound: focusTyre?.compound ?? null,
           tyreAge: focusTyre?.age ?? null,
           speed: focusedTelemetryOverlay ? null : focusHud,
@@ -765,6 +786,8 @@ export function TrackRing({
           <RingCenter
             cx={CX}
             cy={CY}
+            sessionKey={sessionKey}
+            gapTime={gapTimeMs ?? t}
             lapLabel={lapLabel && lapLabel !== "—" ? lapLabel : null}
             status={status}
             reference={reference}

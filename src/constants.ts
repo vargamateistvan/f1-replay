@@ -252,6 +252,8 @@ export const RING_CENTER_GUIDANCE_SHIFT = 41;
 export const RING_CENTER_EXPANDED_TELEMETRY_HEIGHT = 60;
 export const RING_CENTER_EXPANDED_TELEMETRY_Y = 10;
 export const RING_CENTER_EXPANDED_FOCUS_SHIFT = 46;
+export const RING_GAP_TREND_DURATION_MS = 5_000;
+export const RING_GAP_TREND_SEEK_MS = 5_000;
 /** Place cardinal labels on the outer guide ring. */
 export const RING_CARDINAL_LABEL_RADIUS =
   RING_RADIUS + Math.max(...RING_BACKGROUND_OFFSETS);

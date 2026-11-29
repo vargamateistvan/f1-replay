@@ -1,4 +1,4 @@
-import { memo, type ReactNode } from "react";
+import { memo, useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowUp, ChevronDown, ChevronUp, Cloud, CloudRain, Droplets, Thermometer, ThermometerSun, Wind } from "lucide-react";
 import type { Driver, Stint } from "@/api/types";
 import {
@@ -19,6 +19,8 @@ import {
   RING_CENTER_EXPANDED_TELEMETRY_HEIGHT,
   RING_CENTER_EXPANDED_TELEMETRY_Y,
   RING_CENTER_EXPANDED_FOCUS_SHIFT,
+  RING_GAP_TREND_DURATION_MS,
+  RING_GAP_TREND_SEEK_MS,
   SAFETY_CAR_NUMBERS,
   TRACK_PIT_CAR_SCALE,
 } from "@/constants";
@@ -51,6 +53,62 @@ const PANEL = "rgb(var(--color-panel))";
 function formatCenterGap(gap: string | null): string {
   if (gap === "LEAD") return "LEADER";
   return gap ?? "—";
+}
+
+type GapTrend = "gaining" | "losing";
+type GapSide = "ahead" | "behind";
+type GapSample = { neighbour: number | null; seconds: number | null };
+
+function useGapTrends(
+  sessionKey: number | null,
+  time: number,
+  driver: number | null,
+  ahead: GapSample,
+  behind: GapSample,
+) {
+  const [trends, setTrends] = useState<Partial<Record<GapSide, GapTrend>>>({});
+  const previous = useRef<{ sessionKey: number | null; time: number; driver: number | null; ahead: GapSample; behind: GapSample } | null>(null);
+  const timers = useRef<Partial<Record<GapSide, number>>>({});
+  const { neighbour: aheadNeighbour, seconds: aheadSeconds } = ahead;
+  const { neighbour: behindNeighbour, seconds: behindSeconds } = behind;
+
+  useEffect(() => {
+    const current = {
+      sessionKey, time, driver,
+      ahead: { neighbour: aheadNeighbour, seconds: aheadSeconds },
+      behind: { neighbour: behindNeighbour, seconds: behindSeconds },
+    };
+    const last = previous.current;
+    previous.current = current;
+    const seek = !last || last.sessionKey !== sessionKey || last.driver !== driver ||
+      time < last.time || time - last.time > RING_GAP_TREND_SEEK_MS;
+
+    for (const side of ["ahead", "behind"] as const) {
+      const sample = current[side];
+      const prior = last?.[side];
+      const reset = seek || sample.neighbour === null || sample.neighbour !== prior?.neighbour ||
+        sample.seconds === null || prior?.seconds == null;
+      if (reset) {
+        window.clearTimeout(timers.current[side]);
+        delete timers.current[side];
+        setTrends((old) => old[side] ? { ...old, [side]: undefined } : old);
+      } else if (sample.seconds !== null && prior?.seconds != null && sample.seconds !== prior.seconds) {
+        const gaining = side === "ahead" ? sample.seconds < prior.seconds : sample.seconds > prior.seconds;
+        setTrends((old) => ({ ...old, [side]: gaining ? "gaining" : "losing" }));
+        window.clearTimeout(timers.current[side]);
+        timers.current[side] = window.setTimeout(() => {
+          setTrends((old) => ({ ...old, [side]: undefined }));
+          delete timers.current[side];
+        }, RING_GAP_TREND_DURATION_MS);
+      }
+    }
+  }, [sessionKey, time, driver, aheadNeighbour, aheadSeconds, behindNeighbour, behindSeconds]);
+
+  useEffect(() => () => {
+    for (const timer of Object.values(timers.current)) window.clearTimeout(timer);
+  }, []);
+
+  return trends;
 }
 
 interface RingFrame {
@@ -362,6 +420,8 @@ export function RingCenter({
   telemetry = null,
   weather = null,
   tyreGuidance = null,
+  sessionKey,
+  gapTime,
   lightMode,
 }: {
   cx: number;
@@ -369,6 +429,8 @@ export function RingCenter({
   lapLabel: string | null;
   status: RingStatus | null;
   reference: { title: string };
+  sessionKey: number | null;
+  gapTime: number;
   telemetry?: ReactNode;
   focusInfo?: {
     number: number;
@@ -377,6 +439,10 @@ export function RingCenter({
     color: string;
     gapAhead: string | null;
     gapBehind: string | null;
+    aheadNeighbour: number | null;
+    behindNeighbour: number | null;
+    aheadSeconds: number | null;
+    behindSeconds: number | null;
     compound: Stint["compound"] | null;
     tyreAge: number | null;
     speed: string | null;
@@ -398,8 +464,12 @@ export function RingCenter({
   } | null;
   lightMode: boolean;
 }) {
+  const gapTrends = useGapTrends(sessionKey, gapTime, focusInfo?.number ?? null,
+    { neighbour: focusInfo?.aheadNeighbour ?? null, seconds: focusInfo?.aheadSeconds ?? null },
+    { neighbour: focusInfo?.behindNeighbour ?? null, seconds: focusInfo?.behindSeconds ?? null });
   const fg = "rgb(var(--color-fg))";
   const muted = "rgb(var(--color-muted))";
+  const trendColor = (side: GapSide) => gapTrends[side] ? `rgb(var(--color-${gapTrends[side] === "gaining" ? "green" : "red"}-fg))` : fg;
   const chipW = status ? Math.max(34, status.label.length * 5.4 + 12) : 0;
   const expanded = !lapLabel;
   const telemetryHeight = expanded ? RING_CENTER_EXPANDED_TELEMETRY_HEIGHT : RING_CENTER_TELEMETRY_HEIGHT;
@@ -549,16 +619,18 @@ export function RingCenter({
             <text x={cx - 58} y={cy + gapLabelY} textAnchor="start" fontSize={4.5} fill={muted} fontWeight="700" letterSpacing="0.1em" dominantBaseline="middle">
               AHEAD
             </text>
-            <text x={cx - 64} y={cy + gapValueY} textAnchor="start" fontSize={compactTelemetry ? 7 : 7.5} fontFamily={MONO} fill={fg} fontWeight="800" dominantBaseline="middle">
+            <text x={cx - 64} y={cy + gapValueY} textAnchor="start" fontSize={compactTelemetry ? 7 : 7.5} fontFamily={MONO} fill={trendColor("ahead")} fontWeight="800" dominantBaseline="middle" aria-label={`Gap ahead: ${formatCenterGap(focusInfo.gapAhead)}${gapTrends.ahead ? `, ${gapTrends.ahead}` : ""}`}>
               {formatCenterGap(focusInfo.gapAhead)}
             </text>
+            {gapTrends.ahead && <text x={cx - 11} y={cy + gapValueY} textAnchor="end" fontSize={6} fill={trendColor("ahead")} dominantBaseline="middle" aria-hidden="true">{gapTrends.ahead === "gaining" ? "▲" : "▼"}</text>}
             <ChevronDown x={cx + 10} y={cy + gapLabelY - 3} size={6} strokeWidth={2.6} color={muted} aria-hidden="true" />
             <text x={cx + 17} y={cy + gapLabelY} textAnchor="start" fontSize={4.5} fill={muted} fontWeight="700" letterSpacing="0.1em" dominantBaseline="middle">
               BEHIND
             </text>
-            <text x={cx + 11} y={cy + gapValueY} textAnchor="start" fontSize={compactTelemetry ? 7 : 7.5} fontFamily={MONO} fill={fg} fontWeight="800" dominantBaseline="middle">
+            <text x={cx + 11} y={cy + gapValueY} textAnchor="start" fontSize={compactTelemetry ? 7 : 7.5} fontFamily={MONO} fill={trendColor("behind")} fontWeight="800" dominantBaseline="middle" aria-label={`Gap behind: ${formatCenterGap(focusInfo.gapBehind)}${gapTrends.behind ? `, ${gapTrends.behind}` : ""}`}>
               {formatCenterGap(focusInfo.gapBehind)}
             </text>
+            {gapTrends.behind && <text x={cx + 64} y={cy + gapValueY} textAnchor="end" fontSize={6} fill={trendColor("behind")} dominantBaseline="middle" aria-hidden="true">{gapTrends.behind === "gaining" ? "▲" : "▼"}</text>}
           </g>
           {focusInfo.speed && (
             <text x={cx} y={cy + speedRowY} textAnchor="middle" fontSize={5.5} fontFamily={MONO} fill={fg} fontWeight="700" dominantBaseline="middle">

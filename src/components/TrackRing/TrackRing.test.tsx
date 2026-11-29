@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { cloneElement } from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import type { Driver, Lap, Location, Stint, Weather } from "@/api/types";
 import {
   RING_CARDINAL_LABEL_RADIUS,
@@ -491,6 +491,87 @@ describe("TrackRing", () => {
     expect(driverInfo.querySelector(".lucide-chevron-down")).not.toBeNull();
     expect(screen.queryByText("LAP")).not.toBeInTheDocument();
     expect(screen.queryByTestId("ring-center-empty")).not.toBeInTheDocument();
+  });
+
+  it("colours both gap trends relative to the focused driver and expires them independently", () => {
+    vi.useFakeTimers();
+    try {
+      const positions = new Map([[1, 1], [16, 2], [44, 3]]);
+      const element = (ahead: number, behind: number, time: number) => (
+        <TrackRing sessionKey={1} drivers={drivers} locationData={[]} sessionStartMs={START}
+          focusDriver={16} positionByDriver={positions} gapTimeMs={time}
+          intervalRows={new Map([
+            [16, { interval: ahead, gap_to_leader: ahead }],
+            [44, { interval: behind, gap_to_leader: 4 }],
+          ])} />
+      );
+      const { rerender } = render(element(2, 2, 0));
+      const gap = (side: string) => screen.getByLabelText(new RegExp(`^Gap ${side}:`));
+      expect(gap("ahead")).toHaveAttribute("fill", "rgb(var(--color-fg))");
+      rerender(element(1.5, 2.5, 500));
+      expect(gap("ahead")).toHaveAttribute("fill", "rgb(var(--color-green-fg))");
+      expect(gap("behind")).toHaveAttribute("fill", "rgb(var(--color-green-fg))");
+      expect(gap("ahead")).toHaveAccessibleName(/gaining/);
+      act(() => vi.advanceTimersByTime(2_000));
+      rerender(element(2, 2.5, 1_000));
+      expect(gap("ahead")).toHaveAttribute("fill", "rgb(var(--color-red-fg))");
+      expect(gap("ahead")).toHaveAccessibleName(/losing/);
+      act(() => vi.advanceTimersByTime(1_000));
+      rerender(element(2, 2, 1_500));
+      expect(gap("behind")).toHaveAttribute("fill", "rgb(var(--color-red-fg))");
+      act(() => vi.advanceTimersByTime(3_999));
+      expect(gap("ahead")).toHaveAttribute("fill", "rgb(var(--color-red-fg))");
+      act(() => vi.advanceTimersByTime(1));
+      expect(gap("ahead")).toHaveAttribute("fill", "rgb(var(--color-fg))");
+      expect(gap("behind")).toHaveAttribute("fill", "rgb(var(--color-red-fg))");
+      act(() => vi.advanceTimersByTime(1_000));
+      expect(gap("behind")).toHaveAttribute("fill", "rgb(var(--color-fg))");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("clears gap trends for seeks, changed neighbours, invalid gaps, focus and sessions", () => {
+    const element = (time: number, ahead: number | string | null, behind: number | string | null,
+      positions = new Map([[1, 1], [16, 2], [44, 3]]), focus = 16, session = 1,
+      aheadLeaderGap: number | string | null = 3) => (
+      <TrackRing sessionKey={session} drivers={drivers} locationData={[]} sessionStartMs={START}
+        focusDriver={focus} positionByDriver={positions} gapTimeMs={time}
+        intervalRows={new Map([
+          [16, { interval: ahead, gap_to_leader: aheadLeaderGap }],
+          [44, { interval: behind, gap_to_leader: 4 }],
+        ])} />
+    );
+    const { rerender } = render(element(1_000, 2, 2));
+    const gap = (side: string) => screen.getByLabelText(new RegExp(`^Gap ${side}:`));
+    const neutral = (side: string) => expect(gap(side)).toHaveAttribute("fill", "rgb(var(--color-fg))");
+    rerender(element(1_500, 1, 3));
+    expect(gap("ahead")).toHaveAccessibleName(/gaining/);
+    rerender(element(500, 1.5, 2.5));
+    neutral("ahead"); neutral("behind");
+    rerender(element(1_000, 1, 3));
+    rerender(element(7_000, 1.5, 2.5));
+    neutral("ahead"); neutral("behind");
+    rerender(element(7_500, 1, 3));
+    rerender(element(8_000, 0, "LAP"));
+    neutral("ahead"); neutral("behind");
+    rerender(element(8_500, 1, 2));
+    neutral("ahead"); neutral("behind");
+    rerender(element(9_000, 0.5, 3));
+    rerender(element(9_250, 0.4, 3, undefined, 16, 1, "LAP"));
+    neutral("ahead");
+    rerender(element(9_300, 0.5, 3));
+    neutral("ahead");
+    rerender(element(9_400, 0.4, 3.5));
+    rerender(element(9_500, 0.4, 4, new Map([[2, 1], [16, 2], [44, 3]])));
+    neutral("ahead");
+    expect(gap("behind")).toHaveAccessibleName(/gaining/);
+    rerender(element(10_000, 0.3, 5, new Map([[2, 1], [16, 2], [45, 3]])));
+    neutral("behind");
+    rerender(element(10_500, 0.2, 6, new Map([[2, 1], [16, 2], [44, 3]]), 1));
+    neutral("ahead"); neutral("behind");
+    rerender(element(11_000, 0.1, 7, undefined, 16, 2));
+    neutral("ahead"); neutral("behind");
   });
 
   it("stacks the focused-driver rows without overlap when the HUD is embedded in a race", () => {

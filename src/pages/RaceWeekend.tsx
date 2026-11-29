@@ -2514,6 +2514,7 @@ export default function RaceWeekend() {
         }
         lapLabel={isRaceSession ? commentaryLapLabel : null}
         intervalRows={ringIntervalRows}
+        gapTimeMs={tSlow}
         leaderNumber={isRaceSession ? currentLeaderNumber : null}
         pitRejoinGaps={pitRejoinGaps}
         onEnter2d={enter2d}
