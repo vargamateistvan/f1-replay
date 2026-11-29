@@ -395,16 +395,20 @@ export function RingCenter({
   const fg = "rgb(var(--color-fg))";
   const muted = "rgb(var(--color-muted))";
   const chipW = status ? Math.max(34, status.label.length * 5.4 + 12) : 0;
-  const expanded = !!telemetry && !lapLabel;
+  const expanded = !lapLabel;
   const telemetryHeight = expanded ? RING_CENTER_EXPANDED_TELEMETRY_HEIGHT : RING_CENTER_TELEMETRY_HEIGHT;
   const telemetryY = expanded ? RING_CENTER_EXPANDED_TELEMETRY_Y : RING_CENTER_TELEMETRY_Y;
   const focusShift = expanded ? RING_CENTER_EXPANDED_FOCUS_SHIFT : RING_CENTER_FOCUS_SHIFT;
+  const weatherY = expanded ? -39 : -7;
+  const weatherTileHeight = expanded ? 50 : 34;
+  const weatherBottomY = weatherY + weatherTileHeight + 4;
+  const weatherBottomHeight = 67 - weatherBottomY;
   return (
     <g
       fontFamily={FONT}
       pointerEvents="none"
       data-testid="ring-center-dashboard"
-      transform={telemetry || lapLabel ? `translate(0 ${-RING_CENTER_TELEMETRY_SHIFT})` : undefined}
+      transform={`translate(0 ${-RING_CENTER_TELEMETRY_SHIFT})`}
     >
       {lapLabel && <text
         x={cx}
@@ -468,7 +472,7 @@ export function RingCenter({
         strokeWidth={0.6}
       />
       {focusInfo ? (
-        <g data-testid="ring-focused-driver-info" aria-label={`Focused driver ${focusInfo.acronym}`} transform={telemetry ? `translate(0 ${-focusShift})` : undefined}>
+        <g data-testid="ring-focused-driver-info" aria-label={`Focused driver ${focusInfo.acronym}`} transform={`translate(0 ${-focusShift})`}>
           <line x1={cx - 67} y1={cy + 3} x2={cx - 67} y2={cy + 13} stroke={focusInfo.color} strokeWidth={2.5} />
           <text x={cx - 61} y={cy + 8} textAnchor="start" fontSize={9} fill={fg} fontWeight="900" dominantBaseline="middle">
             {focusInfo.position == null ? "P—" : `P${focusInfo.position}`}
@@ -512,32 +516,32 @@ export function RingCenter({
             { label: "HUMIDITY", value: weather.humidity, x: cx + 26 },
           ].map(({ label, value, x }) => (
             <g key={label}>
-              <rect x={x} y={cy + 2} width={46} height={29} rx={3} fill="rgb(var(--color-panel))" />
-              <text x={x + 23} y={cy + 11} textAnchor="middle" fontSize={4.8} fill={muted} fontWeight="700" letterSpacing="0.06em" dominantBaseline="middle">
+              <rect x={x} y={cy + weatherY} width={46} height={weatherTileHeight} rx={3} fill="rgb(var(--color-panel))" />
+              <text x={x + 23} y={cy + weatherY + weatherTileHeight * 0.32} textAnchor="middle" fontSize={4.8} fill={muted} fontWeight="700" letterSpacing="0.06em" dominantBaseline="middle">
                 {label}
               </text>
-              <text x={x + 23} y={cy + 23} textAnchor="middle" fontSize={8.5} fill={fg} fontWeight="800" dominantBaseline="middle">
+              <text x={x + 23} y={cy + weatherY + weatherTileHeight * 0.7} textAnchor="middle" fontSize={8.5} fill={fg} fontWeight="800" dominantBaseline="middle">
                 {value}
               </text>
             </g>
           ))}
           <g
             data-testid="ring-weather-bottom-row"
-            transform={`translate(${cx} ${cy + 35})`}
+            transform={`translate(${cx} ${cy + weatherBottomY})`}
             dominantBaseline="middle"
           >
-            <rect x={-72} y={0} width={69} height={22} rx={3} fill="rgb(var(--color-panel))" />
-            <rect x={3} y={0} width={69} height={22} rx={3} fill="rgb(var(--color-panel))" />
-            <text x={-64} y={6} fontSize={4.8} fontWeight="700" fill={muted} letterSpacing="0.06em">WIND</text>
-            <Wind x={-64} y={11} size={7} strokeWidth={1.8} color={muted} aria-hidden="true" />
-            <text x={-54} y={15} fontSize={6} fontWeight="700" fill={fg} textAnchor="start">
+            <rect x={-72} y={0} width={69} height={weatherBottomHeight} rx={3} fill="rgb(var(--color-panel))" />
+            <rect x={3} y={0} width={69} height={weatherBottomHeight} rx={3} fill="rgb(var(--color-panel))" />
+            <text x={-64} y={weatherBottomHeight * 0.32} fontSize={4.8} fontWeight="700" fill={muted} letterSpacing="0.06em">WIND</text>
+            <Wind x={-64} y={weatherBottomHeight * 0.7 - 3.5} size={7} strokeWidth={1.8} color={muted} aria-hidden="true" />
+            <text x={-54} y={weatherBottomHeight * 0.7} fontSize={6} fontWeight="700" fill={fg} textAnchor="start">
               {weather.wind}
             </text>
-            <text x={11} y={6} fontSize={4.8} fontWeight="700" fill={muted} letterSpacing="0.06em">RAINFALL</text>
+            <text x={11} y={weatherBottomHeight * 0.32} fontSize={4.8} fontWeight="700" fill={muted} letterSpacing="0.06em">RAINFALL</text>
             {weather.raining ? (
               <CloudRain
                 x={11}
-                y={11}
+                y={weatherBottomHeight * 0.7 - 3.5}
                 size={7}
                 strokeWidth={1.8}
                 color="rgb(var(--color-blue-fg))"
@@ -546,7 +550,7 @@ export function RingCenter({
             ) : (
               <Cloud
                 x={11}
-                y={11}
+                y={weatherBottomHeight * 0.7 - 3.5}
                 size={7}
                 strokeWidth={1.8}
                 color={muted}
@@ -555,7 +559,7 @@ export function RingCenter({
             )}
             <text
               x={21}
-              y={15}
+              y={weatherBottomHeight * 0.7}
               fill={weather.raining ? "rgb(var(--color-blue-fg))" : fg}
               textAnchor="start"
               fontSize={6}
@@ -595,13 +599,13 @@ export function RingCenter({
         <g
           data-testid="ring-center-tyre-guidance"
           aria-label="Tyre recommendation and fastest clean lap compound"
-          transform={telemetry ? `translate(0 ${RING_CENTER_TELEMETRY_HEIGHT - RING_CENTER_GUIDANCE_SHIFT})` : undefined}
+          transform={`translate(0 ${RING_CENTER_TELEMETRY_HEIGHT - RING_CENTER_GUIDANCE_SHIFT})`}
         >
           <line
             x1={cx - 72}
-            y1={cy + (telemetry ? 67 : 62)}
+            y1={cy + 67}
             x2={cx + 72}
-            y2={cy + (telemetry ? 67 : 62)}
+            y2={cy + 67}
             stroke="rgb(var(--color-surface))"
             strokeWidth={0.5}
           />

@@ -517,6 +517,50 @@ describe("TrackRing", () => {
     expect(headerPositions()).toEqual(initial);
   });
 
+  it.each([null, "21/52"])("keeps the weather and driver footer aligned with lapLabel=%s", (lapLabel) => {
+    const base = {
+      sessionKey: 1,
+      drivers,
+      locationData: [],
+      sessionStartMs: START,
+      lapLabel,
+      trackFlagState: {
+        globalFlag: "RED" as const,
+        marshalFlags: {},
+        maxMarshalSector: 3,
+        updatedAtMs: START,
+      },
+      weatherOverlay: {
+        date: new Date(START).toISOString(), rainfall: 0, humidity: 70,
+        air_temperature: 20, track_temperature: 30, pressure: 1000,
+        wind_direction: 0, wind_speed: 0, session_key: 1, meeting_key: 1,
+      },
+    };
+    const { rerender } = render(<TrackRing {...base} />);
+    const positions = () => {
+      const dashboard = screen.getByTestId("ring-center-dashboard");
+      const footer = screen.getByTestId("ring-center-tyre-guidance");
+      return {
+        dashboard: dashboard.getAttribute("transform"),
+        status: Array.from(dashboard.querySelectorAll("text")).find((text) => text.textContent === "Red flag")?.getAttribute("y"),
+        reference: screen.getByText("Spaced by distance").getAttribute("y"),
+        footer: footer.getAttribute("transform"),
+        divider: footer.querySelector("line")?.getAttribute("y1"),
+        label: screen.getByText("SUGGESTED").getAttribute("y"),
+        tyre: screen.getByLabelText("Suggested tyre: SOFT").getAttribute("transform"),
+      };
+    };
+    const initial = positions();
+    const bottomRow = screen.getByTestId("ring-weather-bottom-row");
+    const bottomY = lapLabel ? 31 : 15;
+    expect(bottomRow).toHaveAttribute("transform", `translate(${RING_SVG_W / 2} ${RING_SVG_H / 2 + bottomY})`);
+    expect(bottomRow.querySelector("rect")).toHaveAttribute("height", String(67 - bottomY));
+    rerender(<TrackRing {...base} focusDriver={16} />);
+    expect(positions()).toEqual(initial);
+    rerender(<TrackRing {...base} focusDriver={16} focusedTelemetryOverlay={<div>Telemetry</div>} />);
+    expect(positions()).toEqual(initial);
+  });
+
   it.each([false, true])("embeds selected-driver telemetry in the dashboard with expanded=%s", (expanded) => {
     const { rerender } = renderRing({
       focusDriver: 16,
@@ -592,7 +636,7 @@ describe("TrackRing", () => {
     const bottomRow = screen.getByTestId("ring-weather-bottom-row");
     expect(bottomRow).toHaveAttribute(
       "transform",
-      `translate(${RING_SVG_W / 2} ${RING_SVG_H / 2 + 35})`,
+      `translate(${RING_SVG_W / 2} ${RING_SVG_H / 2 + 31})`,
     );
     expect(screen.getByText("NO RAIN").parentElement).toBe(bottomRow);
     expect(centerWeather.querySelectorAll("rect")).toHaveLength(5);
