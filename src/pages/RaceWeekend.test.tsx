@@ -72,6 +72,9 @@ vi.mock("@/components/TrackMap3D/TrackMap3D", () => ({
 vi.mock("@/components/AppTour/AppTour", () => ({
   AppTour: () => <div>Optional guided tour</div>,
 }));
+vi.mock("@/components/CommentaryPanels/CommentaryPanels", () => ({
+  CommentaryPanels: () => <div>Commentary feed</div>,
+}));
 
 const session: Session = {
   session_key: 123, meeting_key: 456, session_name: "Race", session_type: "Race",
@@ -244,6 +247,30 @@ describe("progressive replay startup", () => {
     expect(within(ticker.parentElement!.parentElement!.parentElement!).getByRole(
       "button", { name: /timing.*settings/i },
     )).toBeInTheDocument();
+    unmount();
+  });
+
+  it.each([true, false])("shows commentary tabs without the session strip on compact=%s", async (compact) => {
+    vi.spyOn(media, "useMediaQuery").mockReturnValue(compact);
+    useSettings.setState({ replayWelcomeSeen: true });
+    const row: RaceControl = {
+      date: session.date_start, session_key: 123, meeting_key: 456,
+      category: "Other", flag: null, scope: null, sector: null,
+      driver_number: null, lap_number: null, qualifying_phase: null,
+      message: "TRACK CLEAR",
+    };
+    client.setQueryData(["raceControl", 123], [row]);
+    vi.mocked(api.raceControl).mockResolvedValue([row]);
+    const { unmount } = renderReplay("/?year=2024&meeting=456&session=123&view=commentary");
+    await screen.findByText("Commentary feed");
+    const tabStrip = screen.getByText("Race Control").closest("[data-motion-tab-strip]");
+    expect(tabStrip).not.toBeNull();
+    expect(tabStrip?.parentElement?.firstElementChild).toBe(tabStrip);
+    expect(screen.queryByText("Air")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", {
+      name: "Replay from race control message: TRACK CLEAR",
+    })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Elapsed" })).toBeInTheDocument();
     unmount();
   });
 

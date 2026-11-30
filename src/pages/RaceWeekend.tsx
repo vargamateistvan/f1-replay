@@ -3364,33 +3364,6 @@ export default function RaceWeekend() {
           ref={commentaryViewRef}
           className="flex flex-col md:flex-1 md:min-h-0 md:overflow-hidden"
         >
-          <SessionInfoBar
-            laps={laps.data ?? []}
-            raceControl={raceControl.data ?? []}
-            drivers={drivers.data ?? []}
-            sessionTimeMs={t}
-            sessionStartMs={sessionStartMs}
-            sessionName={sessionName}
-            qualiPhase={qualiPhase}
-            countdownMs={countdownMs}
-            airTemp={weatherAtT?.air_temperature ?? null}
-            trackTemp={weatherAtT?.track_temperature ?? null}
-            isRaceSession={isRaceSession}
-            lightsOutMs={lightsOutMs}
-            totalLapCount={totalLapCount}
-            onShowEliminations={
-              isQualiSession(sessionName) && qualiPhase
-                ? () => setIsQualiEliminationsDialogOpen(true)
-                : undefined
-            }
-            onShowResults={
-              canShowResultsButton && !sessionResult.isError
-                ? openResultsDialog
-                : undefined
-            }
-            onJumpToSessionTime={(sessionTimeMs) => setTimelineT(sessionTimeMs)}
-          />
-
           {/* Sub-tabs */}
           <div
             data-motion-card

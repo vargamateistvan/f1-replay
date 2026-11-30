@@ -70,6 +70,8 @@ The replay tracker defaults to Track on phones and Timing on desktop when `ttab`
 
 On desktop, the tracker puts a compact lap counter or session countdown and its race-control ticker above the map, without the elapsed-time and weather strip; lap jumping and results/elimination actions remain available. On phones, all tracker tabs retain the full session strip, and Timing keeps its ticker beside quick settings.
 
+The Commentary view starts with its feed tabs, without a session information strip; its lap status and Elapsed/All control remain below the tabs.
+
 Focused-driver telemetry follows `mapShowDriverHud` on every viewport. Desktop 2D/3D uses a compact top-left map widget with the same translucent surface, border, team-colour accent and small header as other map widgets; labels use `text-tiny`, values `text-caption`, and prominent speed/gear `text-compact`. RPM and pedals sit beside the speed trace. `focusedTelemetryOverlay` stacks it with pit-rejoin panels in 2D/3D; ring view embeds it inside `RingCenter` on every viewport, below the focused driver's gaps/tyres, without repeating identity/header. Phones retain the panel below the 2D/3D Track tab map, not below the timing table. It replaces the smaller in-map HUD; comparison drivers remain stacked and overflow telemetry scrolls within its overlay.
 
 Settings → Timing includes independent race-control and pit/tyre history dialog toggles (`timingRaceControlHistoryEnabled` / `timingPitHistoryEnabled`), both persisted and on by default. Disabling race-control history preserves the ticker's seek action; disabling pit history restores plain timing cells.
