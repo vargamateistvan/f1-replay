@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import type { Driver, Lap, RaceControl } from "@/api/types";
 import { useSettings } from "@/stores/settings";
 import { toDisplayTemperature, temperatureUnitLabel } from "@/utils/units";
@@ -27,6 +28,8 @@ interface Props {
   onJumpToSessionTime?: (sessionTimeMs: number) => void;
   /** False hides the race control ticker when the page renders it elsewhere. */
   showTicker?: boolean;
+  /** Show only the lap/countdown and session actions beside the track map. */
+  compact?: boolean;
 }
 
 function deriveLatestMessage(
@@ -131,6 +134,7 @@ export function SessionInfoBar({
   onShowResults,
   onJumpToSessionTime,
   showTicker = true,
+  compact = false,
 }: Readonly<Props>) {
   const lightMode = useSettings((s) => s.lightMode);
   const metricSystem = useSettings((s) => s.metricSystem);
@@ -257,7 +261,7 @@ export function SessionInfoBar({
     typeof countdownMs === "number";
 
   return (
-    <div className="shrink-0 flex flex-col border-b border-panel bg-track text-caption font-bold uppercase tracking-widest sm:flex-row sm:items-stretch">
+    <div className={`shrink-0 flex flex-col bg-track text-caption font-bold uppercase tracking-widest sm:flex-row sm:items-stretch ${compact ? "min-w-0 max-w-[50%]" : "border-b border-panel"}`}>
       <div className="flex min-w-0 items-stretch overflow-x-auto">
         {/* Left tile: qualifying action in quali; countdown in timed practice; lap counter in race */}
         {showQualiEliminationTile ? (
@@ -278,7 +282,7 @@ export function SessionInfoBar({
                   ? "00:00"
                   : fmtElapsed(countdownMs)}
             </span>
-            <span className="text-caption font-black tracking-caps text-fg">
+            <span className={`text-caption font-black tracking-caps text-fg ${compact ? "hidden sm:inline" : ""}`}>
               Eliminated
             </span>
           </button>
@@ -312,27 +316,28 @@ export function SessionInfoBar({
           </div>
         )}
 
-        {/* Elapsed time */}
-        <div className="flex shrink-0 items-center justify-center gap-2 border-r border-panel px-2.5 py-2 sm:justify-start sm:px-4">
-          <span className="text-muted">Time</span>
-          <span className="text-fg tabular-nums font-mono">
-            {fmtElapsed(sessionTimeMs)}
-          </span>
-        </div>
-
-        {/* Weather temperatures */}
-        <div className="flex shrink-0 items-center justify-center gap-2 border-r border-panel px-2.5 py-2 sm:justify-start sm:px-4">
-          <span className="text-muted">Air</span>
-          <span className="text-fg tabular-nums font-mono">
-            {fmtTemp(airTemp, metricSystem)}
-          </span>
-        </div>
-        <div className="flex shrink-0 items-center justify-center gap-2 border-r border-panel px-2.5 py-2 sm:justify-start sm:px-4">
-          <span className="text-muted">Track</span>
-          <span className="text-fg tabular-nums font-mono">
-            {fmtTemp(trackTemp, metricSystem)}
-          </span>
-        </div>
+        {!compact && (
+          <>
+            <div className="flex shrink-0 items-center justify-center gap-2 border-r border-panel px-2.5 py-2 sm:justify-start sm:px-4">
+              <span className="text-muted">Time</span>
+              <span className="text-fg tabular-nums font-mono">
+                {fmtElapsed(sessionTimeMs)}
+              </span>
+            </div>
+            <div className="flex shrink-0 items-center justify-center gap-2 border-r border-panel px-2.5 py-2 sm:justify-start sm:px-4">
+              <span className="text-muted">Air</span>
+              <span className="text-fg tabular-nums font-mono">
+                {fmtTemp(airTemp, metricSystem)}
+              </span>
+            </div>
+            <div className="flex shrink-0 items-center justify-center gap-2 border-r border-panel px-2.5 py-2 sm:justify-start sm:px-4">
+              <span className="text-muted">Track</span>
+              <span className="text-fg tabular-nums font-mono">
+                {fmtTemp(trackTemp, metricSystem)}
+              </span>
+            </div>
+          </>
+        )}
 
         {onShowEliminations && !showQualiEliminationTile && (
           <button
@@ -366,7 +371,7 @@ export function SessionInfoBar({
         />
       )}
 
-      {isLapDialogOpen && (
+      {isLapDialogOpen && createPortal(
         <div className="fixed inset-0 z-modal flex items-center justify-center bg-black/70 px-3 py-6 backdrop-blur-sm">
           <div className="w-full max-w-sm border border-panel bg-track shadow-2xl">
             <div className="border-b border-panel px-4 py-3">
@@ -425,7 +430,8 @@ export function SessionInfoBar({
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );

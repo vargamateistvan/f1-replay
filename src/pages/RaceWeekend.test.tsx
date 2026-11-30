@@ -182,12 +182,23 @@ describe("progressive replay startup", () => {
     const map = mode === "ring"
       ? (await screen.findAllByTestId(mapLabel))[0]
       : (await screen.findAllByText(mapLabel))[0];
-    expect(screen.queryByTestId("track-map-race-control")).not.toBeInTheDocument();
+    if (compact) {
+      expect(screen.queryByTestId("track-map-race-control")).not.toBeInTheDocument();
+      expect(screen.getByText("Air")).toBeInTheDocument();
+    } else {
+      const bar = await screen.findByTestId("track-map-race-control");
+      expect(bar.nextElementSibling).toContainElement(map);
+      expect(within(bar).getByText("Lap")).toBeInTheDocument();
+      expect(screen.queryByText("Air")).not.toBeInTheDocument();
+    }
+    expect(screen.queryByRole("button", {
+      name: "Replay from race control message: TRACK CLEAR",
+    })).not.toBeInTheDocument();
 
     act(() => useTimeline.getState().setT(20_000));
     const bar = await screen.findByTestId("track-map-race-control");
     expect(bar.nextElementSibling).toContainElement(map);
-    const ticker = within(bar).getByRole("button", {
+    const ticker = await within(bar).findByRole("button", {
       name: "Replay from race control message: TRACK CLEAR",
     });
     expect(screen.getAllByRole("button", {
@@ -221,6 +232,32 @@ describe("progressive replay startup", () => {
     expect(within(ticker.parentElement!.parentElement!.parentElement!).getByRole(
       "button", { name: /timing.*settings/i },
     )).toBeInTheDocument();
+    unmount();
+  });
+
+  it("keeps the timed-session countdown and weather strip on the phone map and Timing", async () => {
+    vi.spyOn(media, "useMediaQuery").mockReturnValue(true);
+    useSettings.setState({ replayWelcomeSeen: true });
+    const practice = {
+      ...session,
+      session_name: "Practice 1",
+      session_type: "Practice",
+      date_end: "2024-01-01T13:00:00Z",
+    };
+    client.setQueryData(["sessions", 456], [practice]);
+    vi.mocked(api.sessions).mockResolvedValue([practice]);
+    const { unmount } = renderReplay("/?year=2024&meeting=456&session=123&ttab=map&t=600");
+    await waitFor(() => expect(screen.getByText("Countdown").parentElement)
+      .toHaveTextContent("50:00"));
+    expect(screen.getByText("Air")).toBeInTheDocument();
+
+    const timing = screen.getAllByRole("button", { name: "Timing" })
+      .find((button) => button.hasAttribute("aria-pressed"));
+    if (!timing) throw new Error("Mobile Timing tab not found");
+    fireEvent.click(timing);
+    expect(screen.queryByTestId("track-map-race-control")).not.toBeInTheDocument();
+    expect(screen.getByText("Air")).toBeInTheDocument();
+    expect(screen.getByText("Countdown").parentElement).toHaveTextContent("50:00");
     unmount();
   });
 

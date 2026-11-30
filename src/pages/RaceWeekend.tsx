@@ -2299,12 +2299,38 @@ export default function RaceWeekend() {
     </div>
   );
 
+  const trackerSessionInfoProps = {
+    laps: laps.data ?? [],
+    raceControl: raceControl.data ?? [],
+    drivers: drivers.data ?? [],
+    sessionTimeMs: t,
+    sessionStartMs,
+    qualiPhase,
+    countdownMs,
+    airTemp: weatherAtT?.air_temperature ?? null,
+    trackTemp: weatherAtT?.track_temperature ?? null,
+    isRaceSession,
+    lightsOutMs,
+    totalLapCount,
+    onShowEliminations: isQualiSession(sessionName) && qualiPhase
+      ? () => setIsQualiEliminationsDialogOpen(true)
+      : undefined,
+    onShowResults: canShowResultsButton && !sessionResult.isError
+      ? openResultsDialog
+      : undefined,
+    onJumpToSessionTime: setTimelineT,
+    showTicker: false,
+  };
+
   const mapRaceControlTicker =
-    normalizedRcEvents.length > 0 && normalizedRcEvents[0]!.ms <= t ? (
+    sessionStartMs !== 0 &&
+    (!isCompactViewport ||
+      (normalizedRcEvents.length > 0 && normalizedRcEvents[0]!.ms <= t)) ? (
       <div
         data-testid="track-map-race-control"
-        className="relative z-50 flex min-w-0 shrink-0 border-b border-panel bg-track text-caption font-bold uppercase tracking-widest"
+        className="relative z-50 flex min-w-0 shrink-0 items-stretch border-b border-panel bg-track text-caption font-bold uppercase tracking-widest"
       >
+        {!isCompactViewport && <SessionInfoBar {...trackerSessionInfoProps} compact />}
         <LatestRaceControlTicker
           raceControl={raceControl.data ?? []}
           drivers={drivers.data ?? []}
@@ -2944,32 +2970,9 @@ export default function RaceWeekend() {
           ref={trackerViewRef}
           className="flex flex-col md:flex-1 md:min-h-0 md:overflow-hidden"
         >
-          <SessionInfoBar
-            showTicker={false}
-            laps={laps.data ?? []}
-            raceControl={raceControl.data ?? []}
-            drivers={drivers.data ?? []}
-            sessionTimeMs={t}
-            sessionStartMs={sessionStartMs}
-            qualiPhase={qualiPhase}
-            countdownMs={countdownMs}
-            airTemp={weatherAtT?.air_temperature ?? null}
-            trackTemp={weatherAtT?.track_temperature ?? null}
-            isRaceSession={isRaceSession}
-            lightsOutMs={lightsOutMs}
-            totalLapCount={totalLapCount}
-            onShowEliminations={
-              isQualiSession(sessionName) && qualiPhase
-                ? () => setIsQualiEliminationsDialogOpen(true)
-                : undefined
-            }
-            onShowResults={
-              canShowResultsButton && !sessionResult.isError
-                ? openResultsDialog
-                : undefined
-            }
-            onJumpToSessionTime={(sessionTimeMs) => setTimelineT(sessionTimeMs)}
-          />
+          {isCompactViewport && (
+            <SessionInfoBar {...trackerSessionInfoProps} />
+          )}
           <div
             data-motion-card
             className="flex flex-col md:flex-1 md:min-h-0 md:overflow-hidden relative"

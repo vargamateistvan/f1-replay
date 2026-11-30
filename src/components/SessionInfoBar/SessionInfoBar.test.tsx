@@ -131,6 +131,55 @@ describe("SessionInfoBar", () => {
     expect(screen.getByText("Enter a lap between 1 and 71.")).toBeInTheDocument();
   });
 
+  it("keeps lap jumping and results in the compact map layout without weather", () => {
+    const jump = vi.fn();
+    const results = vi.fn();
+    const sessionStartMs = Date.parse("2024-01-01T00:00:00Z");
+    render(
+      <SessionInfoBar
+        compact
+        showTicker={false}
+        laps={[{ lap_number: 1, date_start: "2024-01-01T00:01:00Z" }] as Lap[]}
+        raceControl={[]}
+        sessionTimeMs={120_000}
+        sessionStartMs={sessionStartMs}
+        isRaceSession
+        totalLapCount={58}
+        airTemp={23}
+        trackTemp={35}
+        onShowResults={results}
+        onJumpToSessionTime={jump}
+      />,
+    );
+    expect(screen.queryByText("Air")).not.toBeInTheDocument();
+    expect(screen.queryByText("Time")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText("Show Results"));
+    expect(results).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole("button", { name: "1/58" }));
+    fireEvent.click(screen.getByRole("button", { name: "Jump" }));
+    expect(jump).toHaveBeenCalledWith(60_000);
+  });
+
+  it("keeps the qualifying countdown and elimination action in the compact layout", () => {
+    const onShowEliminations = vi.fn();
+    render(
+      <SessionInfoBar
+        compact
+        showTicker={false}
+        laps={[]}
+        raceControl={[]}
+        sessionTimeMs={0}
+        sessionStartMs={Date.parse("2024-01-01T00:00:00Z")}
+        qualiPhase="Q2"
+        countdownMs={2_305_000}
+        onShowEliminations={onShowEliminations}
+      />,
+    );
+    expect(screen.getByText("38:25")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Show eliminated drivers" }));
+    expect(onShowEliminations).toHaveBeenCalledOnce();
+  });
+
   it("renders qualifying elimination tile in the left slot", () => {
     const onShowEliminations = vi.fn();
     const sessionStartMs = Date.parse("2024-01-01T00:00:00.000Z");
