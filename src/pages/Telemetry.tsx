@@ -63,6 +63,7 @@ import {
   tabSwapMotion,
 } from "@/lib/motion";
 import { TOKEN_HEX } from "@/designTokens";
+import { formatTimeSeconds } from "@/utils/time";
 
 interface PlotSlot {
   num: number;
@@ -261,10 +262,7 @@ function minisectorPriority(code: number): number {
 }
 
 function formatLapTime(seconds: number | null): string {
-  if (seconds === null || !Number.isFinite(seconds)) return "--:--.---";
-  const minutes = Math.floor(seconds / 60);
-  const secs = seconds - minutes * 60;
-  return `${String(minutes).padStart(2, "0")}:${secs.toFixed(3).padStart(6, "0")}`;
+  return formatTimeSeconds(seconds) ?? "--:--:---";
 }
 
 function sparklineStats(values: number[]): SparklineStats | null {

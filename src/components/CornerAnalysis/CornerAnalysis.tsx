@@ -25,6 +25,7 @@ import {
 } from "@/utils/units";
 import { focusTelemetryCharts } from "@/components/TelemetryChart/sync";
 import { TOKEN_HEX } from "@/designTokens";
+import { formatTimeSeconds } from "@/utils/time";
 
 export interface CornerAnalysisLap {
   key: string;
@@ -472,7 +473,7 @@ function CornerAnalysisImpl({
                           {fmtDist(m?.fullThrottleAfterApexM) ?? "—"}
                         </td>
                         <td className={`${TD} ${cls(bestTime)}`}>
-                          {m ? m.zoneTimeS.toFixed(3) : "—"}
+                          {m ? formatTimeSeconds(m.zoneTimeS) ?? "—" : "—"}
                         </td>
                         {laps.length > 1 && (
                           <td

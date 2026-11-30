@@ -81,9 +81,9 @@ describe("map overlay cards", () => {
     );
     expect(screen.getByText("Pit now")).toBeInTheDocument();
     expect(screen.getByText("P15")).toBeInTheDocument();
-    expect(screen.getByText("SAI", { exact: false })).toHaveTextContent("9.7s");
-    expect(screen.getByText("#23", { exact: false })).toHaveTextContent("1.7s");
-    expect(screen.getByText("22.8s")).toBeInTheDocument();
+    expect(screen.getByText("SAI", { exact: false })).toHaveTextContent("9.7");
+    expect(screen.getByText("#23", { exact: false })).toHaveTextContent("1.7");
+    expect(screen.getByText("22.8")).toBeInTheDocument();
     expect(screen.getByText(label).parentElement).toHaveClass(badgeClass);
     expect(screen.getByText("SC").parentElement).toHaveClass("text-orange-fg");
     expect(screen.getByText("VSC").parentElement).toHaveClass("text-yellow-fg");
@@ -95,8 +95,8 @@ describe("map overlay cards", () => {
     }
     expect(screen.getByTestId("pit-rejoin-panel")).toHaveClass("hidden", "md:block", "w-32", "bg-surface/70");
     expect(screen.getByText(label)).toHaveClass("text-tiny");
-    expect(screen.getByText("22.8s")).toHaveClass("text-caption");
-    for (const [key, value] of [["normal", "22.8s"], ["sc", "12.5s"], ["vsc", "15.4s"]] as const) {
+    expect(screen.getByText("22.8")).toHaveClass("text-caption");
+    for (const [key, value] of [["normal", "22.8"], ["sc", "12.5"], ["vsc", "15.4"]] as const) {
       const title = key === "normal" ? "Green" : key.toUpperCase();
       expect(screen.getByTitle(`${title} pit time loss${key === condition ? " (current)" : ""}`))
         .toHaveTextContent(value);

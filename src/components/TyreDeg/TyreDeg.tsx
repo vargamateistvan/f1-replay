@@ -28,6 +28,7 @@ import {
   type StintPace,
 } from "@/utils/racePace";
 import { TOKEN_HEX } from "@/designTokens";
+import { formatTimeSeconds } from "@/utils/time";
 
 /** Most drivers plotted at once; more turns the scatter into noise. */
 const MAX_SELECTED = 4;
@@ -396,9 +397,7 @@ function compoundName(compound: Stint["compound"]): string {
 }
 
 function formatLapTime(seconds: number): string {
-  const m = Math.floor(seconds / 60);
-  const s = (seconds % 60).toFixed(3).padStart(6, "0");
-  return m > 0 ? `${m}:${s}` : s;
+  return formatTimeSeconds(seconds) ?? "—";
 }
 
 interface TooltipProps {

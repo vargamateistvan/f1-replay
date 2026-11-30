@@ -14,6 +14,7 @@ import type {
 } from "@/timeline/events";
 import { CATCHUP_REPLAY_LEAD_MS } from "@/constants";
 import { formatPitDuration } from "@/utils/pit";
+import { formatTimeSeconds } from "@/utils/time";
 import { formatBattleGain, pitBattleHeadline } from "@/utils/undercut";
 import { useSettings } from "@/stores/settings";
 import { toSafeExternalUrl } from "@/utils/url";
@@ -55,9 +56,7 @@ function fmtDuration(ms: number): string {
 }
 
 function fmtLapTime(sec: number): string {
-  const m = Math.floor(sec / 60);
-  const s = (sec % 60).toFixed(3).padStart(6, "0");
-  return m > 0 ? `${m}:${s}` : s;
+  return formatTimeSeconds(sec) ?? "—";
 }
 
 function eventLap(ev: ToastEvent): number | null {
@@ -340,7 +339,7 @@ function CatchupEventRow(props: Readonly<RowProps>) {
               <>
                 {hasDuration && (
                   <span className="text-fg/70">
-                    {formatPitDuration(p.pitDuration!) ?? "--:--"} stop
+                    {formatPitDuration(p.pitDuration!) ?? "--:--:---"} stop
                   </span>
                 )}
                 {hasTyres && (

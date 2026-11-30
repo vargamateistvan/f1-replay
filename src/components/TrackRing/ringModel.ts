@@ -16,6 +16,7 @@ import {
 } from "@/constants";
 import type { LocationIndex } from "@/timeline/interpolate";
 import { parseIntervalSeconds } from "@/utils/intervals";
+import { formatTimeSeconds } from "@/utils/time";
 import {
   buildArcPath,
   forwardSpan,
@@ -556,10 +557,7 @@ export function formatRingGap(
   return s === null || s <= 0 ? null : `+${s.toFixed(3)}`;
 }
 
-/** Lap time as m:ss.sss. */
+/** Lap time as m:ss:mmm or ss:mmm. */
 export function formatLapTime(ms: number): string {
-  const total = Math.max(0, ms) / 1000;
-  const m = Math.floor(total / 60);
-  const s = total - m * 60;
-  return `${m}:${s.toFixed(3).padStart(6, "0")}`;
+  return formatTimeSeconds(Math.max(0, ms) / 1000) ?? "—";
 }

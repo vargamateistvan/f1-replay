@@ -17,6 +17,7 @@ import { DRIVER_HISTORY_EVENT_FILTERS } from "@/constants";
 import { buildDriverEvents, type DriverEvent } from "@/utils/driverEvents";
 import { buildLapLookup, lapNumberAtMs } from "@/utils/lapLookup";
 import { teamColor } from "@/utils/color";
+import { formatTimeSeconds } from "@/utils/time";
 import { toSafeExternalUrl } from "@/utils/url";
 import type { PitBattle } from "@/utils/undercut";
 import { TimingHistoryPopover } from "./TimingHistoryPopover";
@@ -254,9 +255,5 @@ function DriverEvents({
 }
 
 function formatLapTime(seconds: number): string {
-  const totalMs = Math.round(seconds * 1000);
-  const minutes = Math.floor(totalMs / 60_000);
-  const wholeSeconds = Math.floor(totalMs / 1000) % 60;
-  const milliseconds = totalMs % 1000;
-  return `${minutes}:${String(wholeSeconds).padStart(2, "0")}:${String(milliseconds).padStart(3, "0")}`;
+  return formatTimeSeconds(seconds) ?? "—";
 }

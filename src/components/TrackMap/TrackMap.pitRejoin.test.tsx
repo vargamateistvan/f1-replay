@@ -144,11 +144,11 @@ describe("TrackMap pit rejoin projection", () => {
 
     const panel = screen.getByTestId("pit-rejoin-panel");
     expect(panel.textContent).toContain("P3");
-    expect(panel.textContent).toContain("LEC 8.0s");
-    expect(panel.textContent).toContain("RUS 7.0s");
-    expect(screen.getByTitle("Green pit time loss (current)")).toHaveTextContent("21.0s");
-    expect(screen.getByTitle("SC pit time loss")).toHaveTextContent("13.0s");
-    expect(screen.getByTitle("VSC pit time loss")).toHaveTextContent("15.0s");
+    expect(panel.textContent).toContain("LEC 8.0Ahead of");
+    expect(panel.textContent).toContain("RUS 7.0Green");
+    expect(screen.getByTitle("Green pit time loss (current)")).toHaveTextContent(/^Green21\.0$/);
+    expect(screen.getByTitle("SC pit time loss")).toHaveTextContent(/^SC13\.0$/);
+    expect(screen.getByTitle("VSC pit time loss")).toHaveTextContent(/^VSC15\.0$/);
     expect(panel.textContent).toContain("Green");
 
     // Ghost sits where car 1 was 21 s ago: x = 10 + 9 * 2 (+ SVG padding).
@@ -166,9 +166,9 @@ describe("TrackMap pit rejoin projection", () => {
     const panel = screen.getByTestId("pit-rejoin-panel");
     // 2 + 13 = 15 → ties with LEC, who keeps the place.
     expect(panel.textContent).toContain("P3");
-    expect(screen.getByTitle("SC pit time loss (current)")).toHaveTextContent("13.0s");
-    expect(screen.getByTitle("Green pit time loss")).toHaveTextContent("21.0s");
-    expect(screen.getByTitle("VSC pit time loss")).toHaveTextContent("15.0s");
+    expect(screen.getByTitle("SC pit time loss (current)")).toHaveTextContent(/^SC13\.0$/);
+    expect(screen.getByTitle("Green pit time loss")).toHaveTextContent(/^Green21\.0$/);
+    expect(screen.getByTitle("VSC pit time loss")).toHaveTextContent(/^VSC15\.0$/);
     expect(panel.textContent).toContain("SC");
   });
 

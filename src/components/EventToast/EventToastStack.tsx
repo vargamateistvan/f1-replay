@@ -13,6 +13,7 @@ import type {
 } from "@/timeline/events";
 import { teamColor } from "@/utils/color";
 import { formatPitDuration } from "@/utils/pit";
+import { formatTimeSeconds } from "@/utils/time";
 import { formatBattleGain, pitBattleHeadline } from "@/utils/undercut";
 import { toSafeExternalUrl } from "@/utils/url";
 import { useAudioProgress } from "@/hooks/useAudioProgress";
@@ -622,9 +623,7 @@ function PitToast({
 // ─── Fastest lap ─────────────────────────────────────────────────────────────
 
 function fmtLapTime(sec: number): string {
-  const m = Math.floor(sec / 60);
-  const s = (sec % 60).toFixed(3).padStart(6, "0");
-  return m > 0 ? `${m}:${s}` : s;
+  return formatTimeSeconds(sec) ?? "—";
 }
 
 function FastestLapToast({

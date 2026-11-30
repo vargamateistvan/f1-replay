@@ -78,7 +78,7 @@ Settings → Timing includes independent race-control and pit/tyre history dialo
 
 The driver-column dialog uses `timingDriverHistoryEnabled` (Settings → Timing, default on). `LiveTiming/TimingHistoryPopover.tsx` shares portalled hover/focus/tap behavior between `DriverPitHistory` and `DriverEventHistory`; driver clicks still select the driver. `utils/driverEvents.ts` combines driver-specific race control, pits, overtakes, radio and completed personal/session-best laps at the playhead, excluding deleted laps and future events. Radio playback uses `RadioAudio` and stops on dismissal. `extractInvolvedDriverNumbers` is shared with timing penalty markers.
 
-Driver event histories use sticky commentary-style lap dividers; radio and overtake laps are inferred from the hovered driver's lap starts, with "Session" for unknown laps. Embedded pit rows omit their own lap headers to avoid duplicates. Lap durations use `m:ss:mmm` (unpadded minutes, two-digit seconds, three-digit milliseconds).
+Driver event histories use sticky commentary-style lap dividers; radio and overtake laps are inferred from the hovered driver's lap starts, with "Session" for unknown laps. Embedded pit rows omit their own lap headers to avoid duplicates. Durations use `m:ss:mmm` when at least a minute and `ss:mmm` below a minute, with three-digit milliseconds.
 
 Driver-event dialogs have catch-up-style counted `Chip` filters for race control, pits (including undercut/overcut battles), overtakes, best laps and radio. Settings → Timing → Default driver events persists `timingDriverHistoryDefaultFilters`: race control, pits, best laps and radio default on, overtakes off. Options are shared via `DRIVER_HISTORY_EVENT_FILTERS` in `constants.ts`. Dialog filters start from these saved choices on opening; local toggles do not overwrite them. At least one available type stays selected when toggling; if no saved types have events, the dialog shows an explicit filtered-empty state. Filtering removes empty lap groups, and hiding radio stops its playback.
 
@@ -218,6 +218,7 @@ src/
     finish.ts           — findLeaderFinishMs(), deriveFinishedDrivers(): who has taken the chequered flag (timed sessions: first crossing after the flag)
     lapDeletions.ts     — parseLapDeletions() / deletedLapKeys(): race-control lap-time deletions (track limits) and reinstatements, matched on driver + lap time (the message's LAP number is one ahead of OpenF1's)
     weather.ts          — weatherAtSessionTime()
+    time.ts             — formatTimeSeconds(): durations as m:ss:mmm or ss:mmm
     chartLabels.ts      — spreadLabels(): non-overlapping 1D label placement (chart end labels)
     standingRestart.ts  — standingRestartSearches() (red flag → "STANDING START" → search window), leaderAt(), detectLightsOut() (leader's last stationary grid sample)
     highlights.ts       — parseHighlightTitle(), matchHighlightSession(): F1 YouTube highlight titles → OpenF1 session_key (type-only imports; used by scripts/fetch-highlights.mjs)

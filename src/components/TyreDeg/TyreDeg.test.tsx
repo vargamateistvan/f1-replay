@@ -100,7 +100,7 @@ describe("TyreDeg", () => {
 
   it("formats lap-time axis ticks as minutes, seconds, and milliseconds", () => {
     renderDeg(60 * 60_000);
-    expect(screen.getByTestId("y-axis").textContent).toBe("59.999|1:30.123");
+    expect(screen.getByTestId("y-axis").textContent).toBe("59:999|1:30:123");
   });
 
   it("orders rows by race position when known", () => {

@@ -177,7 +177,7 @@ describe("LiveTiming", () => {
   it.each([
     [87.453, "1:27:453"],
     [59.9996, "1:00:000"],
-    [8.007, "0:08:007"],
+    [8.007, "8:007"],
   ])("formats driver-event lap time %s as %s", (duration, formatted) => {
     render(
       <LiveTiming
@@ -310,7 +310,7 @@ describe("LiveTiming", () => {
     expect(lap11.compareDocumentPosition(lap10) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(lap10.compareDocumentPosition(session) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(within(lap10.parentElement!).getAllByText("Team radio")).toHaveLength(1);
-    expect(within(lap10.parentElement!).getByText("Stop 2.4")).toBeInTheDocument();
+    expect(within(lap10.parentElement!).getByText("Stop 2:400")).toBeInTheDocument();
     expect(within(dialog).queryByText("Lap 20")).not.toBeInTheDocument();
     expect(within(dialog).getAllByText("Team radio")).toHaveLength(3);
   });
@@ -380,8 +380,8 @@ describe("LiveTiming", () => {
       fireEvent.mouseEnter(trigger);
       const dialog = screen.getByRole("dialog", { name: "Pit stops for VER" });
       expect(within(dialog).getByText("Lap 10")).toBeInTheDocument();
-      expect(within(dialog).getByText("Stop 2.4")).toBeInTheDocument();
-      expect(within(dialog).getByText("Lane 23.5")).toBeInTheDocument();
+      expect(within(dialog).getByText("Stop 2:400")).toBeInTheDocument();
+      expect(within(dialog).getByText("Lane 23:500")).toBeInTheDocument();
       expect(within(dialog).getByText("Stint 2 · L11–30")).toBeInTheDocument();
       expect(within(dialog).queryByText("Lap 11")).not.toBeInTheDocument();
       expect(within(dialog).queryByText("Lap 20")).not.toBeInTheDocument();
@@ -1087,13 +1087,13 @@ describe("LiveTiming", () => {
 
     const rows = screen.getAllByRole("row");
     expect(rows[1]).toHaveTextContent("D02");
-    expect(rows[1]).toHaveTextContent("1:19.555");
+    expect(rows[1]).toHaveTextContent("1:19:555");
     expect(rows[1]).not.toHaveTextContent("1:21.111");
     const d01Row = rows.find((row) => row.textContent?.includes("D01"));
     expect(d01Row).not.toHaveTextContent("1:20.111");
     // Eliminated drivers keep their Q1 time.
     const d20Row = rows.find((row) => row.textContent?.includes("D20"));
-    expect(d20Row).toHaveTextContent("1:39.111");
+    expect(d20Row).toHaveTextContent("1:39:111");
     expect(
       d20Row?.querySelector('[title="Eliminated in Q1"]'),
     ).toBeInTheDocument();
@@ -1537,9 +1537,9 @@ describe("LiveTiming", () => {
 
     const rows = screen.getAllByRole("row");
     expect(rows[1]).toHaveTextContent("LEC");
-    expect(rows[1]).toHaveTextContent("1:31.200");
+    expect(rows[1]).toHaveTextContent("1:31:200");
     expect(rows[2]).toHaveTextContent("VER");
-    expect(rows[2]).toHaveTextContent("1:40.000");
+    expect(rows[2]).toHaveTextContent("1:40:000");
     expect(screen.getAllByRole("img", { name: "Finished" })).toHaveLength(2);
   });
 
@@ -2239,7 +2239,7 @@ describe("LiveTiming", () => {
     expect(headers.indexOf("Best Lap")).toBeLessThan(
       headers.indexOf("Last Lap"),
     );
-    expect(screen.getAllByText("1:35.000").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("1:35:000").length).toBeGreaterThan(0);
     expect(screen.queryByText("Lap")).not.toBeInTheDocument();
     expect(screen.queryByText("Gear")).not.toBeInTheDocument();
   });

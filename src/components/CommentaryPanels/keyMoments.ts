@@ -4,6 +4,7 @@ import { getSafetyControlPhase } from "@/utils/raceControlFlags";
 import { teamColor } from "@/utils/color";
 import type { KeyMoment } from "@/components/KeyMoments/types";
 import { TOKEN_HEX } from "@/designTokens";
+import { formatTimeSeconds } from "@/utils/time";
 
 export type TimedPositionPoint = {
   ms: number;
@@ -50,13 +51,11 @@ function collectFastestLapMoments(
     if (ev.kind !== "fastest_lap") continue;
     const payload = ev.payload as FastestLapPayload;
     const d = driverMap.get(payload.driverNumber);
-    const minutes = Math.floor(payload.lapTime / 60);
-    const seconds = (payload.lapTime % 60).toFixed(3).padStart(6, "0");
     moments.push({
       ms: ev.ms,
       kind: "fastest_lap",
       label: `Fastest: ${d?.name_acronym ?? payload.driverNumber}`,
-      sublabel: minutes > 0 ? `${minutes}:${seconds}` : seconds,
+      sublabel: formatTimeSeconds(payload.lapTime) ?? "—",
       color: TOKEN_HEX.purple,
     });
   }

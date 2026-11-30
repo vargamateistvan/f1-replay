@@ -16,6 +16,7 @@ import type {
 } from "@/api/types";
 import { teamColor } from "@/utils/color";
 import { laneDuration } from "@/utils/pit";
+import { formatTimeSeconds } from "@/utils/time";
 import {
   PIT_LANE_FALLBACK_MS,
   TELEMETRY_SPEED_ALERT_KMH,
@@ -178,10 +179,7 @@ function fmtInterval(val: TimingDisplayValue) {
 }
 
 function fmtTime(sec: number | null): string {
-  if (sec === null) return "—";
-  const m = Math.floor(sec / 60);
-  const s = (sec % 60).toFixed(3).padStart(6, "0");
-  return m > 0 ? `${m}:${s}` : s;
+  return formatTimeSeconds(sec) ?? "—";
 }
 
 function sectorTier(
@@ -1741,7 +1739,7 @@ export function LiveTiming({
                       className="flex min-w-0 items-center gap-1.5 border border-panel bg-track px-1.5 py-1 sm:gap-2 sm:px-2"
                       title={
                         best
-                          ? `${label} ${best.time.toFixed(3)} · ${driver?.full_name ?? best.driverNumber} · Lap ${best.lapNumber}`
+                          ? `${label} ${formatTimeSeconds(best.time) ?? "—"} · ${driver?.full_name ?? best.driverNumber} · Lap ${best.lapNumber}`
                           : `${label} not set yet`
                       }
                     >
@@ -1757,7 +1755,7 @@ export function LiveTiming({
                             {driver?.name_acronym ?? best.driverNumber}
                           </span>
                           <span className="ml-auto shrink-0 font-mono text-tiny tabular-nums text-fg sm:text-caption">
-                            {best.time.toFixed(3)}
+                            {formatTimeSeconds(best.time) ?? "—"}
                           </span>
                         </>
                       ) : (
@@ -2398,11 +2396,11 @@ export function LiveTiming({
                           segments={lastLap?.segments_sector_1}
                           showMinisectors={showMinisectors}
                           widthClass={sectorBarWidthClass}
-                          title={`S1: ${lastLap?.duration_sector_1?.toFixed(3) ?? "—"}`}
+                          title={`S1: ${formatTimeSeconds(lastLap?.duration_sector_1 ?? null) ?? "—"}`}
                         />
                         {wideSectors && (
                           <span className="text-tiny font-mono tabular-nums text-muted leading-none">
-                            {lastLap?.duration_sector_1?.toFixed(3) ?? "—"}
+                            {formatTimeSeconds(lastLap?.duration_sector_1 ?? null) ?? "—"}
                           </span>
                         )}
                       </div>
@@ -2418,11 +2416,11 @@ export function LiveTiming({
                           segments={lastLap?.segments_sector_2}
                           showMinisectors={showMinisectors}
                           widthClass={sectorBarWidthClass}
-                          title={`S2: ${lastLap?.duration_sector_2?.toFixed(3) ?? "—"}`}
+                          title={`S2: ${formatTimeSeconds(lastLap?.duration_sector_2 ?? null) ?? "—"}`}
                         />
                         {wideSectors && (
                           <span className="text-tiny font-mono tabular-nums text-muted leading-none">
-                            {lastLap?.duration_sector_2?.toFixed(3) ?? "—"}
+                            {formatTimeSeconds(lastLap?.duration_sector_2 ?? null) ?? "—"}
                           </span>
                         )}
                       </div>
@@ -2438,11 +2436,11 @@ export function LiveTiming({
                           segments={lastLap?.segments_sector_3}
                           showMinisectors={showMinisectors}
                           widthClass={sectorBarWidthClass}
-                          title={`S3: ${lastLap?.duration_sector_3?.toFixed(3) ?? "—"}`}
+                          title={`S3: ${formatTimeSeconds(lastLap?.duration_sector_3 ?? null) ?? "—"}`}
                         />
                         {wideSectors && (
                           <span className="text-tiny font-mono tabular-nums text-muted leading-none">
-                            {lastLap?.duration_sector_3?.toFixed(3) ?? "—"}
+                            {formatTimeSeconds(lastLap?.duration_sector_3 ?? null) ?? "—"}
                           </span>
                         )}
                       </div>

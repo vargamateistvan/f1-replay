@@ -924,7 +924,7 @@ describe("TrackRing", () => {
     );
     // Distance 0.25 → 35 % of the lap time.
     expect(carAt(container, 0.35)).not.toBeNull();
-    expect(screen.getByText("Reference lap 1:00.000")).toBeInTheDocument();
+    expect(screen.getByText("Reference lap 1:00:000")).toBeInTheDocument();
   });
 
   it("labels gaps relative to the focused car", () => {
@@ -1061,9 +1061,9 @@ describe("TrackRing", () => {
     const pitPanel = screen.getByTestId("pit-rejoin-panel");
     expect(pitPanel).toHaveTextContent(/Pit now/i);
     expect(pitPanel).toHaveTextContent("P2");
-    expect(pitPanel).toHaveTextContent(/Green20.0s/i);
-    expect(screen.getByTitle("SC pit time loss")).toHaveTextContent("10.0s");
-    expect(screen.getByTitle("VSC pit time loss")).toHaveTextContent("14.0s");
+    expect(pitPanel).toHaveTextContent(/Green20.0/i);
+    expect(screen.getByTitle("SC pit time loss")).toHaveTextContent("10.0");
+    expect(screen.getByTitle("VSC pit time loss")).toHaveTextContent("14.0");
     expect(pitPanel).toHaveTextContent("Green");
     expect(screen.queryByRole("status", { name: "Pit window outcomes" })).not.toBeInTheDocument();
     ring.showPitWindowOutcomes = true;

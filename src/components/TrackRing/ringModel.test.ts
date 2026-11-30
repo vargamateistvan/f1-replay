@@ -252,9 +252,9 @@ describe("formatRingGap", () => {
 });
 
 describe("formatLapTime", () => {
-  it("formats m:ss.sss", () => {
-    expect(formatLapTime(94_412)).toBe("1:34.412");
-    expect(formatLapTime(65_005)).toBe("1:05.005");
+  it("formats lap time with millisecond separators", () => {
+    expect(formatLapTime(94_412)).toBe("1:34:412");
+    expect(formatLapTime(65_005)).toBe("1:05:005");
   });
 });
 

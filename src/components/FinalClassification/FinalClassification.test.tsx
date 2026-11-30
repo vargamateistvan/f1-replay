@@ -86,7 +86,7 @@ describe("FinalClassification", () => {
     expect(screen.getByText("DNS")).toBeInTheDocument();
     expect(screen.getByText("DNS noted")).toBeInTheDocument();
     expect(screen.getAllByText("+8.765").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("01:24:01.250").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("01:24:01:250").length).toBeGreaterThan(0);
   });
 
   it("shows per-part qualifying lap times instead of Q1 duration clocks", () => {
@@ -142,8 +142,8 @@ describe("FinalClassification", () => {
 
     expect(screen.getByText("Q1")).toBeInTheDocument();
     expect(screen.getByText("Q3")).toBeInTheDocument();
-    expect(screen.getAllByText("1:14.321").length).toBeGreaterThan(0);
-    expect(screen.getByText("1:17.250")).toBeInTheDocument();
+    expect(screen.getAllByText("1:14:321").length).toBeGreaterThan(0);
+    expect(screen.getByText("1:17:250")).toBeInTheDocument();
     // Podium detail uses the deciding (Q3) gap, not Q1's.
     expect(screen.getByText("+0.179")).toBeInTheDocument();
     expect(screen.queryByText(/00:01:16/)).not.toBeInTheDocument();

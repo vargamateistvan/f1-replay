@@ -169,7 +169,7 @@ describe("EventToastStack", () => {
     const details = screen.getByText("VER").parentElement;
 
     expect(screen.getByText("Pit · L16")).toBeInTheDocument();
-    expect(details).toHaveTextContent("27.5");
+    expect(details).toHaveTextContent("27:500");
     expect(details).toContainElement(tyre);
     expect(details).toHaveClass("whitespace-nowrap");
     expect(tyre.parentElement).toBe(details);

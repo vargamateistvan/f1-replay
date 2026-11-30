@@ -41,7 +41,7 @@ function NeighbourRow({
       <span className="text-tiny font-bold uppercase tracking-caps text-muted">{label}</span>
       <span className="whitespace-nowrap font-mono font-semibold tabular-nums text-fg">
         {driver?.name_acronym ?? `#${neighbour.driverNumber}`}{" "}
-        <span className="text-muted">{neighbour.gapS.toFixed(1)}s</span>
+        <span className="text-muted">{neighbour.gapS.toFixed(1)}</span>
       </span>
     </div>
   );
@@ -110,7 +110,7 @@ export function PitRejoinPanel({
             >
               <span className="text-tiny font-bold uppercase">{CONDITION_LABEL[key]}</span>
               <span className="font-mono text-caption font-semibold tabular-nums">
-                {seconds == null ? "—" : `${seconds.toFixed(1)}s`}
+                {seconds == null ? "—" : seconds.toFixed(1)}
               </span>
             </div>
           );

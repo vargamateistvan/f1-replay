@@ -15,6 +15,7 @@ import { DialogHeader } from "@/components/DialogHeader";
 import { MaybeLink } from "@/components/MaybeLink";
 import { driverPath } from "@/utils/driverProfile";
 import { constructorPath } from "@/utils/constructorProfile";
+import { formatTimeSeconds } from "@/utils/time";
 
 interface Props {
   readonly results: SessionResult[];
@@ -78,7 +79,7 @@ function formatDurationClock(seconds: number | number[] | null): string | null {
   const secs = Math.floor((totalMs % 60_000) / 1000);
   const millis = totalMs % 1000;
 
-  return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(secs).padStart(2, "0")}.${String(millis).padStart(3, "0")}`;
+  return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(secs).padStart(2, "0")}:${String(millis).padStart(3, "0")}`;
 }
 
 function formatRelativeDurationClock(
@@ -89,12 +90,7 @@ function formatRelativeDurationClock(
 }
 
 function formatLapTime(seconds: number | null): string | null {
-  if (seconds === null || !Number.isFinite(seconds)) return null;
-  const totalMs = Math.max(0, Math.round(seconds * 1000));
-  const minutes = Math.floor(totalMs / 60_000);
-  const secs = Math.floor((totalMs % 60_000) / 1000);
-  const millis = totalMs % 1000;
-  return `${minutes}:${String(secs).padStart(2, "0")}.${String(millis).padStart(3, "0")}`;
+  return formatTimeSeconds(seconds);
 }
 
 function toPhaseArray<T>(value: T | T[] | null): (T | null)[] {
