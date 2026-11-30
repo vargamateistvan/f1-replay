@@ -22,7 +22,11 @@ import { DialogHeader } from "@/components/DialogHeader";
 import { Chip } from "@/components/UI";
 import { TyreChange } from "@/components/TyreChange/TyreChange";
 import {
+  COMMENTARY_GROUP_CLASS,
+  COMMENTARY_GROUP_HEADER_CLASS,
+  COMMENTARY_GROUP_ITEMS_CLASS,
   formatSessionElapsedTime,
+  commentaryGroupLabel,
 } from "@/components/CommentaryPanels/commentaryList";
 import {
   CommentaryDriver,
@@ -57,8 +61,12 @@ function fmtLapTime(sec: number): string {
 }
 
 function eventLap(ev: ToastEvent): number | null {
-  const lap = (ev.payload as { lapNumber?: number | null }).lapNumber;
-  return typeof lap === "number" ? lap : null;
+  const payload = ev.payload as {
+    lapNumber?: number | null;
+    firstStopLap?: number | null;
+  };
+  if (typeof payload.lapNumber === "number") return payload.lapNumber;
+  return typeof payload.firstStopLap === "number" ? payload.firstStopLap : null;
 }
 
 /** "Lap 12–18", "Lap 12", or null when no skipped event carries a lap. */
@@ -68,6 +76,20 @@ function lapRangeLabel(events: ToastEvent[]): string | null {
   const lo = Math.min(...laps);
   const hi = Math.max(...laps);
   return lo === hi ? `Lap ${lo}` : `Lap ${lo}–${hi}`;
+}
+
+function groupEventsByLap(events: ToastEvent[]) {
+  const groups: { lapNumber: number | null; events: ToastEvent[] }[] = [];
+  for (const event of events) {
+    const lapNumber = eventLap(event);
+    const current = groups.at(-1);
+    if (current && current.lapNumber === lapNumber) {
+      current.events.push(event);
+    } else {
+      groups.push({ lapNumber, events: [event] });
+    }
+  }
+  return groups;
 }
 
 // ─── Kind styling ─────────────────────────────────────────────────────────────
@@ -169,11 +191,6 @@ function flagBadge(flag: string) {
 
 // ─── Rows ─────────────────────────────────────────────────────────────────────
 
-function LapTag({ lap }: Readonly<{ lap: number | null | undefined }>) {
-  if (typeof lap !== "number") return null;
-  return <span>Lap {lap}</span>;
-}
-
 function kindBadge(style: KindStyle, label = style.badge ?? ""): CommentaryBadge {
   return { label, style: { backgroundColor: style.color, color: style.text } };
 }
@@ -216,7 +233,6 @@ function CatchupEventRow(props: Readonly<RowProps>) {
           }
           meta={
             <>
-              <LapTag lap={p.lapNumber} />
               <span className="font-bold" style={{ color: style.color }}>
                 {fmtLapTime(p.lapTime)}
               </span>
@@ -245,11 +261,6 @@ function CatchupEventRow(props: Readonly<RowProps>) {
           }
           titleLines="all"
           title={p.message}
-          meta={
-            typeof p.lapNumber === "number" ? (
-              <LapTag lap={p.lapNumber} />
-            ) : undefined
-          }
         />
       );
     }
@@ -300,7 +311,6 @@ function CatchupEventRow(props: Readonly<RowProps>) {
           meta={
             <>
               <span className="text-fg/80">{pitBattleHeadline(p)}</span>
-              <LapTag lap={p.firstStopLap} />
               {p.attackerGainS !== null && (
                 <span>{formatBattleGain(p.attackerGainS)}</span>
               )}
@@ -312,7 +322,6 @@ function CatchupEventRow(props: Readonly<RowProps>) {
 
     case "pit": {
       const p = ev.payload as PitPayload;
-      const hasLap = typeof p.lapNumber === "number";
       const hasDuration = typeof p.pitDuration === "number";
       const hasTyres = Boolean(p.tyreOff || p.tyreOn);
       return (
@@ -327,9 +336,8 @@ function CatchupEventRow(props: Readonly<RowProps>) {
             />
           }
           meta={
-            hasLap || hasDuration || hasTyres ? (
+            hasDuration || hasTyres ? (
               <>
-                <LapTag lap={p.lapNumber} />
                 {hasDuration && (
                   <span className="text-fg/70">
                     {formatPitDuration(p.pitDuration!) ?? "--:--"} stop
@@ -375,9 +383,6 @@ function CatchupRadioRow({
           driverNumber={p.driverNumber}
           showName
         />
-      }
-      meta={
-        typeof p.lapNumber === "number" ? <LapTag lap={p.lapNumber} /> : undefined
       }
       actions={
         <RadioPlayback
@@ -460,6 +465,7 @@ export function CatchupSummary({
     : undefined;
 
   const visibleEvents = summary.events.filter((ev) => activeKinds.has(ev.kind));
+  const lapGroups = groupEventsByLap(visibleEvents);
 
   // Portalled: the route shell's enter animation leaves a transform, which
   // would make it the containing block for `fixed` — on phones (where the
@@ -508,16 +514,28 @@ export function CatchupSummary({
 
           {/* Event list */}
           {visibleEvents.length > 0 ? (
-            <div className="divide-y divide-panel">
-              {visibleEvents.map((ev) => (
-                <CatchupEventRow
-                  key={ev.id}
-                  ev={ev}
-                  driverMap={driverMap}
-                  playingUrl={playingUrl}
-                  onToggleRadio={toggleRadio}
-                  onJump={jump}
-                />
+            <div className="space-y-2 p-2">
+              {lapGroups.map((group, index) => (
+                <div
+                  key={`${group.lapNumber ?? "session"}-${index}`}
+                  className={COMMENTARY_GROUP_CLASS}
+                >
+                  <div className={COMMENTARY_GROUP_HEADER_CLASS}>
+                    {commentaryGroupLabel(undefined, group.lapNumber)}
+                  </div>
+                  <div className={COMMENTARY_GROUP_ITEMS_CLASS}>
+                    {group.events.map((ev) => (
+                      <CatchupEventRow
+                        key={ev.id}
+                        ev={ev}
+                        driverMap={driverMap}
+                        playingUrl={playingUrl}
+                        onToggleRadio={toggleRadio}
+                        onJump={jump}
+                      />
+                    ))}
+                  </div>
+                </div>
               ))}
             </div>
           ) : (

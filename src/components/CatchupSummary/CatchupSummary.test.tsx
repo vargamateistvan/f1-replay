@@ -121,7 +121,7 @@ describe("CatchupSummary", () => {
     expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
   });
 
-  it("shows lap number for radio events when available", () => {
+  it("groups radio events by lap without repeating the lap in row details", () => {
     render(
       <CatchupSummary
         summary={
@@ -149,6 +149,9 @@ describe("CatchupSummary", () => {
 
     expect(screen.getByText("RADIO")).toBeInTheDocument();
     expect(screen.getByText("Lap 7")).toBeInTheDocument();
+    expect(
+      screen.getByText("RADIO").closest("[data-commentary-row]"),
+    ).not.toHaveTextContent("Lap 7");
   });
 
   it("fills the radio button with playback progress like other radio players", () => {
@@ -225,7 +228,7 @@ describe("CatchupSummary — rework", () => {
     ],
   } as unknown as CatchupSummaryData;
 
-  it("shows the skipped lap range and duration in the header", () => {
+  it("shows the skipped lap range and groups events by lap", () => {
     render(
       <CatchupSummary
         summary={summary}
@@ -234,6 +237,9 @@ describe("CatchupSummary — rework", () => {
       />,
     );
     expect(screen.getByText(/Lap 12–15 · 6 min/)).toBeInTheDocument();
+    expect(screen.getByText("Lap 12")).toBeInTheDocument();
+    const lap15Group = screen.getByText("Lap 15").parentElement;
+    expect(lap15Group?.querySelectorAll("[data-commentary-row]")).toHaveLength(2);
   });
 
   it("jumps to just before an event and closes when its timestamp is clicked", () => {
