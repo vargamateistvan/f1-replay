@@ -18,12 +18,16 @@ import * as map3dAvailability from "@/components/TrackMap3D/availability";
 import RaceWeekend from "./RaceWeekend";
 
 vi.mock("@/components/TrackMap/TrackMap", () => ({
-  TrackMap: ({ pitLaneStatus, showFocusedHud, focusedTelemetryOverlay }: {
+  TrackMap: ({ pitLaneStatus, showFocusedHud, focusedTelemetryOverlay, pitRejoinGaps, showPitProjection, showPitNowWidget }: {
     pitLaneStatus?: { exit: string } | null;
     showFocusedHud?: boolean;
     focusedTelemetryOverlay?: ReactNode;
+    pitRejoinGaps?: ReadonlyMap<number, number> | null;
+    showPitProjection?: boolean;
+    showPitNowWidget?: boolean;
   }) => (
-    <div data-pit-status={pitLaneStatus?.exit ?? "none"}>
+    <div data-pit-status={pitLaneStatus?.exit ?? "none"} data-pit-gaps={pitRejoinGaps?.size ?? 0}
+      data-pit-projection={showPitProjection} data-pit-widget={showPitNowWidget}>
       Track preview
       {focusedTelemetryOverlay && <div data-testid="map-telemetry-overlay">{focusedTelemetryOverlay}</div>}
       {showFocusedHud && <span>Map overlay telemetry</span>}
@@ -90,6 +94,7 @@ describe("progressive replay startup", () => {
       isHelpOpen: false, mapViewMode: "2d", trackerTimingTelemetry: false,
       trackerTimingMobileCarData: false, leaderboardTelemetry: false,
       mapShowPitLaneStatus: false,
+      mapShowPitRejoin: true, mapShowPitNowWidget: true,
     });
     vi.spyOn(motion, "motionEnabled").mockReturnValue(false);
     vi.spyOn(api, "sessions").mockResolvedValue([session]);
@@ -245,7 +250,7 @@ describe("progressive replay startup", () => {
   it("keeps the timed-session countdown and weather strip on the phone map and Timing", async () => {
     vi.spyOn(media, "useMediaQuery").mockReturnValue(true);
     useSettings.setState({ replayWelcomeSeen: true });
-    const practice = {
+    const practice: Session = {
       ...session,
       session_name: "Practice 1",
       session_type: "Practice",
@@ -270,7 +275,7 @@ describe("progressive replay startup", () => {
 
   it("passes the live timed-session countdown to the ring while seeking", async () => {
     useSettings.setState({ replayWelcomeSeen: true, mapViewMode: "ring" });
-    const practice = {
+    const practice: Session = {
       ...session, session_name: "Practice 1", session_type: "Practice",
       date_end: "2024-01-01T13:00:00Z",
     };
@@ -288,6 +293,22 @@ describe("progressive replay startup", () => {
   });
 
   const firstLapStartMs = 300_000;
+  it("keeps pit timing available when only the Pit now widget is enabled", async () => {
+    useSettings.setState({ replayWelcomeSeen: true, mapShowPitRejoin: false });
+    client.setQueryData(["intervals", 123], [{
+      date: session.date_start, driver_number: 1, gap_to_leader: 0, interval: 0,
+      session_key: 123, meeting_key: 456,
+    }]);
+    const { unmount } = renderReplay("/?year=2024&meeting=456&session=123&focus=1&ttab=map");
+    const map = (await screen.findAllByText("Track preview"))[0];
+    await waitFor(() => expect(map).toHaveAttribute("data-pit-gaps", "1"));
+    expect(map).toHaveAttribute("data-pit-projection", "false");
+    expect(map).toHaveAttribute("data-pit-widget", "true");
+    act(() => useSettings.getState().setSetting("mapShowPitNowWidget", false));
+    expect(map).toHaveAttribute("data-pit-gaps", "0");
+    unmount();
+  });
+
   it("uses the classified race distance for the ring counter throughout the replay", async () => {
     useSettings.setState({ replayWelcomeSeen: true, mapViewMode: "ring" });
     const start = Date.parse(session.date_start);

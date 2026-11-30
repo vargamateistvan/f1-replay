@@ -8,6 +8,7 @@ import { buildPositionIndex } from "@/timeline/director";
 import type { TrackFlagState } from "@/timeline/raceControl";
 import { mapboxToken } from "./availability";
 import { TrackMap3D } from "./TrackMap3D";
+import * as pitWindowHook from "../TrackMap/usePitWindow";
 
 type Handler = (e: unknown) => void;
 
@@ -208,6 +209,28 @@ describe("TrackMap3D", () => {
     settings.setSetting.mockReset();
   });
   afterEach(() => vi.restoreAllMocks());
+
+  it.each([
+    [true, false],
+    [false, true],
+    [false, false],
+  ])("independently shows pit projection=%s and widget=%s", (showPitProjection, showPitNowWidget) => {
+    vi.spyOn(pitWindowHook, "usePitWindow").mockReturnValue({
+      projection: { position: 2, ahead: null, behind: null },
+      lossS: 20, condition: "normal", inPit: false,
+      ghost: { x: monaco.x[0]!, y: monaco.y[0]! },
+      behind: [], ahead: [], markers: [], highlight: new Set(),
+    });
+    const { map } = renderMap({ focusDriver: 16, showFocusedHud: false, showPitProjection, showPitNowWidget });
+    act(() => map.emit("style.load"));
+    expect(screen.queryByTestId("pit-rejoin-panel") !== null).toBe(showPitNowWidget);
+    const ghost = map.getSource("map3d-pit-ghost")?.data;
+    if (showPitProjection) {
+      expect(ghost).toMatchObject({ features: [expect.anything()] });
+    } else {
+      expect(ghost).toMatchObject({ features: [] });
+    }
+  });
 
   it("keeps follow and heatmap in quick settings while retaining recenter navigation", () => {
     const off = renderMap({ focusDriver: 16 });

@@ -207,6 +207,16 @@ describe("reset", () => {
 });
 
 describe("migrateSettings", () => {
+  it.each([false, true])("preserves the previous pit widget visibility (%s) when splitting settings", (enabled) => {
+    const migrated = migrateSettings({ mapShowPitRejoin: enabled }, 2);
+    expect(migrated.mapShowPitNowWidget).toBe(enabled);
+    expect(migrated.mapShowPitRejoin).toBe(enabled);
+    expect(migrateSettings({
+      mapShowPitRejoin: enabled,
+      mapShowPitNowWidget: !enabled,
+    }, 3).mapShowPitNowWidget).toBe(!enabled);
+  });
+
   it("turns the old 3D flag into the 3D view mode", () => {
     const out = migrateSettings({ mapView3d: true, lightMode: true }, 0) as unknown as Record<string, unknown>;
     expect(out.mapViewMode).toBe("3d");

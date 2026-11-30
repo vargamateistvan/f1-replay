@@ -17,6 +17,7 @@ import { getCircuitGeometry } from "@/data/circuitGeometry";
 import { getPitLane } from "@/data/pitLanes";
 import { TOKEN_HEX } from "@/designTokens";
 import * as analytics from "@/lib/analytics";
+import * as pitWindowHook from "./usePitWindow";
 
 let timelineT = 0;
 const follow = vi.hoisted(() => ({ on: false, heatmap: true, numbers: false, weatherEffects: false, kerbs: false, sectorMarkers: true, setSetting: vi.fn() }));
@@ -183,6 +184,27 @@ describe("TrackMap sector flag state rendering", () => {
     vi.mocked(useTrackOutline).mockReturnValue(mockTrackOutlineQueryResult(mockOutline));
     render(<TrackMap sessionKey={1} drivers={[mockDriver]} locationData={mockLocationData} sessionStartMs={0} />);
     expect(screen.getByTestId("map-background").querySelector("pattern")).not.toBeNull();
+  });
+
+  it.each([
+    [true, false],
+    [false, true],
+    [false, false],
+  ])("independently shows pit projection=%s and widget=%s", (showPitProjection, showPitNowWidget) => {
+    timelineT = 10_000;
+    vi.mocked(useTrackOutline).mockReturnValue(mockTrackOutlineQueryResult(mockOutline));
+    const pitWindow = vi.spyOn(pitWindowHook, "usePitWindow").mockReturnValue({
+      projection: { position: 2, ahead: null, behind: null },
+      lossS: 20, condition: "normal", inPit: false,
+      ghost: { x: 50, y: 0 }, behind: [{ x: 50, y: 0 }, { x: 100, y: 0 }],
+      ahead: [], markers: [], highlight: new Set(),
+    });
+    render(<TrackMap sessionKey={1} drivers={[mockDriver]} locationData={mockLocationData}
+      sessionStartMs={0} focusDriver={1} showFocusedHud={false}
+      showPitProjection={showPitProjection} showPitNowWidget={showPitNowWidget} />);
+    expect(screen.queryByTestId("pit-window") !== null).toBe(showPitProjection);
+    expect(screen.queryByTestId("pit-rejoin-panel") !== null).toBe(showPitNowWidget);
+    pitWindow.mockRestore();
   });
 
   it("makes visible map widgets movable without entering edit mode", () => {

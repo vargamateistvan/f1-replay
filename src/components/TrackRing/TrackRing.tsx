@@ -143,6 +143,8 @@ interface Props {
   readonly gapTimeMs?: number;
   /** Latest gap to leader per driver; enables the focused car's pit window (races). */
   readonly pitRejoinGaps?: ReadonlyMap<number, number> | null;
+  readonly showPitProjection?: boolean;
+  readonly showPitNowWidget?: boolean;
   /** Current race leader (only they are labelled LEAD); null when unknown. */
   readonly leaderNumber?: number | null;
   readonly onSelectDriver?: (driverNumber: number) => void;
@@ -208,6 +210,8 @@ export function TrackRing({
   intervalRows = null,
   gapTimeMs,
   pitRejoinGaps = null,
+  showPitProjection = true,
+  showPitNowWidget = true,
   leaderNumber = null,
   onSelectDriver,
   onOpenSettings,
@@ -550,7 +554,9 @@ export function TrackRing({
       };
       const rivals = rejoinGaps ? pitWindowRivals(rejoinGaps, focusDriver, rejoin.lossS, retiredDrivers) : null;
       pitWindowRivalsResult = rivals;
-      for (const num of [...(rivals?.passedBy ?? []), ...(rivals?.dropBehind ?? [])]) highlightDrivers.add(num);
+      if (showPitProjection) {
+        for (const num of [...(rivals?.passedBy ?? []), ...(rivals?.dropBehind ?? [])]) highlightDrivers.add(num);
+      }
     }
   }
 
@@ -595,7 +601,9 @@ export function TrackRing({
         lossS: rejoinInPit.lossS,
         inPit: true,
       };
-      for (const n of [projection.ahead, projection.behind]) if (n) highlightDrivers.add(n.driverNumber);
+      if (showPitProjection) {
+        for (const n of [projection.ahead, projection.behind]) if (n) highlightDrivers.add(n.driverNumber);
+      }
     }
   }
 
@@ -828,7 +836,7 @@ export function TrackRing({
             patternId={patternId}
             lightMode={lightMode}
           />
-          {pitWindow && <RingPitWindow cx={CX} cy={CY} r={RING_RADIUS} scale={scale} {...pitWindow} />}
+          {showPitProjection && pitWindow && <RingPitWindow cx={CX} cy={CY} r={RING_RADIUS} scale={scale} {...pitWindow} />}
           {measure && (
             <RingGapMeasure cx={CX} cy={CY} r={RING_RADIUS} scale={scale} lightMode={lightMode} {...measure} />
           )}
@@ -928,7 +936,7 @@ export function TrackRing({
       </div>
 
       {focusDriver !== null &&
-        ((showFocusedHud && hudData) || pitRejoinPanel) && (
+        ((showFocusedHud && hudData) || (showPitNowWidget && pitRejoinPanel)) && (
           <div className="absolute top-2 left-2 z-20 max-w-[calc(100%-1rem)] max-h-[calc(100%-1rem)] overflow-y-auto pointer-events-none flex flex-col gap-1">
             {showFocusedHud && hudData && (
               <FocusedDriverHud
@@ -937,7 +945,7 @@ export function TrackRing({
                 metricSystem={metricSystem}
               />
             )}
-            {pitRejoinPanel && (
+            {showPitNowWidget && pitRejoinPanel && (
               <PitRejoinPanel
                 {...pitRejoinPanel}
                 pitLoss={circuitGeom?.pitLoss}

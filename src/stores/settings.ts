@@ -46,6 +46,8 @@ export interface AppSettings {
   mapShowKerbs: boolean;
   mapShowElevation: boolean;
   mapShowPitRejoin: boolean;
+  /** Show the focused driver's Pit now / Rejoin summary independently of map projections. */
+  mapShowPitNowWidget: boolean;
   /** Show the last reported pit-lane and entry/exit status on map geometry. */
   mapShowPitLaneStatus: boolean;
   /** 2D / 3D map: the camera follows the focused car (toggled from the map toolbar). */
@@ -236,6 +238,7 @@ export const SETTINGS_DEFAULTS: AppSettings = {
   mapShowKerbs: false,
   mapShowElevation: false,
   mapShowPitRejoin: true,
+  mapShowPitNowWidget: true,
   mapShowPitLaneStatus: false,
   mapFollowFocusedCar: false,
   mapShowDriverHeatmap: false,
@@ -325,10 +328,14 @@ export const SETTINGS_DEFAULTS: AppSettings = {
 /**
  * v0 → v1: the `mapView3d` boolean became `mapViewMode` (adds the ring view).
  * v1 → v2: remove Enhanced track visuals; track details are always visible.
+ * v2 → v3: split the Pit now widget from the pit projection setting.
  * Other unknown fields are kept; missing ones are filled from the defaults.
  */
 export function migrateSettings(persisted: unknown, version: number): AppSettings {
   const state = { ...(persisted as Record<string, unknown> | null) };
+  if (version < 3 && state.mapShowPitNowWidget === undefined) {
+    state.mapShowPitNowWidget = state.mapShowPitRejoin ?? SETTINGS_DEFAULTS.mapShowPitNowWidget;
+  }
   if (version < 1) {
     if (state.mapViewMode === undefined) {
       state.mapViewMode = state.mapView3d === true ? "3d" : "2d";
@@ -420,7 +427,7 @@ export const useSettings = create<SettingsStore>()(
     }),
     {
       name: "f1-replay-settings",
-      version: 2,
+      version: 3,
       migrate: migrateSettings,
       // Only persist the AppSettings fields, not the modal state or actions.
       partialize: (state) => {

@@ -202,11 +202,12 @@ function TrackMapPreview({
         activeCompounds: settings.mapShowCompoundBadges ? data.activeCompounds : undefined,
         battlingDrivers: settings.mapShowBattleRings ? data.battlingDrivers : undefined,
         pitRejoinGaps:
-          (view === "ring"
-            ? settings.mapRingShowPitWindowOutcomes
-            : settings.mapShowPitRejoin)
+          (settings.mapShowPitRejoin || settings.mapShowPitNowWidget ||
+            (view === "ring" && settings.mapRingShowPitWindowOutcomes))
             ? data.pitRejoinGaps
             : undefined,
+        showPitProjection: settings.mapShowPitRejoin,
+        showPitNowWidget: settings.mapShowPitNowWidget,
         leaderNumber: data.previewFocusDriver?.driver_number ?? null,
         battleGaps: data.battleGaps,
         pitLaneStatus: settings.mapShowPitLaneStatus
@@ -371,94 +372,20 @@ export function TrackMapSettings({
             {previewOpen && <TrackMapPreview view={view} settings={settings} onExit3d={() => setView("2d")} />}
           </div>
         </div>
+        <SectionHeader>Track</SectionHeader>
         {isRing && (
           <>
-            <SectionHeader>Ring</SectionHeader>
             {row(
               "mapRingTimeScale",
               "Space by lap time",
               "A full turn is a reference lap: gaps read as angles and slow corners take more of the circle. Off: spaced by distance",
             )}
             {row("mapRingReverse", "Anticlockwise", "Run the lap anticlockwise round the dial")}
-            {row(
-              "mapRingShowPitWindowOutcomes",
-              "Show pit window outcomes",
-              "Name the drivers who would pass or fall behind if the focused driver pitted now (races)",
-            )}
           </>
         )}
-        <SectionHeader>Cars</SectionHeader>
-        {row("mapShowDriverAcronym", "Driver acronym labels", "Show 3-letter driver labels next to cars")}
-        {row("mapShowDriverNumberInside", "Driver number inside dot", "Show the driver number centred in each car marker")}
-        {row("mapShowCompoundBadges", "Tyre compound badges", "Compound colour on each car marker")}
-        {row("mapShowBattleRings", "DRS / Overtake Mode gap rings", "Highlight drivers within 1 s of the car ahead. The current gap does not confirm eligibility at a detection point")}
-        {is3d &&
-          row(
-            "mapView3dCarModels",
-            "3D car models",
-            "Swap car markers for 3D cars when zoomed in. Off: keep the markers at every zoom",
-          )}
-        {is3d &&
-          row(
-            "mapView3dSpeedTrail",
-            "Speed-coloured trail",
-            "Colour the focused car's trail by speed (blue slow → red fast). Off: team colour",
-          )}
-        {is3d &&
-          row(
-            "mapView3dBattleGaps",
-            "Battle gap ribbons",
-            "Mark the track between cars within 1 s and show the gap (races). Focused car: its battles only",
-          )}
-        {row(
-          "mapShowDriverHud",
-          "Focused driver HUD",
-          "Selected-driver speed, gear, RPM, throttle and brake in a map widget. On phones it appears below the map",
-        )}
-        {!isRing &&
-          row(
-            "mapShowDriverHeatmap",
-            "Driver heatmap",
-            "Colour the track with the focused driver's last lap: speed, time gained or lost against their previous lap, and braking points. Also in map quick settings",
-          )}
-        {!isRing &&
-          row(
-            "mapShowPitRejoin",
-            "Pit rejoin projection",
-            "Where the focused driver would rejoin if they pitted now, with the pit window on the track and the rivals in it ringed (races)",
-          )}
-        {row("mapShowRaceLeader", "Race leader badge", "Show the P1 race leader badge with headshot")}
-
-        <SectionHeader>Flags & Sectors</SectionHeader>
-        {is2d && row("mapShowSectorMarkers", "Sector markers", "Show the S1/S2 timing gates on the 2D track")}
-        {row("mapShowSectorFlags", "Sector flag colouring", "Tint the track where yellow, red and safety car flags are out")}
-        {is3d &&
-          row(
-            "mapView3dFlagColors",
-            "Flag colours on track",
-            settings.mapShowSectorFlags
-              ? "Paint flags onto the 3D track surface: flagged marshal posts and timing sectors"
-              : "Turn on Sector flag colouring to use this",
-            { disabled: !settings.mapShowSectorFlags },
-          )}
-        {is3d &&
-          row(
-            "mapView3dSectorRibbon",
-            "Sector condition ribbon",
-            "Band along each timing sector: green when clear, the flag colour when flagged",
-          )}
-        {!is3d && row("mapShowSectorBox", "Sector status box", "S1/S2/S3 flag chips next to the compass")}
-        {is2d &&
-          row(
-            "mapShowMarshalHeatmap",
-            "Marshal sector heatmap",
-            "Paint every marshal post's stretch as a coloured segment (S1 red / S2 yellow / S3 blue)",
-          )}
-
-        <SectionHeader>Track Detail</SectionHeader>
         {row(
           "mapShowPitLaneStatus",
-          "Pit lane status",
+          "Pit exit light",
           "Show the last reported pit lane, entry and exit status on the map; missing updates can make it outdated",
         )}
         {row(
@@ -484,9 +411,69 @@ export function TrackMapSettings({
             "Hills and elevation (e.g. Spa, COTA). Street-level detail looks softer with it on",
           )}
 
+        <SectionHeader>Flags & Sectors</SectionHeader>
+        {is2d && row("mapShowSectorMarkers", "Sector markers", "Show the S1/S2 timing gates on the 2D track")}
+        {row("mapShowSectorFlags", "Sector flags", "Tint the track where yellow, red and safety car flags are out")}
+        {is3d &&
+          row(
+            "mapView3dFlagColors",
+            "Flag colours on track",
+            settings.mapShowSectorFlags
+              ? "Paint flags onto the 3D track surface: flagged marshal posts and timing sectors"
+              : "Turn on Sector flags to use this",
+            { disabled: !settings.mapShowSectorFlags },
+          )}
+        {is3d &&
+          row(
+            "mapView3dSectorRibbon",
+            "Sector condition ribbon",
+            "Band along each timing sector: green when clear, the flag colour when flagged",
+          )}
+        {is2d &&
+          row(
+            "mapShowMarshalHeatmap",
+            "Marshal sector heatmap",
+            "Paint every marshal post's stretch as a coloured segment (S1 red / S2 yellow / S3 blue)",
+          )}
+
+        <SectionHeader>Cars</SectionHeader>
+        {row("mapShowDriverAcronym", "Driver acronym labels", "Show 3-letter driver labels next to cars")}
+        {row("mapShowDriverNumberInside", "Driver number inside dot", "Show the driver number centred in each car marker")}
+        {row("mapShowCompoundBadges", "Tyre compound badges", "Compound colour on each car marker")}
+        {row("mapShowBattleRings", "DRS / Overtake Mode gap rings", "Highlight drivers within 1 s of the car ahead. The current gap does not confirm eligibility at a detection point")}
+        {is3d &&
+          row(
+            "mapView3dCarModels",
+            "3D car models",
+            "Swap car markers for 3D cars when zoomed in. Off: keep the markers at every zoom",
+          )}
+        {is3d &&
+          row(
+            "mapView3dSpeedTrail",
+            "Speed-coloured trail",
+            "Colour the focused car's trail by speed (blue slow → red fast). Off: team colour",
+          )}
+        {is3d &&
+          row(
+            "mapView3dBattleGaps",
+            "Battle gap ribbons",
+            "Mark the track between cars within 1 s and show the gap (races). Focused car: its battles only",
+          )}
+        {!isRing &&
+          row(
+            "mapShowDriverHeatmap",
+            "Driver heatmap",
+            "Colour the track with the focused driver's last lap: speed, time gained or lost against their previous lap, and braking points. Also in map quick settings",
+          )}
+        {row(
+          "mapShowPitRejoin",
+          "Pit rejoin projection",
+          "Where the focused driver would rejoin if they pitted now, with the pit window on the track and the rivals in it highlighted (races)",
+        )}
+
         {is3d && (
           <>
-            <SectionHeader>Light & Weather</SectionHeader>
+            <SectionHeader>Weather & lighting</SectionHeader>
             {row(
               "mapView3dSessionLighting",
               "Session time-of-day lighting",
@@ -506,16 +493,39 @@ export function TrackMapSettings({
             )}
           </>
         )}
-        <SectionHeader>Overlays & Controls</SectionHeader>
-        {row("mapShowWeather", "Track weather", "Weather panel on the map")}
+        <SectionHeader>Overlays</SectionHeader>
+        {row(
+          "mapShowDriverHud",
+          "Focused driver HUD",
+          "Selected-driver speed, gear, RPM, throttle and brake in a map widget. On phones it appears below the map",
+        )}
+        {row("mapShowRaceLeader", "Race leader badge", "Show the P1 race leader badge with headshot")}
+        {row("mapShowWeather", "Weather readings", "Weather panel on the map")}
+        {!is3d && row("mapShowSectorBox", "Sector status box", "S1/S2/S3 flag chips next to the compass")}
+        {row(
+          "mapShowPitNowWidget",
+          "Pit now widget",
+          "Show the focused driver's predicted rejoin position and pit time loss in a separate summary widget (desktop, races). Independent of the on-track projection",
+        )}
+        {isRing && row(
+          "mapRingShowPitWindowOutcomes",
+          "Pit window outcomes",
+          "Name the drivers who would pass or fall behind if the focused driver pitted now (races)",
+        )}
+        {is2d && row("mapShowCompass", "Compass overlay", "North indicator next to the track controls")}
         {row("mapShowClock", "Track time clock", "The circuit's local time and yours")}
+        <SectionHeader>Controls</SectionHeader>
+        {!isRing && row(
+          "mapFollowFocusedCar",
+          "Follow focused car",
+          "Keep the map camera centred on the focused driver",
+        )}
         {!isRing &&
           row(
             "mapShowTrackControls",
             "Track controls",
             is3d ? "Recenter and camera mode buttons" : "Rotate, zoom and fit-track buttons",
           )}
-        {is2d && row("mapShowCompass", "Compass overlay", "North indicator next to the track controls")}
         {row("trackScreenshotPngEnabled", "PNG track snapshot", "Button to download the map as an image")}
 
         <SectionHeader>Sound</SectionHeader>

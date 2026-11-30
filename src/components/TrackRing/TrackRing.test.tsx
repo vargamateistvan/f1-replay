@@ -1076,6 +1076,17 @@ describe("TrackRing", () => {
     // pit window but still stays bright because this tiny field makes it nearby.
     expect(screen.getByText("LEC", { selector: "text" }).closest("g[opacity]")).toHaveAttribute("opacity", "1");
     expect(screen.getByText("HAM", { selector: "text" }).closest("g[opacity]")).toHaveAttribute("opacity", "1");
+    rerender(cloneElement(props, { showPitNowWidget: false }));
+    expect(screen.queryByTestId("pit-rejoin-panel")).not.toBeInTheDocument();
+    expect(screen.getByTestId("ring-pit-window")).toBeInTheDocument();
+    rerender(cloneElement(props, { showPitProjection: false }));
+    expect(screen.getByTestId("pit-rejoin-panel")).toBeInTheDocument();
+    expect(screen.queryByTestId("ring-pit-window")).not.toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "Pit window outcomes" })).toBeInTheDocument();
+    rerender(cloneElement(props, { showPitProjection: false, showPitNowWidget: false }));
+    expect(screen.queryByTestId("pit-rejoin-panel")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("ring-pit-window")).not.toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "Pit window outcomes" })).toBeInTheDocument();
   });
 
   it("keeps projecting the rejoin while the focused car is in the pits", () => {

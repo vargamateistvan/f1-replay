@@ -344,6 +344,8 @@ interface Props {
   readonly focusDriverLap?: number | null;
   /** Latest gap to leader per driver; enables the pit rejoin ghost (races only). */
   readonly pitRejoinGaps?: ReadonlyMap<number, number> | null;
+  readonly showPitProjection?: boolean;
+  readonly showPitNowWidget?: boolean;
   /** Current race leader; stale 0 s gaps on other cars are ignored. */
   readonly leaderNumber?: number | null;
   readonly showFocusedHud?: boolean;
@@ -397,6 +399,8 @@ export function TrackMap3D({
   showTrackScreenshot = true,
   focusDriverLap = null,
   pitRejoinGaps = null,
+  showPitProjection = true,
+  showPitNowWidget = true,
   leaderNumber = null,
   showFocusedHud = true,
   focusedTelemetryOverlay,
@@ -505,7 +509,7 @@ export function TrackMap3D({
   useEffect(() => {
     pitPlacement?.hints.clear();
   }, [pitPlacement, sessionKey]);
-  const pitRejoin = usePitWindow({
+  const pitRejoinResult = usePitWindow({
     track: pitWindowTrack,
     circuitGeom,
     circuitKey,
@@ -517,6 +521,8 @@ export function TrackMap3D({
     trackVehicles: activeTrackVehicles,
     excluded: retiredDrivers,
   });
+  const pitRejoin = showPitProjection ? pitRejoinResult : null;
+  const pitNow = showPitNowWidget ? pitRejoinResult : null;
   const pitWindowDrivers = pitRejoin?.highlight;
 
   // ── Telemetry overlays (same data and builders as the 2D map) ─────────────
@@ -1909,7 +1915,7 @@ export function TrackMap3D({
         )}
       </div>
 
-      {(directorCaption || focusedTelemetryOverlay || (showFocusedHud && hudData) || pitRejoin) && (
+      {(directorCaption || focusedTelemetryOverlay || (showFocusedHud && hudData) || pitNow) && (
         <div className="absolute top-2 left-2 z-20 max-w-[calc(100%-1rem)] pointer-events-none flex flex-col gap-1">
           {directorCaption && (
             <MapWidget layout={widgetLayout} id="director" label="director caption">
@@ -1934,14 +1940,14 @@ export function TrackMap3D({
               />
             </MapWidget>
           )}
-          {focusDriver !== null && pitRejoin && (
+          {focusDriver !== null && pitNow && (
             <MapWidget layout={widgetLayout} id="pit" label="pit rejoin" className="hidden md:block">
               <PitRejoinPanel
-                projection={pitRejoin.projection}
-                lossS={pitRejoin.lossS}
+                projection={pitNow.projection}
+                lossS={pitNow.lossS}
                 pitLoss={circuitGeom?.pitLoss}
-                condition={pitRejoin.condition}
-                inPit={pitRejoin.inPit}
+                condition={pitNow.condition}
+                inPit={pitNow.inPit}
                 color={focusColor}
                 driverByNumber={driverByNumber}
               />

@@ -140,6 +140,8 @@ interface Props {
   /** Latest gap to leader per driver; enables the pit rejoin projection for
    * the focused driver when set (races only). */
   readonly pitRejoinGaps?: ReadonlyMap<number, number> | null;
+  readonly showPitProjection?: boolean;
+  readonly showPitNowWidget?: boolean;
   /** Current race leader; stale 0 s gaps on other cars are ignored. */
   readonly leaderNumber?: number | null;
   readonly weatherOverlay?: Weather | null;
@@ -195,6 +197,8 @@ export function TrackMap({
   retiredDrivers,
   focusDriverLap = null,
   pitRejoinGaps = null,
+  showPitProjection = true,
+  showPitNowWidget = true,
   leaderNumber = null,
   weatherOverlay = null,
   weather = null,
@@ -657,7 +661,7 @@ export function TrackMap({
     [outline, trackGeometry],
   );
   // Pit rejoin and window for the focused car (shared with the 3D map).
-  const pitWindow = usePitWindow({
+  const pitWindowResult = usePitWindow({
     track: pitWindowTrack,
     circuitGeom,
     circuitKey,
@@ -669,6 +673,8 @@ export function TrackMap({
     trackVehicles: activeTrackVehicles,
     excluded: retiredDrivers,
   });
+  const pitWindow = showPitProjection ? pitWindowResult : null;
+  const pitNow = showPitNowWidget ? pitWindowResult : null;
 
   // Current-moment car telemetry for the focused driver — binary search on the
   // rolling 5-min window (same source as FocusedTelemetry). O(log n) per tick.
@@ -1087,7 +1093,7 @@ export function TrackMap({
       </div>
 
       {/* Top-left: focused-driver HUD + pit rejoin projection */}
-      {(focusedTelemetryOverlay || (showFocusedHud && hudData) || (pitWindow && focusedPos)) && focusDriver !== null && (
+      {(focusedTelemetryOverlay || (showFocusedHud && hudData) || (pitNow && focusedPos)) && focusDriver !== null && (
         <div className="absolute top-2 left-2 z-20 max-w-[calc(100%-1rem)] pointer-events-none flex flex-col gap-1">
           {focusedTelemetryOverlay && <MapWidget layout={widgetLayout} id="telemetry" label="focused driver telemetry">{focusedTelemetryOverlay}</MapWidget>}
           {showFocusedHud && hudData && (
@@ -1099,14 +1105,14 @@ export function TrackMap({
               />
             </MapWidget>
           )}
-          {pitWindow && focusedPos && (
+          {pitNow && focusedPos && (
             <MapWidget layout={widgetLayout} id="pit" label="pit rejoin" className="hidden md:block">
               <PitRejoinPanel
-                projection={pitWindow.projection}
-                lossS={pitWindow.lossS}
+                projection={pitNow.projection}
+                lossS={pitNow.lossS}
                 pitLoss={circuitGeom?.pitLoss}
-                condition={pitWindow.condition}
-                inPit={pitWindow.inPit}
+                condition={pitNow.condition}
+                inPit={pitNow.inPit}
                 color={focusColor}
                 driverByNumber={driverByNumber}
               />

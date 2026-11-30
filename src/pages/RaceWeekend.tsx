@@ -1452,6 +1452,8 @@ export default function RaceWeekend() {
     mapShowBattleRings,
     mapShowDriverHud,
     mapShowPitRejoin,
+    mapShowPitNowWidget,
+    mapRingShowPitWindowOutcomes,
     mapShowPitLaneStatus,
     mapShowSectorFlags,
     mapShowRaceLeader,
@@ -1550,13 +1552,18 @@ export default function RaceWeekend() {
   ]);
   // Gap-to-leader snapshot for the focused driver's pit rejoin projection.
   const pitRejoinGaps = useMemo(() => {
-    if (!isMapVisible || !mapShowPitRejoin || !isRaceSession) return null;
+    if (!isMapVisible || !isRaceSession ||
+      !(mapShowPitRejoin || mapShowPitNowWidget ||
+        (mapViewMode === "ring" && mapRingShowPitWindowOutcomes))) return null;
     if (focusDriver === null || !sessionStartMs) return null;
     if (!intervals.data?.length) return null;
     return latestGapsToLeader(intervals.data, sessionStartMs + tSlow);
   }, [
     isMapVisible,
     mapShowPitRejoin,
+    mapShowPitNowWidget,
+    mapViewMode,
+    mapRingShowPitWindowOutcomes,
     isRaceSession,
     focusDriver,
     sessionStartMs,
@@ -2561,6 +2568,8 @@ export default function RaceWeekend() {
         gapTimeMs={tSlow}
         leaderNumber={isRaceSession ? currentLeaderNumber : null}
         pitRejoinGaps={pitRejoinGaps}
+        showPitProjection={mapShowPitRejoin}
+        showPitNowWidget={mapShowPitNowWidget}
         onEnter2d={enter2d}
         onEnter3d={map3dAvailable ? enter3d : undefined}
       />
@@ -2588,6 +2597,8 @@ export default function RaceWeekend() {
         showTrackControls={mapShowTrackControls}
         focusDriverLap={focusDriverLap}
         pitRejoinGaps={pitRejoinGaps}
+        showPitProjection={mapShowPitRejoin}
+        showPitNowWidget={mapShowPitNowWidget}
         leaderNumber={isRaceSession ? currentLeaderNumber : null}
         showTrackScreenshot={trackScreenshotPngEnabled}
         weatherOverlay={mapShowWeather ? weatherAtT : null}
@@ -2626,6 +2637,8 @@ export default function RaceWeekend() {
         showFocusedHud={false}
         focusedTelemetryOverlay={!isCompactViewport && mapShowDriverHud ? focusedTelemetryPanel : undefined}
         pitRejoinGaps={pitRejoinGaps}
+        showPitProjection={mapShowPitRejoin}
+        showPitNowWidget={mapShowPitNowWidget}
         leaderNumber={isRaceSession ? currentLeaderNumber : null}
         sharedAllDriverWindow={telemetryEnabled}
         telemetryEnabled={secondaryEnabled}

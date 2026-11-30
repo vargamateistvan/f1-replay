@@ -8,6 +8,7 @@ const state = vi.hoisted(() => ({
   mapViewMode: "2d" as "2d" | "3d" | "ring",
   available3d: true,
   showPitRejoin: true,
+  showPitNowWidget: true,
   showPitLaneStatus: false,
   showKerbs: false,
   showRingPitOutcomes: true,
@@ -92,6 +93,7 @@ vi.mock("@/stores/settings", () => ({
     mapShowBattleRings: true,
     mapShowDriverHud: true,
     mapShowPitRejoin: state.showPitRejoin,
+    mapShowPitNowWidget: state.showPitNowWidget,
     mapShowPitLaneStatus: state.showPitLaneStatus,
     mapShowKerbs: state.showKerbs,
     mapShowSectorFlags: true,
@@ -290,6 +292,7 @@ describe("SettingsControls", () => {
     state.mapViewMode = "2d";
     state.available3d = true;
     state.showPitRejoin = true;
+    state.showPitNowWidget = true;
     state.showPitLaneStatus = false;
     state.showRingPitOutcomes = true;
     state.mobile = true;
@@ -554,7 +557,7 @@ describe("SettingsControls", () => {
   ] as const)("toggles pit status in %s and shows a labelled example in preview", async (view, label) => {
     state.mapViewMode = view;
     const { rerender } = render(<SettingsBody initialTab="track" />);
-    const row = screen.getByText("Pit lane status").parentElement!.parentElement!;
+    const row = screen.getByText("Pit exit light").parentElement!.parentElement!;
     fireEvent.click(within(row).getByRole("switch"));
     expect(state.setSetting).toHaveBeenCalledWith("mapShowPitLaneStatus", true);
     fireEvent.click(screen.getByRole("button", { name: "Live preview Show" }));
@@ -579,6 +582,7 @@ describe("SettingsControls", () => {
 
   it("only stages pit projections when the active map view has them enabled", async () => {
     state.showPitRejoin = false;
+    state.showPitNowWidget = false;
     const mapView = render(<SettingsBody initialTab="track" />);
     fireEvent.click(screen.getByRole("button", { name: "Live preview Show" }));
     expect(screen.getByRole("img", { name: "Monza production track map" })).toHaveAttribute(
@@ -587,6 +591,13 @@ describe("SettingsControls", () => {
     );
 
     mapView.unmount();
+    state.showPitNowWidget = true;
+    const widgetView = render(<SettingsBody initialTab="track" />);
+    fireEvent.click(screen.getByRole("button", { name: "Live preview Show" }));
+    expect(screen.getByRole("img", { name: "Monza production track map" }))
+      .not.toHaveAttribute("data-pit-gaps", "0");
+    widgetView.unmount();
+    state.showPitNowWidget = false;
     state.mapViewMode = "ring";
     state.showRingPitOutcomes = false;
     render(<SettingsBody initialTab="track" />);
@@ -597,18 +608,37 @@ describe("SettingsControls", () => {
     );
   });
 
-  it("groups the track map settings into subgroups", () => {
-    render(<SettingsBody />);
-    fireEvent.click(screen.getByRole("tab", { name: "Track map" }));
-
-    for (const group of [
-      "Cars",
-      "Flags & Sectors",
-      "Track Detail",
-      "Overlays & Controls",
-      "Sound",
-    ]) {
-      expect(screen.getByText(group)).toBeInTheDocument();
+  it.each([
+    ["2d", 25, "Weather"],
+    ["ring", 20, "Weather"],
+    ["3d", 31, "Weather & lighting"],
+  ] as const)("groups the %s track settings like quick settings", (view, count, weatherLabel) => {
+    state.mapViewMode = view;
+    render(<SettingsBody initialTab="track" />);
+    expect(screen.getAllByRole("switch")).toHaveLength(count);
+    const groups = ["Track", "Flags & Sectors", "Cars", weatherLabel, "Overlays", "Controls", "Sound"];
+    const inGroup = (label: string, group: string) => {
+      const start = screen.getByText(group);
+      const end = screen.getByText(groups[groups.indexOf(group) + 1]!);
+      const option = screen.getByText(label);
+      expect(start.compareDocumentPosition(option) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(option.compareDocumentPosition(end) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    };
+    inGroup("Pit exit light", "Track");
+    inGroup("Sector flags", "Flags & Sectors");
+    inGroup("Pit rejoin projection", "Cars");
+    inGroup("Weather effects", weatherLabel);
+    for (const label of ["Focused driver HUD", "Race leader badge", "Weather readings", "Pit now widget", "Track time clock"]) {
+      inGroup(label, "Overlays");
+    }
+    inGroup("PNG track snapshot", "Controls");
+    if (view === "ring") {
+      inGroup("Pit window outcomes", "Overlays");
+    } else {
+      inGroup("Follow focused car", "Controls");
+      inGroup("Track controls", "Controls");
+      fireEvent.click(screen.getByRole("switch", { name: "Follow focused car" }));
+      expect(state.setSetting).toHaveBeenCalledWith("mapFollowFocusedCar", true);
     }
   });
 
@@ -619,7 +649,7 @@ describe("SettingsControls", () => {
     expect(screen.getByText("Marshal sector heatmap")).toBeInTheDocument();
     expect(screen.queryByText("Enhanced track visuals")).not.toBeInTheDocument();
     expect(screen.queryByText("Terrain")).not.toBeInTheDocument();
-    expect(screen.queryByText("Light & Weather")).not.toBeInTheDocument();
+    expect(screen.queryByText("Weather & lighting")).not.toBeInTheDocument();
     const weatherRow = screen.getByText("Weather effects").parentElement!.parentElement!;
     fireEvent.click(within(weatherRow).getByRole("switch"));
     expect(state.setSetting).toHaveBeenCalledWith("mapWeatherEffectsEnabled", true);

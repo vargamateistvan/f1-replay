@@ -16,26 +16,41 @@ function open(view: "2d" | "ring" | "3d" = "2d", onOpenSettings?: () => void) {
 
 describe("QuickTrackSettings", () => {
   it.each([
-    ["2d", 24, "Weather"],
-    ["ring", 18, "Weather"],
-    ["3d", 30, "Weather & lighting"],
+    ["2d", 25, "Weather"],
+    ["ring", 20, "Weather"],
+    ["3d", 31, "Weather & lighting"],
   ] as const)("groups all %s controls by purpose", (view, count, weatherLabel) => {
     open(view);
     expect(screen.getAllByRole("switch")).toHaveLength(count);
     const track = within(screen.getByRole("region", { name: "Track" }));
+    const flags = within(screen.getByRole("region", { name: "Flags & Sectors" }));
     const cars = within(screen.getByRole("region", { name: "Cars" }));
     const weather = within(screen.getByRole("region", { name: weatherLabel }));
     const overlays = within(screen.getByRole("region", { name: "Overlays" }));
+    const controls = within(screen.getByRole("region", { name: "Controls" }));
 
-    expect(track.getByRole("switch", { name: "Sector flags" })).toBeInTheDocument();
+    expect(flags.getByRole("switch", { name: "Sector flags" })).toBeInTheDocument();
     expect(track.getByRole("switch", { name: "Corner numbers" })).toBeInTheDocument();
     expect(track.getByRole("switch", { name: "Pit exit light" })).toBeInTheDocument();
     expect(cars.getByRole("switch", { name: "Driver labels" })).toBeInTheDocument();
-    expect(cars.getByRole("switch", { name: "Focused driver HUD" })).toBeInTheDocument();
+    expect(cars.getByRole("switch", { name: "Pit rejoin projection" })).toBeInTheDocument();
+    expect(overlays.getByRole("switch", { name: "Focused driver HUD" })).toBeInTheDocument();
+    expect(overlays.getByRole("switch", { name: "Race leader badge" })).toBeInTheDocument();
+    expect(overlays.getByRole("switch", { name: "Pit now widget" })).toBeInTheDocument();
     expect(weather.getByRole("switch", { name: "Weather effects" })).toBeInTheDocument();
-    expect(weather.getByRole("switch", { name: "Weather readings" })).toBeInTheDocument();
+    expect(overlays.getByRole("switch", { name: "Weather readings" })).toBeInTheDocument();
+    expect(weather.queryByRole("switch", { name: "Weather readings" })).not.toBeInTheDocument();
     expect(overlays.getByRole("switch", { name: "Track clock" })).toBeInTheDocument();
     expect(cars.queryByRole("switch", { name: "Sector flags" })).not.toBeInTheDocument();
+    expect(controls.getByRole("switch", { name: "PNG track snapshot" })).toBeInTheDocument();
+    if (view === "ring") {
+      expect(overlays.getByRole("switch", { name: "Pit window outcomes" })).toBeInTheDocument();
+    } else {
+      expect(controls.getByRole("switch", { name: "Follow focused car" })).toBeInTheDocument();
+      expect(controls.getByRole("switch", { name: "Track controls" })).toBeInTheDocument();
+    }
+    expect(screen.getAllByRole("region").map((region) => region.getAttribute("aria-label")))
+      .toEqual(["Track", "Flags & Sectors", "Cars", weatherLabel, "Overlays", "Controls", "Sound"]);
   });
 
   it.each(["2d", "ring", "3d"] as const)("toggles the shared pit-lane status setting in %s", (view) => {
@@ -49,6 +64,20 @@ describe("QuickTrackSettings", () => {
     fireEvent.click(light);
     expect(useSettings.getState().mapShowPitLaneStatus).toBe(false);
     expect(light).toHaveAttribute("aria-checked", "false");
+  });
+
+  it.each(["2d", "ring", "3d"] as const)("toggles the Pit now widget independently of projection in %s", (view) => {
+    open(view);
+    const overlays = within(screen.getByRole("region", { name: "Overlays" }));
+    const cars = within(screen.getByRole("region", { name: "Cars" }));
+    expect(cars.queryByRole("switch", { name: "Pit now widget" })).not.toBeInTheDocument();
+    fireEvent.click(overlays.getByRole("switch", { name: "Pit now widget" }));
+    expect(useSettings.getState().mapShowPitNowWidget).toBe(false);
+    expect(useSettings.getState().mapShowPitRejoin).toBe(true);
+    fireEvent.click(cars.getByRole("switch", { name: "Pit rejoin projection" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Pit now widget" }));
+    expect(useSettings.getState().mapShowPitRejoin).toBe(false);
+    expect(useSettings.getState().mapShowPitNowWidget).toBe(true);
   });
 
   it.each(["2d", "ring", "3d"] as const)("toggles DRS / Overtake Mode gap rings in %s", (view) => {
