@@ -5,7 +5,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "@/api/endpoints";
 import { OpenF1Error } from "@/api/client";
-import type { Driver, Lap, Location, RaceControl, Session } from "@/api/types";
+import type { Driver, Lap, Location, RaceControl, Session, Weather } from "@/api/types";
 import { TOUR_VERSION } from "@/constants";
 import * as motion from "@/lib/motion";
 import { useSettings } from "@/stores/settings";
@@ -297,6 +297,34 @@ describe("progressive replay startup", () => {
     expect(screen.queryByTestId("track-map-race-control")).not.toBeInTheDocument();
     expect(screen.getByText("Air")).toBeInTheDocument();
     expect(screen.getByText("P1").parentElement).toHaveTextContent("50:00");
+    unmount();
+  });
+
+  it("shows detailed weather on the leaderboard", async () => {
+    useSettings.setState({ replayWelcomeSeen: true });
+    const sample: Weather = {
+      air_temperature: 25,
+      date: session.date_start,
+      humidity: 60,
+      meeting_key: 456,
+      pressure: 1013,
+      rainfall: 0.1,
+      session_key: 123,
+      track_temperature: 32,
+      wind_direction: 90,
+      wind_speed: 4.5,
+    };
+    vi.mocked(api.weather).mockResolvedValue([sample]);
+
+    const { unmount } = renderReplay("/?year=2024&meeting=456&session=123&view=leaderboard");
+    const strip = await screen.findByText("Humidity");
+    const weatherStrip = strip.parentElement?.parentElement;
+    expect(weatherStrip).not.toBeNull();
+    expect(within(weatherStrip!).getByText("Pressure")).toBeInTheDocument();
+    expect(within(weatherStrip!).getByText("1013 hPa")).toBeInTheDocument();
+    expect(within(weatherStrip!).getByText("4.5 m/s E")).toBeInTheDocument();
+    expect(within(weatherStrip!).getByText("Yes")).toBeInTheDocument();
+    expect(screen.queryByText("Track Weather")).not.toBeInTheDocument();
     unmount();
   });
 

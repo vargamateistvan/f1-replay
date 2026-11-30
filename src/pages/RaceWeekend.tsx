@@ -2951,6 +2951,7 @@ export default function RaceWeekend() {
             countdownMs={countdownMs}
             airTemp={weatherAtT?.air_temperature ?? null}
             trackTemp={weatherAtT?.track_temperature ?? null}
+            weather={weatherAtT}
             isRaceSession={isRaceSession}
             lightsOutMs={lightsOutMs}
             totalLapCount={totalLapCount}

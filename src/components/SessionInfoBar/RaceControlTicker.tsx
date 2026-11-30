@@ -178,7 +178,7 @@ export function RaceControlTicker({
 
   return (
     <div
-      className="relative w-full min-w-0 flex-1"
+      className="relative flex w-full min-w-0 flex-1"
       onMouseEnter={openPanelFromHover}
       onMouseLeave={() => setIsHovered(false)}
       onFocusCapture={openPanelFromFocus}

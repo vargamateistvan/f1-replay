@@ -359,9 +359,9 @@ describe("SessionInfoBar", () => {
     const strip = interactive
       ? screen.getByRole("button", { name: "Replay from race control message: GREEN FLAG" })
       : screen.getByText("GREEN FLAG").closest("[title='GREEN FLAG']");
-    expect(strip).toHaveClass("w-full", "min-w-0", "border-t");
+    expect(strip).toHaveClass("w-full", "min-w-0", "border-t", "items-center");
     expect(strip).toHaveClass("sm:border-t-0");
-    expect(strip?.parentElement).toHaveClass("w-full");
+    expect(strip?.parentElement).toHaveClass("flex", "w-full");
     expect(strip?.parentElement?.parentElement).toBe(infoBar);
   });
 

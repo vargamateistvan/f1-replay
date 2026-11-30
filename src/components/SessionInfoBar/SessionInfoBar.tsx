@@ -1,8 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import type { Driver, Lap, RaceControl } from "@/api/types";
+import type { Driver, Lap, RaceControl, Weather } from "@/api/types";
 import { useSettings } from "@/stores/settings";
-import { toDisplayTemperature, temperatureUnitLabel } from "@/utils/units";
+import {
+  toDisplayTemperature,
+  toDisplayWindSpeed,
+  temperatureUnitLabel,
+  windSpeedUnitLabel,
+} from "@/utils/units";
 import {
   normalizeRaceControl,
   type NormalizedRaceControlEvent,
@@ -21,6 +26,7 @@ interface Props {
   countdownMs?: number | null;
   airTemp?: number | null;
   trackTemp?: number | null;
+  weather?: Weather | null;
   lightsOutMs?: number | null;
   isRaceSession?: boolean;
   totalLapCount?: number | null;
@@ -118,6 +124,15 @@ function fmtTemp(
   return `${value}°${temperatureUnitLabel(metricSystem)}`;
 }
 
+function fmtWindDirection(degrees: number): string {
+  const directions = [
+    "N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
+    "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW",
+  ];
+  const index = Math.round((((degrees % 360) + 360) % 360) / 22.5) % 16;
+  return directions[index] ?? "—";
+}
+
 export function SessionInfoBar({
   laps,
   raceControl,
@@ -129,6 +144,7 @@ export function SessionInfoBar({
   countdownMs = null,
   airTemp = null,
   trackTemp = null,
+  weather = null,
   lightsOutMs,
   isRaceSession,
   totalLapCount = null,
@@ -336,6 +352,31 @@ export function SessionInfoBar({
                 {fmtTemp(trackTemp, metricSystem)}
               </span>
             </div>
+            {weather && (
+              <>
+                <div className="flex shrink-0 items-center justify-center gap-2 border-r border-panel px-2.5 py-2 sm:justify-start sm:px-4">
+                  <span className="text-muted">Humidity</span>
+                  <span className="text-fg tabular-nums font-mono">{weather.humidity}%</span>
+                </div>
+                <div className="flex shrink-0 items-center justify-center gap-2 border-r border-panel px-2.5 py-2 sm:justify-start sm:px-4">
+                  <span className="text-muted">Pressure</span>
+                  <span className="text-fg tabular-nums font-mono">{weather.pressure.toFixed(0)} hPa</span>
+                </div>
+                <div className="flex shrink-0 items-center justify-center gap-2 border-r border-panel px-2.5 py-2 sm:justify-start sm:px-4">
+                  <span className="text-muted">Wind</span>
+                  <span className="text-fg tabular-nums font-mono">
+                    {toDisplayWindSpeed(weather.wind_speed, metricSystem).toFixed(1)}{" "}
+                    {windSpeedUnitLabel(metricSystem)} {fmtWindDirection(weather.wind_direction)}
+                  </span>
+                </div>
+                <div className="flex shrink-0 items-center justify-center gap-2 border-r border-panel px-2.5 py-2 sm:justify-start sm:px-4">
+                  <span className="text-muted">Rain</span>
+                  <span className="text-fg tabular-nums font-mono">
+                    {weather.rainfall > 0 ? "Yes" : "No"}
+                  </span>
+                </div>
+              </>
+            )}
           </>
         )}
 
