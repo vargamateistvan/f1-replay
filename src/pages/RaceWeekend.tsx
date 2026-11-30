@@ -2305,6 +2305,7 @@ export default function RaceWeekend() {
     drivers: drivers.data ?? [],
     sessionTimeMs: t,
     sessionStartMs,
+    sessionName,
     qualiPhase,
     countdownMs,
     airTemp: weatherAtT?.air_temperature ?? null,
@@ -2932,6 +2933,7 @@ export default function RaceWeekend() {
             drivers={drivers.data ?? []}
             sessionTimeMs={t}
             sessionStartMs={sessionStartMs}
+            sessionName={sessionName}
             qualiPhase={qualiPhase}
             countdownMs={countdownMs}
             airTemp={weatherAtT?.air_temperature ?? null}
@@ -3355,6 +3357,7 @@ export default function RaceWeekend() {
             drivers={drivers.data ?? []}
             sessionTimeMs={t}
             sessionStartMs={sessionStartMs}
+            sessionName={sessionName}
             qualiPhase={qualiPhase}
             countdownMs={countdownMs}
             airTemp={weatherAtT?.air_temperature ?? null}

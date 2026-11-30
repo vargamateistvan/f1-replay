@@ -199,6 +199,7 @@ describe("SessionInfoBar", () => {
     expect(screen.queryByText("Lap")).not.toBeInTheDocument();
     expect(screen.getByText("Q2")).toBeInTheDocument();
     expect(screen.getByText("38:25")).toBeInTheDocument();
+    expect(screen.queryByText("Eliminated")).not.toBeInTheDocument();
 
     fireEvent.click(
       screen.getByRole("button", { name: "Show eliminated drivers" }),
@@ -313,6 +314,28 @@ describe("SessionInfoBar", () => {
     expect(screen.getByText("Countdown")).toBeInTheDocument();
     expect(screen.getByText("58:20")).toBeInTheDocument();
     expect(screen.queryByText("Lap")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["Practice 1", "P1", false],
+    ["Practice 2", "P2", true],
+    ["Practice 3", "P3", false],
+  ])("shows %s with its countdown", (sessionName, label, compact) => {
+    render(
+      <SessionInfoBar
+        compact={compact}
+        laps={[]}
+        raceControl={[]}
+        sessionName={sessionName}
+        sessionTimeMs={10_000}
+        sessionStartMs={Date.parse("2024-01-01T00:00:00Z")}
+        countdownMs={3_500_000}
+      />,
+    );
+    const badge = screen.getByText(label);
+    expect(badge.parentElement).toHaveTextContent("58:20");
+    expect(screen.queryByText("Countdown")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /eliminated/i })).not.toBeInTheDocument();
   });
 
   it.each([false, true])("fills the available race-control width with replay action %s", (interactive) => {

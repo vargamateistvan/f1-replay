@@ -47,6 +47,9 @@ vi.mock("@/components/TrackRing/TrackRing", () => ({
 vi.mock("@/components/LiveTiming/LiveTiming", () => ({
   default: () => <div>Timing panel</div>,
 }));
+vi.mock("@/components/LapChart/LapChart", () => ({
+  LapChart: () => <div>Lap chart panel</div>,
+}));
 vi.mock("@/components/FocusedTelemetry/FocusedTelemetry", () => ({
   FocusedTelemetry: ({
     driver,
@@ -138,6 +141,9 @@ describe("progressive replay startup", () => {
       expect(screen.getAllByRole("button", { name: selected })
         .some((button) => button.getAttribute("aria-pressed") === "true")).toBe(true);
     });
+    if (selected === "Chart") {
+      await screen.findAllByText("Lap chart panel");
+    }
     unmount();
   });
 
@@ -248,7 +254,7 @@ describe("progressive replay startup", () => {
     client.setQueryData(["sessions", 456], [practice]);
     vi.mocked(api.sessions).mockResolvedValue([practice]);
     const { unmount } = renderReplay("/?year=2024&meeting=456&session=123&ttab=map&t=600");
-    await waitFor(() => expect(screen.getByText("Countdown").parentElement)
+    await waitFor(() => expect(screen.getByText("P1").parentElement)
       .toHaveTextContent("50:00"));
     expect(screen.getByText("Air")).toBeInTheDocument();
 
@@ -258,7 +264,7 @@ describe("progressive replay startup", () => {
     fireEvent.click(timing);
     expect(screen.queryByTestId("track-map-race-control")).not.toBeInTheDocument();
     expect(screen.getByText("Air")).toBeInTheDocument();
-    expect(screen.getByText("Countdown").parentElement).toHaveTextContent("50:00");
+    expect(screen.getByText("P1").parentElement).toHaveTextContent("50:00");
     unmount();
   });
 
@@ -273,6 +279,8 @@ describe("progressive replay startup", () => {
     const { unmount } = renderReplay("/?year=2024&meeting=456&session=123&ttab=map&t=600");
     const ring = (await screen.findAllByTestId("ring-lap-counter"))[0];
     await waitFor(() => expect(ring).toHaveAttribute("data-countdown", "3000000"));
+    expect(within(screen.getByTestId("track-map-race-control")).getByText("P1"))
+      .toBeInTheDocument();
     act(() => useTimeline.getState().setT(660_000));
     await waitFor(() => expect(screen.getAllByTestId("ring-lap-counter")[0])
       .toHaveAttribute("data-countdown", "2940000"));
@@ -329,6 +337,11 @@ describe("progressive replay startup", () => {
     expect(screen.getByRole("button", { name: "Jump to Q3 start at 35:00" })).toBeInTheDocument();
     fireEvent.click(q1);
     expect(useTimeline.getState().t).toBe(145);
+    const showEliminations = await screen.findByRole("button", { name: "Show eliminated drivers" });
+    expect(showEliminations).toHaveTextContent("Q1");
+    expect(showEliminations).not.toHaveTextContent("Eliminated");
+    fireEvent.click(showEliminations);
+    expect(await screen.findByRole("button", { name: "Close elimination dialog" })).toBeInTheDocument();
   });
 
   const gps: Location = {

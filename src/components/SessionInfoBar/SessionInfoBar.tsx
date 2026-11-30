@@ -16,6 +16,7 @@ interface Props {
   drivers?: Driver[];
   sessionTimeMs: number;
   sessionStartMs: number;
+  sessionName?: string;
   qualiPhase?: string | null;
   countdownMs?: number | null;
   airTemp?: number | null;
@@ -123,6 +124,7 @@ export function SessionInfoBar({
   drivers = [],
   sessionTimeMs,
   sessionStartMs,
+  sessionName = "",
   qualiPhase = null,
   countdownMs = null,
   airTemp = null,
@@ -259,6 +261,7 @@ export function SessionInfoBar({
     !showQualiEliminationTile &&
     !isRaceSession &&
     typeof countdownMs === "number";
+  const practiceNumber = /^practice\s+([123])$/i.exec(sessionName)?.[1];
 
   return (
     <div className={`shrink-0 flex flex-col bg-track text-caption font-bold uppercase tracking-widest sm:flex-row sm:items-stretch ${compact ? "min-w-0 max-w-[50%]" : "border-b border-panel"}`}>
@@ -282,14 +285,11 @@ export function SessionInfoBar({
                   ? "00:00"
                   : fmtElapsed(countdownMs)}
             </span>
-            <span className={`text-caption font-black tracking-caps text-fg ${compact ? "hidden sm:inline" : ""}`}>
-              Eliminated
-            </span>
           </button>
         ) : showTimedCountdownTile ? (
           <div className="flex shrink-0 items-center justify-center gap-2 border-r border-panel px-2.5 py-2 sm:justify-start sm:px-4">
-            <span className="text-muted">
-              {isQualifyingBreak ? "Break" : "Countdown"}
+            <span className={practiceNumber ? "rounded-sm bg-f1red px-1.5 py-0.5 text-tiny font-black tracking-eyebrow text-white" : "text-muted"}>
+              {isQualifyingBreak ? "Break" : practiceNumber ? `P${practiceNumber}` : "Countdown"}
             </span>
             <span className="text-fg tabular-nums font-mono">
               {isQualifyingBreak
