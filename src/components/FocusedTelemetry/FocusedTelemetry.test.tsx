@@ -162,7 +162,7 @@ describe("FocusedTelemetry", () => {
     if (layout === "widget") {
       expect(screen.getByText("Driver telemetry")).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Clear focus" })).not.toHaveClass("hidden");
-      const drsState = screen.getByText("DRS OPEN");
+      const drsState = screen.getByText("DRS");
       expect(drsState.parentElement).toContainElement(
         screen.getByTitle("Neutral"),
       );
@@ -171,7 +171,7 @@ describe("FocusedTelemetry", () => {
     }
   });
 
-  it("hides the DRS badge when the session has no DRS data", () => {
+  it.each(["panel", "widget", "ring"] as const)("hides the DRS badge without DRS data in %s", (layout) => {
     state.windowData = [
       {
         date: "2024-01-01T00:00:10.000Z",
@@ -186,6 +186,7 @@ describe("FocusedTelemetry", () => {
 
     render(
       <FocusedTelemetry
+        layout={layout}
         sessionKey={1}
         driver={driverA}
         sessionStartMs={Date.parse("2024-01-01T00:00:00.000Z")}
@@ -222,7 +223,11 @@ describe("FocusedTelemetry", () => {
     expect(screen.getByTitle("DRS eligible (raw value 8)")).toBeInTheDocument();
   });
 
-  it("shows the closed DRS state in compact telemetry", () => {
+  it.each([
+    [0, "closed", "border-panel"],
+    [8, "eligible", "bg-green-tint"],
+    [12, "open", "bg-green"],
+  ] as const)("uses the timing DRS badge for raw state %s", (drs, label, style) => {
     state.windowData = [{
       date: "2024-01-01T00:00:10.000Z",
       speed: 280,
@@ -230,7 +235,7 @@ describe("FocusedTelemetry", () => {
       rpm: 11500,
       throttle: 100,
       brake: 0,
-      drs: 0,
+      drs,
     }];
 
     render(
@@ -243,7 +248,10 @@ describe("FocusedTelemetry", () => {
       />,
     );
 
-    expect(screen.getByText("DRS OFF")).toBeInTheDocument();
+    expect(screen.getByTitle(`DRS ${label} (raw value ${drs})`))
+      .toHaveTextContent("DRS");
+    expect(screen.getByTitle(`DRS ${label} (raw value ${drs})`))
+      .toHaveClass("px-1", "text-micro", style);
   });
 
   it.each([false, true])("shows the ring driver photo and acronym, expanded=%s", (expanded) => {
@@ -260,7 +268,7 @@ describe("FocusedTelemetry", () => {
         sessionStartMs={Date.parse("2024-01-01T00:00:00.000Z")} onClear={vi.fn()} />,
     );
     expect(screen.getByText("280")).toBeInTheDocument();
-    expect(screen.getByText("DRS READY")).toBeInTheDocument();
+    expect(screen.getByTitle("DRS eligible (raw value 8)")).toHaveTextContent("DRS");
     expect(screen.getByTitle("Gear 7")).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "11500 rpm" })).toBeInTheDocument();
     expect(screen.getByTestId("focused-speed-trace")).toBeInTheDocument();

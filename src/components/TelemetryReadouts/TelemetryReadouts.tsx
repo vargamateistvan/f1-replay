@@ -25,12 +25,6 @@ const DRS_TITLE: Record<DrsState, string> = {
   off: "DRS closed",
 };
 
-const DRS_STATE_LABEL: Record<DrsState, string> = {
-  open: "DRS OPEN",
-  eligible: "DRS READY",
-  off: "DRS OFF",
-};
-
 export function TelemetryGear({
   gear,
   size = "widget",
@@ -194,11 +188,9 @@ function PedalBar({
 export function TelemetryDrsBadge({
   drs,
   compact = false,
-  showState = false,
 }: {
   drs: number | null;
   compact?: boolean;
-  showState?: boolean;
 }) {
   const state = drsState(drs);
   if (state === null) return null;
@@ -208,7 +200,7 @@ export function TelemetryDrsBadge({
       className={`shrink-0 rounded-sm uppercase leading-none tracking-widest transition-colors duration-150 motion-reduce:transition-none ${compact ? "px-1 py-[3px] text-micro" : "px-1.5 py-1 text-caption"} font-black ${DRS_CLASS[state]}`}
       title={`${DRS_TITLE[state]} (raw value ${drs})`}
     >
-      {showState ? DRS_STATE_LABEL[state] : "DRS"}
+      DRS
     </span>
   );
 }

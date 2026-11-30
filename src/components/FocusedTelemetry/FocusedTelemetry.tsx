@@ -436,7 +436,6 @@ function DriverHud({
               <TelemetryDrsBadge
                 drs={sample.drs}
                 compact={widget}
-                showState={widget}
               />
             </div>
           </>
