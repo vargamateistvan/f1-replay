@@ -1726,7 +1726,7 @@ describe("LiveTiming", () => {
     expect(screen.queryByLabelText("Penalty issued")).not.toBeInTheDocument();
   });
 
-  it("applies default telemetry column width classes", () => {
+  it("aligns telemetry readouts with their column headers", () => {
     const sessionStartMs = Date.parse("2024-01-01T00:00:00.000Z");
 
     render(
@@ -1787,6 +1787,18 @@ describe("LiveTiming", () => {
     expect(screen.getAllByText("DRS")[0]?.closest("th")?.className).toContain(
       "w-[3rem]",
     );
+    const gear = screen.getByTitle("Gear 7");
+    const rpm = screen.getByRole("img", { name: "12001 rpm" });
+    const pedals = screen.getByRole("img", { name: "Throttle 95%, brake 0%" });
+    for (const [readout, alignment] of [
+      [gear, "text-center"],
+      [rpm, "text-right"],
+      [pedals, "text-center"],
+    ] as const) {
+      expect(readout.parentElement).toHaveClass("inline-flex");
+      expect(readout.closest("td")).toHaveClass(alignment);
+    }
+    expect(rpm.firstElementChild).toHaveClass("justify-end");
   });
 
   it("keeps the alerts column compact", () => {

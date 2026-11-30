@@ -96,7 +96,7 @@ export function TelemetryShiftLights({
       aria-label={`${rounded} rpm`}
       className={`flex shrink-0 flex-col ${compact ? "gap-0.5" : widget ? "gap-0.5" : "gap-1"}`}
     >
-      <span className="flex items-baseline justify-between gap-2">
+      <span className={`flex items-baseline gap-2 ${showLabel ? "justify-between" : "justify-end"}`}>
         {showLabel && (
           <span
             className={`font-bold uppercase leading-none tracking-widest text-muted ${widget ? "text-tiny" : "text-micro"}`}

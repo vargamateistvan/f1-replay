@@ -2572,7 +2572,9 @@ export function LiveTiming({
                           className={`${gearColumnClass} ${rowCellPad} align-middle ${telemetryCenterPadClass} text-center`}
                         >
                           {car ? (
-                            <TelemetryGear gear={car.n_gear} />
+                            <span className="inline-flex">
+                              <TelemetryGear gear={car.n_gear} />
+                            </span>
                           ) : (
                             <span className="text-muted">—</span>
                           )}
@@ -2584,11 +2586,13 @@ export function LiveTiming({
                           className={`${rpmColumnClass} ${rowCellPad} align-middle ${telemetryPadClass} text-right font-mono text-caption tabular-nums leading-none text-fg/80`}
                         >
                           {car ? (
-                            <TelemetryShiftLights
-                              rpm={car.rpm}
-                              compact
-                              showLabel={false}
-                            />
+                            <span className="inline-flex">
+                              <TelemetryShiftLights
+                                rpm={car.rpm}
+                                compact
+                                showLabel={false}
+                              />
+                            </span>
                           ) : (
                             <span className="text-muted">—</span>
                           )}
@@ -2597,14 +2601,16 @@ export function LiveTiming({
                       {/* Throttle / brake mini bars */}
                       {columns.thrBrk && (
                         <td
-                          className={`${pedalColumnClass} ${rowCellPad} align-middle ${telemetryCenterPadClass}`}
+                          className={`${pedalColumnClass} ${rowCellPad} align-middle ${telemetryCenterPadClass} text-center`}
                         >
                           {car ? (
-                            <TelemetryPedals
-                              throttle={car.throttle}
-                              brake={car.brake}
-                              compact
-                            />
+                            <span className="inline-flex">
+                              <TelemetryPedals
+                                throttle={car.throttle}
+                                brake={car.brake}
+                                compact
+                              />
+                            </span>
                           ) : (
                             <span className="block text-center text-muted">
                               —
