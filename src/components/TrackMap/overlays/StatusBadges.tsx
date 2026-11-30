@@ -35,10 +35,10 @@ function ChequeredSwatch() {
 }
 
 /** Status chips stacked at the top centre of the map. */
-export function StatusBadges({ badges }: { badges: readonly StatusBadge[] }) {
+export function StatusBadges({ badges, positioned = true }: { badges: readonly StatusBadge[]; positioned?: boolean }) {
   if (!badges.length) return null;
   return (
-    <div className="pointer-events-none absolute top-2 left-1/2 z-20 -translate-x-1/2 flex flex-col items-center gap-1">
+    <div className={`pointer-events-none flex flex-col items-center gap-1 ${positioned ? "absolute top-2 left-1/2 z-20 -translate-x-1/2" : ""}`}>
       {badges.map((badge) =>
         badge.lightsLit !== undefined ? (
           <div

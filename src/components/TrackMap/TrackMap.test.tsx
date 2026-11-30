@@ -185,6 +185,14 @@ describe("TrackMap sector flag state rendering", () => {
     expect(screen.getByTestId("map-background").querySelector("pattern")).not.toBeNull();
   });
 
+  it("makes visible map widgets movable without entering edit mode", () => {
+    vi.mocked(useTrackOutline).mockReturnValue(mockTrackOutlineQueryResult(mockOutline));
+    render(<TrackMap sessionKey={1} drivers={[mockDriver]} locationData={mockLocationData} sessionStartMs={0} />);
+    expect(screen.getByRole("group", { name: "Move compass" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reset widget positions" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Arrange map widgets" })).not.toBeInTheDocument();
+  });
+
   it("shows start/finish and sector markers by default", () => {
     vi.mocked(useTrackOutline).mockReturnValue(
       mockTrackOutlineQueryResult({

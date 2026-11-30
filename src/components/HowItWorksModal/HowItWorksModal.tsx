@@ -130,6 +130,10 @@ const SECTIONS: Section[] = [
         text: "Right-click and drag horizontally over the 2D track map to rotate it, or use the rotate and fit buttons",
       },
       {
+        term: "Arrange Widgets",
+        text: "Drag a widget directly or focus it and use the arrow keys to align it to the grid. Reset widget positions restores the default layout.",
+      },
+      {
         term: "Sector Performance",
         text: "Real-time sector times and speed trap data for comparison",
       },

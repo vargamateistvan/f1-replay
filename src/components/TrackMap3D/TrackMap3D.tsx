@@ -12,6 +12,7 @@ import {
   Orbit,
   Tv,
   Video,
+  RotateCcw,
 } from "lucide-react";
 import type { Driver, Location, Weather } from "@/api/types";
 import { ErrorMessage } from "@/components/ErrorMessage";
@@ -79,6 +80,9 @@ import { computeTrackBounds, isOffTrackPlaceholder } from "@/hooks/useTrackMap";
 import { trackEvent } from "@/lib/analytics";
 import { useSettings } from "@/stores/settings";
 import { QuickTrackSettings } from "@/components/TrackMap/overlays/QuickTrackSettings";
+import { MapWidget, MapWidgetGrid } from "@/components/TrackMap/overlays/MapWidgetLayout";
+import { useMapWidgetLayout } from "@/components/TrackMap/overlays/useMapWidgetLayout";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useTimeline } from "@/timeline/clock";
 import { TOKEN_HEX } from "@/designTokens";
 import type { PitLaneStatus } from "@/timeline/raceControl";
@@ -409,6 +413,8 @@ export function TrackMap3D({
   onExit3d,
   onEnterRing,
 }: Props) {
+  const isCompactViewport = useMediaQuery("(max-width: 767px)");
+  const widgetLayout = useMapWidgetLayout("3d", isCompactViewport);
   const timelineT = useCoarseTime(100);
   const t = previewTimeMs ?? timelineT;
   const lightMode = useSettings((s) => s.lightMode);
@@ -1778,12 +1784,14 @@ export function TrackMap3D({
     // aspect-[3/2] only applies when the parent gives no definite height (the
     // phone layout): the 2D map's SVG gets that from its viewBox, a div doesn't.
     <div
+      ref={widgetLayout.rootRef}
       className="relative w-full h-full aspect-[3/2] overflow-hidden"
       data-testid="track-map-3d"
     >
       {/* mapbox-gl.css forces `position: relative` on the container, so size it
           by flow (w/h-full), not by absolute insets. */}
       <div ref={containerRef} className="w-full h-full" />
+      <MapWidgetGrid layout={widgetLayout} />
       <div
         ref={cutFadeRef}
         aria-hidden="true"
@@ -1792,7 +1800,13 @@ export function TrackMap3D({
         style={{ opacity: 0 }}
       />
 
-      <StatusBadges badges={statusBadges} />
+      {statusBadges.length > 0 && (
+        <div className="absolute top-2 left-1/2 z-20 -translate-x-1/2 pointer-events-none">
+          <MapWidget layout={widgetLayout} id="status" label="status">
+            <StatusBadges badges={statusBadges} positioned={false} />
+          </MapWidget>
+        </div>
+      )}
 
       <div
         className={`absolute top-2 right-2 z-20 flex items-center gap-1 p-1 ${TRACK_CONTROL_SURFACE}`}
@@ -1845,6 +1859,9 @@ export function TrackMap3D({
             <Camera size={14} strokeWidth={2.2} aria-hidden="true" />
           </button>
         )}
+        <button type="button" className={buttonClass} aria-label="Reset widget positions" title="Reset widget positions" onClick={widgetLayout.reset}>
+          <RotateCcw size={14} aria-hidden="true" />
+        </button>
         <QuickTrackSettings view="3d" buttonClass={buttonClass} onOpenSettings={onOpenSettings} />
       </div>
 
@@ -1877,51 +1894,58 @@ export function TrackMap3D({
       {/* Lifted clear of the Mapbox logo in the bottom-left corner. */}
       <div className="absolute bottom-9 left-2 z-20 pointer-events-none flex flex-col gap-1">
         {mapShowClock && (
-          <TrackClockPanel
-            nowMs={sessionStartMs + Math.max(0, t)}
-            sessionGmtOffset={sessionGmtOffset}
-            raining={(weatherOverlay?.rainfall ?? 0) > 0}
-          />
+          <MapWidget layout={widgetLayout} id="clock" label="track clock" className="hidden md:block">
+            <TrackClockPanel
+              nowMs={sessionStartMs + Math.max(0, t)}
+              sessionGmtOffset={sessionGmtOffset}
+              raining={(weatherOverlay?.rainfall ?? 0) > 0}
+            />
+          </MapWidget>
         )}
         {weatherOverlay && (
-          <WeatherPanel
-            weather={weatherOverlay}
-            metricSystem={metricSystem}
-          />
+          <MapWidget layout={widgetLayout} id="weather" label="weather" className="hidden md:block">
+            <WeatherPanel weather={weatherOverlay} metricSystem={metricSystem} />
+          </MapWidget>
         )}
       </div>
 
       {(directorCaption || focusedTelemetryOverlay || (showFocusedHud && hudData) || pitRejoin) && (
-        <div className="absolute top-2 left-2 z-20 max-w-[calc(100%-1rem)] max-h-[calc(100%-1rem)] overflow-y-auto pointer-events-none flex flex-col gap-1">
+        <div className="absolute top-2 left-2 z-20 max-w-[calc(100%-1rem)] pointer-events-none flex flex-col gap-1">
           {directorCaption && (
-            <div
-              className="self-start flex items-center gap-1.5 px-2 py-1 text-caption font-black uppercase tracking-widest text-fg border border-panel"
-              style={{ background: overlayBackground, backdropFilter: "blur(4px)" }}
-              role="status"
-              aria-live="polite"
-            >
-              <Tv size={12} strokeWidth={2.4} aria-hidden="true" />
-              <span>{directorCaption}</span>
-            </div>
+            <MapWidget layout={widgetLayout} id="director" label="director caption">
+              <div
+                className="self-start flex items-center gap-1.5 px-2 py-1 text-caption font-black uppercase tracking-widest text-fg border border-panel"
+                style={{ background: overlayBackground, backdropFilter: "blur(4px)" }}
+                role="status"
+                aria-live="polite"
+              >
+                <Tv size={12} strokeWidth={2.4} aria-hidden="true" />
+                <span>{directorCaption}</span>
+              </div>
+            </MapWidget>
           )}
-          {focusedTelemetryOverlay}
+          {focusedTelemetryOverlay && <MapWidget layout={widgetLayout} id="telemetry" label="focused driver telemetry">{focusedTelemetryOverlay}</MapWidget>}
           {focusDriver !== null && showFocusedHud && hudData && (
-            <FocusedDriverHud
-              sample={hudData}
-              driver={driverByNumber.get(focusDriver)}
-              metricSystem={metricSystem}
-            />
+            <MapWidget layout={widgetLayout} id="driver" label="focused driver">
+              <FocusedDriverHud
+                sample={hudData}
+                driver={driverByNumber.get(focusDriver)}
+                metricSystem={metricSystem}
+              />
+            </MapWidget>
           )}
           {focusDriver !== null && pitRejoin && (
-            <PitRejoinPanel
-              projection={pitRejoin.projection}
-              lossS={pitRejoin.lossS}
-              pitLoss={circuitGeom?.pitLoss}
-              condition={pitRejoin.condition}
-              inPit={pitRejoin.inPit}
-              color={focusColor}
-              driverByNumber={driverByNumber}
-            />
+            <MapWidget layout={widgetLayout} id="pit" label="pit rejoin" className="hidden md:block">
+              <PitRejoinPanel
+                projection={pitRejoin.projection}
+                lossS={pitRejoin.lossS}
+                pitLoss={circuitGeom?.pitLoss}
+                condition={pitRejoin.condition}
+                inPit={pitRejoin.inPit}
+                color={focusColor}
+                driverByNumber={driverByNumber}
+              />
+            </MapWidget>
           )}
         </div>
       )}

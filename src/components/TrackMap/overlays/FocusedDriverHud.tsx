@@ -101,7 +101,7 @@ export const LapSpeedLegend = memo(function LapSpeedLegend({
     Math.round(toDisplaySpeed(kmh, metricSystem));
   return (
     <div
-      className="absolute top-2 left-1/2 z-20 -translate-x-1/2 pointer-events-none border border-panel px-2 py-1"
+      className="pointer-events-none border border-panel px-2 py-1"
       style={{
         background: overlayBackground,
         backdropFilter: "blur(4px)",

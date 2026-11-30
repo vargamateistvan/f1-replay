@@ -68,6 +68,9 @@ export const OPENF1_MQTT_CONNECT_TIMEOUT_MS = 10_000;
 export const LIVE_MQTT_MAX_ROWS = 4_000;
 
 // ── Track map (SVG) ─────────────────────────────────────────────────────────--
+export const MAP_WIDGET_GRID_SIZE = 8;
+export const MAP_WIDGET_DRAG_THRESHOLD_PX = 4;
+export const MAP_WIDGET_3D_BOTTOM_INSET = 36;
 export const TRACK_SVG_W = 600;
 export const TRACK_SVG_H = 400;
 export const TRACK_SVG_PAD = 24;

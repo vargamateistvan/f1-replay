@@ -105,6 +105,9 @@ import { Compass, SectorChips } from "./overlays/MapCornerWidgets";
 import { PitRejoinPanel } from "./overlays/PitRejoinPanel";
 import { StartReplayHint } from "./overlays/StartReplayHint";
 import { teamColor } from "@/utils/color";
+import { RotateCcw } from "lucide-react";
+import { MapWidget, MapWidgetGrid } from "./overlays/MapWidgetLayout";
+import { useMapWidgetLayout } from "./overlays/useMapWidgetLayout";
 
 export type { ActiveTrackVehicles } from "./statusBadges";
 
@@ -235,6 +238,8 @@ export function TrackMap({
   const showHeatmap = useSettings((s) => s.mapShowDriverHeatmap);
   const weatherEffects = useSettings((s) => s.mapWeatherEffectsEnabled);
   const isCompactViewport = useMediaQuery("(max-width: 767px)");
+  const widgetLayout = useMapWidgetLayout("2d", isCompactViewport);
+  const widgetRootRef = widgetLayout.rootRef;
   const [zoomLevel, setZoomLevel] = useState(TRACK_FIT_ZOOM);
   const zoomLevelRef = useRef(zoomLevel);
   zoomLevelRef.current = zoomLevel;
@@ -247,6 +252,7 @@ export function TrackMap({
   const [paneAspect, setPaneAspect] = useState(SVG_W / SVG_H);
   const paneObserverRef = useRef<ResizeObserver | null>(null);
   const paneRef = useCallback((el: HTMLDivElement | null) => {
+    widgetRootRef.current = el;
     paneObserverRef.current?.disconnect();
     paneObserverRef.current = null;
     if (!el || typeof ResizeObserver === "undefined") return;
@@ -257,7 +263,7 @@ export function TrackMap({
     });
     observer.observe(el);
     paneObserverRef.current = observer;
-  }, []);
+  }, [widgetRootRef]);
 
   useEffect(() => {
     cameraViewRef.current = { x: 0, y: 0, w: SVG_W, h: SVG_H };
@@ -810,7 +816,14 @@ export function TrackMap({
 
   return (
     <div ref={paneRef} className="relative w-full h-full">
-      <StatusBadges badges={statusBadges} />
+      <MapWidgetGrid layout={widgetLayout} />
+      {statusBadges.length > 0 && (
+        <div className="absolute top-2 left-1/2 z-20 -translate-x-1/2 pointer-events-none">
+          <MapWidget layout={widgetLayout} id="status" label="status">
+            <StatusBadges badges={statusBadges} positioned={false} />
+          </MapWidget>
+        </div>
+      )}
 
       <svg
         ref={svgRef}
@@ -1020,14 +1033,26 @@ export function TrackMap({
         onOpenSettings={onOpenSettings}
         onEnter3d={onEnter3d}
         onEnterRing={onEnterRing}
+        extraButtons={[
+          {
+            key: "reset-widgets",
+            title: "Reset widget positions",
+            icon: <RotateCcw size={14} aria-hidden="true" />,
+            onPress: widgetLayout.reset,
+          },
+        ]}
       />
 
       {focusDriver !== null && heatSegments.length > 0 && heatData.data && (
-        <LapSpeedLegend
-          samples={heatData.data}
-          metricSystem={metricSystem}
-          overlayBackground={overlayBackground}
-        />
+        <div className="absolute top-2 left-1/2 z-20 -translate-x-1/2 pointer-events-none">
+          <MapWidget layout={widgetLayout} id="legend" label="lap speed legend">
+            <LapSpeedLegend
+              samples={heatData.data}
+              metricSystem={metricSystem}
+              overlayBackground={overlayBackground}
+            />
+          </MapWidget>
+        </div>
       )}
 
       {outline.source === "layout" && (
@@ -1046,41 +1071,46 @@ export function TrackMap({
       {/* Bottom-left overlays: track clock + weather */}
       <div className="absolute bottom-2 left-2 z-20 pointer-events-none flex flex-col gap-1">
         {mapShowClock && (
-          <TrackClockPanel
-            nowMs={sessionStartMs + Math.max(0, t)}
-            sessionGmtOffset={sessionGmtOffset}
-            raining={(weatherOverlay?.rainfall ?? 0) > 0}
-          />
+          <MapWidget layout={widgetLayout} id="clock" label="track clock" className="hidden md:block">
+            <TrackClockPanel
+              nowMs={sessionStartMs + Math.max(0, t)}
+              sessionGmtOffset={sessionGmtOffset}
+              raining={(weatherOverlay?.rainfall ?? 0) > 0}
+            />
+          </MapWidget>
         )}
         {weatherOverlay && (
-          <WeatherPanel
-            weather={weatherOverlay}
-            metricSystem={metricSystem}
-          />
+          <MapWidget layout={widgetLayout} id="weather" label="weather" className="hidden md:block">
+            <WeatherPanel weather={weatherOverlay} metricSystem={metricSystem} />
+          </MapWidget>
         )}
       </div>
 
       {/* Top-left: focused-driver HUD + pit rejoin projection */}
       {(focusedTelemetryOverlay || (showFocusedHud && hudData) || (pitWindow && focusedPos)) && focusDriver !== null && (
-        <div className="absolute top-2 left-2 z-20 max-w-[calc(100%-1rem)] max-h-[calc(100%-1rem)] overflow-y-auto pointer-events-none flex flex-col gap-1">
-          {focusedTelemetryOverlay}
+        <div className="absolute top-2 left-2 z-20 max-w-[calc(100%-1rem)] pointer-events-none flex flex-col gap-1">
+          {focusedTelemetryOverlay && <MapWidget layout={widgetLayout} id="telemetry" label="focused driver telemetry">{focusedTelemetryOverlay}</MapWidget>}
           {showFocusedHud && hudData && (
-            <FocusedDriverHud
-              sample={hudData}
-              driver={driverByNumber.get(focusDriver)}
-              metricSystem={metricSystem}
-            />
+            <MapWidget layout={widgetLayout} id="driver" label="focused driver">
+              <FocusedDriverHud
+                sample={hudData}
+                driver={driverByNumber.get(focusDriver)}
+                metricSystem={metricSystem}
+              />
+            </MapWidget>
           )}
           {pitWindow && focusedPos && (
-            <PitRejoinPanel
-              projection={pitWindow.projection}
-              lossS={pitWindow.lossS}
-              pitLoss={circuitGeom?.pitLoss}
-              condition={pitWindow.condition}
-              inPit={pitWindow.inPit}
-              color={focusColor}
-              driverByNumber={driverByNumber}
-            />
+            <MapWidget layout={widgetLayout} id="pit" label="pit rejoin" className="hidden md:block">
+              <PitRejoinPanel
+                projection={pitWindow.projection}
+                lossS={pitWindow.lossS}
+                pitLoss={circuitGeom?.pitLoss}
+                condition={pitWindow.condition}
+                inPit={pitWindow.inPit}
+                color={focusColor}
+                driverByNumber={driverByNumber}
+              />
+            </MapWidget>
           )}
         </div>
       )}
@@ -1089,12 +1119,14 @@ export function TrackMap({
       {hasCars && (
         <div className="absolute bottom-2 right-2 z-20 flex flex-row items-end gap-2">
           {showSectorBox && hasTrackConditionDisplay && (
-            <SectorChips
-              timingSectorFlags={timingSectorFlags}
-              overlayBackground={overlayBackground}
-            />
+            <MapWidget layout={widgetLayout} id="sectors" label="sector status">
+              <SectorChips
+                timingSectorFlags={timingSectorFlags}
+                overlayBackground={overlayBackground}
+              />
+            </MapWidget>
           )}
-          {showCompass && <Compass rotationDeg={rotationDeg} onReset={resetRotation} />}
+          {showCompass && <MapWidget layout={widgetLayout} id="compass" label="compass"><Compass rotationDeg={rotationDeg} onReset={resetRotation} /></MapWidget>}
         </div>
       )}
     </div>

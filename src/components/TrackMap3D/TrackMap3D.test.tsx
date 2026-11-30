@@ -275,6 +275,15 @@ describe("TrackMap3D", () => {
     expect(screen.queryByLabelText("Track map settings")).not.toBeInTheDocument();
   });
 
+  it("arranges status widgets without recreating the 3D map", () => {
+    renderMap({ raceLeader: lec });
+    const mapCount = FakeMap.instances.length;
+    expect(screen.getByRole("group", { name: "Move status" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Reset widget positions" }));
+    expect(screen.getByRole("group", { name: "Move status" })).toBeInTheDocument();
+    expect(FakeMap.instances).toHaveLength(mapCount);
+  });
+
   it("offers the ring view only when it's wired up", () => {
     renderMap();
     expect(screen.queryByTitle("Switch to ring view (lap progress)")).toBeNull();
@@ -536,7 +545,11 @@ describe("TrackMap3D", () => {
 
     it("skips the fade for reduced motion", () => {
       const matchMedia = vi.spyOn(window, "matchMedia").mockImplementation(
-        (query: string) => ({ matches: query.includes("reduced-motion") }) as MediaQueryList,
+        (query: string) => ({
+          matches: query.includes("reduced-motion"),
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+        }) as unknown as MediaQueryList,
       );
       renderMap({ director, initialCameraMode: "tv" });
       expect(screen.getByTestId("director-cut-fade").style.transition).toBe("");
