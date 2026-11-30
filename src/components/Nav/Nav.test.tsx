@@ -226,6 +226,13 @@ describe("Nav", () => {
     } as typeof state.sessions;
   });
 
+  it("extends the red navigation background into the top safe area", () => {
+    render(<Nav />);
+    const header = screen.getByRole("banner");
+    expect(header).toHaveClass("bg-f1red");
+    expect(header).toContainElement(screen.getByRole("button", { name: "F1 Replay home" }));
+  });
+
   it("handles denied calendar access without adding a second notice", async () => {
     state.meetings.isError = true;
     state.meetings.error = { status: 401 };

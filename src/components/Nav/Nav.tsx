@@ -742,7 +742,7 @@ export function Nav() {
 
   return (
     <header
-      className="shrink-0"
+      className="shrink-0 bg-f1red"
       style={{ paddingTop: "env(safe-area-inset-top)" }}
     >
       {/* ── Red top bar ──────────────────────────────────────────── */}

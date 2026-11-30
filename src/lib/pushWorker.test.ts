@@ -40,8 +40,10 @@ describe("push-only service worker", () => {
       expect(png.readUInt32BE(16)).toBe(size);
       expect(png.readUInt32BE(20)).toBe(size);
     }
-    expect(readFileSync(join(cwd(), "index.html"), "utf8"))
-      .toContain('<link rel="manifest" href="/manifest.webmanifest"');
+    const html = readFileSync(join(cwd(), "index.html"), "utf8");
+    expect(html).toContain('<link rel="manifest" href="/manifest.webmanifest"');
+    expect(html).toContain('<meta name="apple-mobile-web-app-capable" content="yes"');
+    expect(html).toContain('<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"');
   });
 
   it("does not intercept fetches or force takeover of existing pages", () => {
