@@ -39,6 +39,7 @@ interface Props {
   readonly onJump?: (ms: number) => void;
   readonly compact?: boolean;
   readonly showLapHeaders?: boolean;
+  readonly embedded?: boolean;
 }
 
 type VisiblePitEntry = {
@@ -67,6 +68,7 @@ export function PitFeed({
   onJump,
   compact = false,
   showLapHeaders = true,
+  embedded = false,
 }: Props) {
   const showCsvExportButtons = useSettings((s) => s.showCsvExportButtons);
   const [renderLimit, setRenderLimit] = useState(120);
@@ -159,7 +161,7 @@ export function PitFeed({
   }
 
   return (
-    <div className={COMMENTARY_FEED_SCROLL_CLASS}>
+    <div className={embedded ? "" : COMMENTARY_FEED_SCROLL_CLASS}>
       {sessionKey !== null && showCsvExportButtons && (
         <div className="flex justify-end pb-1">
           <button
@@ -182,7 +184,7 @@ export function PitFeed({
       {lapGroups.map((group, groupIndex) => (
         <div
           key={`${group.lapNumber ?? "session"}-${groupIndex}`}
-          className={COMMENTARY_GROUP_CLASS}
+          className={embedded ? "" : COMMENTARY_GROUP_CLASS}
         >
           {showLapHeaders && (
             <div className={COMMENTARY_GROUP_HEADER_CLASS}>

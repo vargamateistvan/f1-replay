@@ -149,7 +149,7 @@ function DriverEvents({
           case "pit":
             return (
               <PitFeed
-                key={event.id} compact showLapHeaders={false}
+                key={event.id} compact showLapHeaders={false} embedded
                 entries={[event.entry]} pitBattles={pitBattles}
                 stints={stints} drivers={drivers} sessionStartMs={sessionStartMs}
                 sessionTimeMs={sessionTimeMs}

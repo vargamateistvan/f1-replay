@@ -106,6 +106,27 @@ describe("PitFeed", () => {
       screen.queryByRole("button", { name: /Jump to/ }),
     ).not.toBeInTheDocument();
   });
+
+  it("removes standalone feed spacing and borders when embedded", () => {
+    render(
+      <PitFeed
+        entries={pits}
+        stints={stints}
+        drivers={drivers}
+        sessionTimeMs={0}
+        sessionStartMs={Date.parse("2024-01-01T00:00:00Z")}
+        showAllItems
+        compact
+        showLapHeaders={false}
+        embedded
+      />,
+    );
+
+    const row = screen.getByText("VER").closest("[data-commentary-row]");
+    expect(row).not.toBeNull();
+    expect(row?.closest(".panel-scroll")).toBeNull();
+    expect(row?.parentElement?.parentElement).not.toHaveClass("border");
+  });
 });
 
 describe("PitFeed pit battles", () => {
