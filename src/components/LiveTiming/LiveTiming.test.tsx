@@ -188,7 +188,9 @@ describe("LiveTiming", () => {
     );
     fireEvent.mouseEnter(screen.getByRole("button", { name: "Driver VER: show events" }));
     const dialog = screen.getByRole("dialog", { name: "Events for VER" });
-    expect(within(dialog).getByText(`Lap 1 · ${formatted}`)).toBeInTheDocument();
+    expect(within(dialog).getByText("Lap 1")).toBeInTheDocument();
+    expect(within(dialog).getByText(formatted)).toBeInTheDocument();
+    expect(within(dialog).queryByText(`Lap 1 · ${formatted}`)).not.toBeInTheDocument();
   });
 
   it("filters out empty lap groups and keeps the final available event type selected", () => {

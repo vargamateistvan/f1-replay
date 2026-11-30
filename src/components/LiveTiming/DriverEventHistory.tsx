@@ -184,7 +184,7 @@ function DriverEvents({
                 key={event.id} compact ms={event.ms} accent={color}
                 badge={{ label: event.fastest ? "Fastest" : "PB", className: event.fastest ? "bg-purple text-purple-on" : "bg-green text-green-on" }}
                 title={event.fastest ? "Session fastest lap" : "Personal best lap"}
-                meta={`Lap ${event.entry.lap_number} · ${formatLapTime(event.lapTime)}`}
+                meta={formatLapTime(event.lapTime)}
               />
             );
           case "radio": {
