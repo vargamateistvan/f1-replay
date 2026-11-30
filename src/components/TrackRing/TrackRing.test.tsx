@@ -1065,6 +1065,9 @@ describe("TrackRing", () => {
     expect(screen.getByTitle("SC pit time loss")).toHaveTextContent("10.0");
     expect(screen.getByTitle("VSC pit time loss")).toHaveTextContent("14.0");
     expect(pitPanel).toHaveTextContent("Green");
+    fireEvent.click(within(pitPanel).getByRole("button", { name: "Close pit now" }));
+    expect(ring.setSetting).toHaveBeenCalledWith("mapShowPitNowWidget", false);
+    expect(screen.getByTestId("ring-pit-window")).toBeInTheDocument();
     expect(screen.queryByRole("status", { name: "Pit window outcomes" })).not.toBeInTheDocument();
     ring.showPitWindowOutcomes = true;
     rerender(cloneElement(props));

@@ -6,6 +6,7 @@ import type {
   PitRejoinNeighbour,
   PitRejoinProjection,
 } from "@/utils/pitRejoin";
+import { WidgetCloseButton } from "./WidgetCloseButton";
 
 const CONDITION_LABEL: Record<PitLossCondition, string> = {
   normal: "Green",
@@ -77,10 +78,11 @@ export function PitRejoinPanel({
           {inPit ? "Rejoin" : "Pit now"}
         </span>
         <span
-          className="rounded-sm border border-line bg-panel px-1 py-0.5 font-mono text-compact font-black tabular-nums leading-none"
+          className="ml-auto rounded-sm border border-line bg-panel px-1 py-0.5 font-mono text-compact font-black tabular-nums leading-none"
         >
           P{projection.position}
         </span>
+        <WidgetCloseButton setting="mapShowPitNowWidget" label="pit now" />
       </div>
       {(projection.ahead || projection.behind) && (
         <div className="flex flex-col gap-0.5 px-1.5 py-1">

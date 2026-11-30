@@ -24,6 +24,7 @@ import {
   parseGmtOffsetToMinutes,
   windDir,
 } from "../trackMapFormat";
+import { WidgetCloseButton } from "./WidgetCloseButton";
 
 function panelClass(raining: boolean): string {
   const tint = raining
@@ -82,6 +83,9 @@ export function TrackClockPanel({
       <div className={HEADER_CLASS}>
         <Clock3 size={10} strokeWidth={2.2} aria-hidden="true" />
         Track Time
+        <span className="ml-auto">
+          <WidgetCloseButton setting="mapShowClock" label="track time" />
+        </span>
       </div>
       <div className="grid grid-cols-2 divide-x divide-panel">
         <div className="min-w-0 px-2 py-1">
@@ -128,6 +132,7 @@ export const WeatherPanel = memo(function WeatherPanel({
         }`}>
           {raining ? "Rain" : "Dry"}
         </span>
+        <WidgetCloseButton setting="mapShowWeather" label="track weather" />
       </div>
       <div className="grid grid-cols-2 divide-x divide-panel">
         {([

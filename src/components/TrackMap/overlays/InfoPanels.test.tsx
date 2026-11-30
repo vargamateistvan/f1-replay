@@ -1,7 +1,10 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { Weather } from "@/api/types";
+import { useSettings } from "@/stores/settings";
 import { TrackClockPanel, WeatherPanel } from "./InfoPanels";
+import { PitRejoinPanel } from "./PitRejoinPanel";
+import { QuickTrackSettings } from "./QuickTrackSettings";
 import { formatTrackClock } from "../trackMapFormat";
 
 const weather: Weather = {
@@ -16,6 +19,28 @@ const weather: Weather = {
   wind_direction: 290,
   rainfall: 0,
 };
+
+function ClosablePanels() {
+  const showClock = useSettings((s) => s.mapShowClock);
+  const showWeather = useSettings((s) => s.mapShowWeather);
+  const showPit = useSettings((s) => s.mapShowPitNowWidget);
+  return (
+    <>
+      {showClock && <TrackClockPanel nowMs={Date.parse(weather.date)} sessionGmtOffset="+02:00" raining={false} />}
+      {showWeather && <WeatherPanel weather={weather} metricSystem="metric" />}
+      {showPit && (
+        <PitRejoinPanel
+          projection={{ position: 1, ahead: null, behind: null }}
+          lossS={22}
+          condition="normal"
+          color="#E8002D"
+          driverByNumber={new Map()}
+        />
+      )}
+      <QuickTrackSettings view="2d" buttonClass="test-button" />
+    </>
+  );
+}
 
 describe("map information cards", () => {
   it("shows track and local clocks with their timezones in a compact frame", () => {
@@ -50,5 +75,35 @@ describe("map information cards", () => {
     expect(screen.getByText("mph").parentElement).toHaveTextContent("6.3 mph");
     expect(screen.getByText("Rain")).toHaveClass("text-blue-fg", "bg-blue-tint");
     expect(screen.getByLabelText("Track weather")).toHaveClass("border-l-blue");
+  });
+
+  it.each([
+    ["track time", "Track clock", "mapShowClock"],
+    ["track weather", "Weather readings", "mapShowWeather"],
+    ["pit now", "Pit now widget", "mapShowPitNowWidget"],
+  ] as const)("closes %s and restores it from quick settings", (label, switchLabel, setting) => {
+    useSettings.getState().reset();
+    useSettings.setState({
+      mapShowClock: true,
+      mapShowWeather: true,
+      mapShowPitNowWidget: true,
+      mapShowPitRejoin: true,
+      mapWeatherEffectsEnabled: true,
+    });
+    const { unmount } = render(<ClosablePanels />);
+    const close = screen.getByRole("button", { name: `Close ${label}` });
+    expect(close).toHaveClass("pointer-events-auto");
+    fireEvent.click(close);
+    expect(useSettings.getState()[setting]).toBe(false);
+    expect(screen.queryByRole("button", { name: `Close ${label}` })).not.toBeInTheDocument();
+    expect(useSettings.getState().mapShowPitRejoin).toBe(true);
+    expect(useSettings.getState().mapWeatherEffectsEnabled).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Quick track settings" }));
+    fireEvent.click(screen.getByRole("switch", { name: switchLabel }));
+    expect(useSettings.getState()[setting]).toBe(true);
+    expect(screen.getByRole("button", { name: `Close ${label}` })).toBeInTheDocument();
+    unmount();
+    useSettings.getState().reset();
   });
 });
