@@ -48,6 +48,7 @@ interface Feature {
   id: string;
   title: string;
   text: string;
+  detail: string;
   tags: string[];
   icon: LucideIcon;
   path: string;
@@ -59,6 +60,7 @@ const FEATURES: Feature[] = [
     id: "tracker",
     title: "Driver Tracker",
     text: "Follow every car in 2D, a time-spaced ring or optional 3D. Focus a driver for telemetry and explore estimated pit rejoin positions during races.",
+    detail: "Drag widgets into place on 2D and 3D maps, follow a focused car, and use quick settings to choose what you see. The ring also shows gaps, weather and the session countdown.",
     tags: ["2D & 3D", "Ring view", "Driver telemetry", "Pit rejoin"],
     icon: MapPinned,
     path: "/",
@@ -68,6 +70,7 @@ const FEATURES: Feature[] = [
     id: "leaderboard",
     title: "Live Timing",
     text: "A timing tower synced to the playhead, with positions, gaps, tyres and telemetry. Explore each driver's events, radio and pit history at that moment.",
+    detail: "Inspect timing, pit and driver histories without leaving the table. Customize the visible columns to follow the data that matters to you.",
     tags: ["Timing", "Driver history", "Pit history"],
     icon: ListOrdered,
     path: "/",
@@ -77,6 +80,7 @@ const FEATURES: Feature[] = [
     id: "commentary",
     title: "Commentary Feeds",
     text: "Browse race control, team radio, pit stops, overtakes, key moments and weather. Jump to events or review what you skipped in the catch-up summary.",
+    detail: "Filter event feeds to the elapsed session or include future events. Replay available radio clips and jump back to moments you want to watch again.",
     tags: ["Race control", "Team radio", "Pit stops"],
     icon: MessagesSquare,
     path: "/",
@@ -86,6 +90,7 @@ const FEATURES: Feature[] = [
     id: "telemetry",
     title: "Telemetry",
     text: "Put two laps side by side: speed, throttle, brake, gear and RPM, plus the time gained or lost in every corner.",
+    detail: "Compare drivers and laps across the circuit, inspect braking and corner speeds, and zoom into a section to see where time was gained or lost.",
     tags: ["Lap compare", "Corner analysis"],
     icon: Activity,
     path: "/telemetry",
@@ -94,6 +99,7 @@ const FEATURES: Feature[] = [
     id: "schedule",
     title: "Schedule",
     text: "Explore the season as cards, a calendar or a world map, with times in your time zone or at the track. Open results and available session highlights.",
+    detail: "Find the current or next weekend, explore circuit details and open a replay for a started session. Completed sessions can show classifications and available highlights.",
     tags: ["Calendar", "World map", "Results", "Highlights"],
     icon: CalendarDays,
     path: "/schedule",
@@ -102,6 +108,7 @@ const FEATURES: Feature[] = [
     id: "standings",
     title: "Standings",
     text: "Driver and constructor championships, points progression, title maths, teammate head-to-heads and season profiles.",
+    detail: "See how points changed through the season, compare teammates and explore round-by-round results and driver or team profiles.",
     tags: ["Championship", "Head-to-heads", "Profiles"],
     icon: Trophy,
     path: "/standings",
@@ -206,6 +213,11 @@ export default function Home() {
                 timing, race control, team radio and telemetry all stay in sync, from the
                 first practice lap to the chequered flag.
               </p>
+              <p className="mt-3 max-w-xl text-body leading-6 text-muted">
+                Choose a weekend and session, then play, pause or jump to a moment.
+                Data and features vary by session; live data may require OpenF1 access,
+                and 3D needs a supported browser and map access.
+              </p>
               <div className="mt-5 flex flex-wrap gap-2">
                 <Link
                   to={href("/", "tracker")}
@@ -268,7 +280,7 @@ export default function Home() {
             <span id="home-features">Features</span>
           </SectionTitle>
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {FEATURES.map(({ id, title, text, tags, icon: FeatureIcon, path, view }) => (
+            {FEATURES.map(({ id, title, text, detail, tags, icon: FeatureIcon, path, view }) => (
               <li key={id} className="flex">
                 <Link
                   to={href(path, view)}
@@ -283,7 +295,10 @@ export default function Home() {
                       {title}
                     </h3>
                   </div>
-                  <p className="mt-3 flex-1 text-body leading-5 text-muted">{text}</p>
+                  <div className="mt-3 flex-1 space-y-2 text-body leading-5 text-muted">
+                    <p>{text}</p>
+                    <p>{detail}</p>
+                  </div>
                   <div className="mt-3 flex flex-wrap gap-1">
                     {tags.map((tag) => (
                       <span

@@ -247,7 +247,7 @@ src/
     DriverProfile.tsx   — /standings/driver/:driverNumber — one driver's season (keeps ?year/&session)
     ConstructorProfile.tsx — /standings/team/:teamName (canonical name, `constructorPath()`) — one team's season
     Settings.tsx        — Redirect to settings modal
-    Home.tsx            — /home landing page (nav logo): hero + "Open Driver Tracker", selected weekend's baked track with SessionSimulation (latest meeting if none selected; metadata only, no GPS/telemetry requests), feature cards linking every page (keeps the current query string, sets `view` for replay tabs), recent replay/customization features, Home Screen and conditional notification availability guidance, Help/Settings, support section (Buy Me a Coffee, GitHub star, issues), About/version/release details. Nav skips the Latest auto-select here
+    Home.tsx            — /home landing page (nav logo): hero + "Open Driver Tracker", getting-started and availability guidance, selected weekend's baked track with SessionSimulation (latest meeting if none selected; metadata only, no GPS/telemetry requests), descriptive feature cards linking every page (keeps the current query string, sets `view` for replay tabs), recent replay/customization features, Home Screen and conditional notification availability guidance, Help/Settings, support section (Buy Me a Coffee, GitHub star, issues), About/version/release details. Nav skips the Latest auto-select here
     Privacy.tsx, Terms.tsx — Static legal pages
     NotFound.tsx, AppCrash.tsx
 

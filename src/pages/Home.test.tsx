@@ -212,6 +212,14 @@ describe("Home page", () => {
       .toHaveTextContent(/driver's events, radio and pit history/i);
     expect(within(features).getByRole("link", { name: /^Schedule/ }))
       .toHaveTextContent(/calendar or a world map.*highlights/i);
+    expect(within(features).getByRole("link", { name: /^Driver Tracker/ }))
+      .toHaveTextContent(/drag widgets.*ring also shows gaps/i);
+    expect(within(features).getByRole("link", { name: /^Commentary Feeds/ }))
+      .toHaveTextContent(/elapsed session or include future events/i);
+    expect(within(features).getByRole("link", { name: /^Telemetry / }))
+      .toHaveTextContent(/braking and corner speeds/i);
+    expect(screen.getByText(/Data and features vary by session/))
+      .toHaveTextContent(/live data may require OpenF1 access/);
     const extras = screen.getByRole("region", { name: "Also inside" });
     expect(within(extras).getByText("Drag and align widgets on 2D and 3D maps")).toBeInTheDocument();
     expect(within(extras).getByText("Customize track and timing views with quick settings")).toBeInTheDocument();
