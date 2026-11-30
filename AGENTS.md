@@ -30,7 +30,7 @@
 | Tracker tab quick settings                       | On phones, `QuickTrackSettings` sits beside the race-control ticker inside the Timing tab and controls timing columns for the current viewport; one Sectors switch toggles S1/S2/S3 together, matching full settings. Map quick settings stay in the map toolbar. All timing settings opens the full dialog |
 | Pit rejoin / pit window (all map views)           | `utils/pitRejoin.ts`, `components/TrackRing/pitWindow.ts`, `components/TrackMap/usePitWindow.ts` (2D + 3D), colours `PIT_WINDOW_COLOR` / `PIT_MARKER_COLOR` |
 | Toasts / catch-up                                 | `timeline/events.ts`, `hooks/useEventToasts.ts`, `hooks/useCatchupSummary.ts`                |
-| Race control / flags                              | `timeline/raceControl.ts`, `utils/raceControlFlags.ts`                                       |
+| Race control / flags                              | `timeline/raceControl.ts`, `utils/raceControlFlags.ts`; the tracker places the latest-message ticker in a bar above each map view (and beside Timing quick settings on phones) |
 | Start lights / standing restarts                  | `timeline/startLights.ts` (`activeLightsOut`), `utils/standingRestart.ts`, `hooks/useStandingRestarts.ts`; 1x windows in `timeline/clock.ts` |
 | Side-panel feeds (RC, radio, pits, passes…)       | `components/CommentaryPanels/` (tabs: `rc` `radio` `pits` `passes` `moments` `chapters` `weather`) |
 | Live sessions                                     | `utils/live.ts`, polling in `hooks/useSession.ts`, MQTT push in `hooks/useOpenF1LiveMqtt.ts` |

@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "@/api/endpoints";
@@ -14,6 +14,7 @@ import { startLightsWindow } from "@/timeline/startLights";
 import { locationChunkIndexFor } from "@/hooks/useLocationChunks";
 import { lapsQueryKey } from "@/hooks/queryKeys";
 import * as media from "@/hooks/useMediaQuery";
+import * as map3dAvailability from "@/components/TrackMap3D/availability";
 import RaceWeekend from "./RaceWeekend";
 
 vi.mock("@/components/TrackMap/TrackMap", () => ({
@@ -55,7 +56,10 @@ vi.mock("@/components/FocusedTelemetry/FocusedTelemetry", () => ({
   }) => <div data-testid="focused-telemetry" data-layout={layout}>{driver?.name_acronym}</div>,
 }));
 vi.mock("@/components/TrackMap3D/availability", () => ({
-  isMap3dAvailable: () => false,
+  isMap3dAvailable: vi.fn(() => false),
+}));
+vi.mock("@/components/TrackMap3D/TrackMap3D", () => ({
+  TrackMap3D: () => <div>3D track preview</div>,
 }));
 vi.mock("@/components/AppTour/AppTour", () => ({
   AppTour: () => <div>Optional guided tour</div>,
@@ -147,6 +151,76 @@ describe("progressive replay startup", () => {
     fireEvent.click(timing);
     expect(timing).toHaveAttribute("aria-pressed", "true");
     expect(new URLSearchParams(window.location.search).get("ttab")).toBe("timing");
+    unmount();
+  });
+
+  it.each([
+    [true, "2d", "Track preview"],
+    [true, "3d", "3D track preview"],
+    [true, "ring", "ring-lap-counter"],
+    [false, "2d", "Track preview"],
+    [false, "3d", "3D track preview"],
+    [false, "ring", "ring-lap-counter"],
+  ] as const)("shows race control above the %s compact %s map", async (compact, mode, mapLabel) => {
+    vi.spyOn(media, "useMediaQuery").mockReturnValue(compact);
+    vi.spyOn(map3dAvailability, "isMap3dAvailable").mockReturnValue(true);
+    useSettings.setState({
+      replayWelcomeSeen: true,
+      mapViewMode: mode,
+      timingRaceControlHistoryEnabled: true,
+    });
+    const row: RaceControl = {
+      date: new Date(Date.parse(session.date_start) + 10_000).toISOString(),
+      session_key: 123, meeting_key: 456, category: "Other", flag: null,
+      scope: null, sector: null, driver_number: null, lap_number: null,
+      qualifying_phase: null, message: "TRACK CLEAR",
+    };
+    client.setQueryData(["raceControl", 123], [row]);
+    vi.mocked(api.raceControl).mockResolvedValue([row]);
+    const { unmount } = renderReplay("/?year=2024&meeting=456&session=123&ttab=map");
+
+    const map = mode === "ring"
+      ? (await screen.findAllByTestId(mapLabel))[0]
+      : (await screen.findAllByText(mapLabel))[0];
+    expect(screen.queryByTestId("track-map-race-control")).not.toBeInTheDocument();
+
+    act(() => useTimeline.getState().setT(20_000));
+    const bar = await screen.findByTestId("track-map-race-control");
+    expect(bar.nextElementSibling).toContainElement(map);
+    const ticker = within(bar).getByRole("button", {
+      name: "Replay from race control message: TRACK CLEAR",
+    });
+    expect(screen.getAllByRole("button", {
+      name: "Replay from race control message: TRACK CLEAR",
+    })).toHaveLength(1);
+    fireEvent.mouseEnter(ticker.parentElement!);
+    expect(within(bar).getByRole("dialog", { name: "Recent race control messages" }))
+      .toHaveTextContent("TRACK CLEAR");
+    expect(bar).toHaveClass("z-50");
+    fireEvent.click(ticker);
+    expect(useTimeline.getState().t).toBe(10_000);
+    unmount();
+  });
+
+  it("keeps the race control ticker beside phone Timing settings", async () => {
+    vi.spyOn(media, "useMediaQuery").mockReturnValue(true);
+    useSettings.setState({ replayWelcomeSeen: true });
+    const row: RaceControl = {
+      date: session.date_start, session_key: 123, meeting_key: 456,
+      category: "Other", flag: null, scope: null, sector: null,
+      driver_number: null, lap_number: null, qualifying_phase: null,
+      message: "TRACK CLEAR",
+    };
+    client.setQueryData(["raceControl", 123], [row]);
+    vi.mocked(api.raceControl).mockResolvedValue([row]);
+    const { unmount } = renderReplay("/?year=2024&meeting=456&session=123&ttab=timing");
+    const ticker = await screen.findByRole("button", {
+      name: "Replay from race control message: TRACK CLEAR",
+    });
+    expect(screen.queryByTestId("track-map-race-control")).not.toBeInTheDocument();
+    expect(within(ticker.parentElement!.parentElement!.parentElement!).getByRole(
+      "button", { name: /timing.*settings/i },
+    )).toBeInTheDocument();
     unmount();
   });
 

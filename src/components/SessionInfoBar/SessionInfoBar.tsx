@@ -25,8 +25,8 @@ interface Props {
   onShowEliminations?: () => void;
   onShowResults?: () => void;
   onJumpToSessionTime?: (sessionTimeMs: number) => void;
-  /** False hides the race control ticker below `md` (the page renders it elsewhere). */
-  showTickerOnMobile?: boolean;
+  /** False hides the race control ticker when the page renders it elsewhere. */
+  showTicker?: boolean;
 }
 
 function deriveLatestMessage(
@@ -130,7 +130,7 @@ export function SessionInfoBar({
   onShowEliminations,
   onShowResults,
   onJumpToSessionTime,
-  showTickerOnMobile = true,
+  showTicker = true,
 }: Readonly<Props>) {
   const lightMode = useSettings((s) => s.lightMode);
   const metricSystem = useSettings((s) => s.metricSystem);
@@ -356,14 +356,15 @@ export function SessionInfoBar({
       </div>
 
       {/* Latest RC message */}
-      <LatestRaceControlTicker
-        raceControl={raceControl}
-        drivers={drivers}
-        sessionTimeMs={sessionTimeMs}
-        sessionStartMs={sessionStartMs}
-        onJumpToSessionTime={onJumpToSessionTime}
-        className={showTickerOnMobile ? "" : "hidden md:flex"}
-      />
+      {showTicker && (
+        <LatestRaceControlTicker
+          raceControl={raceControl}
+          drivers={drivers}
+          sessionTimeMs={sessionTimeMs}
+          sessionStartMs={sessionStartMs}
+          onJumpToSessionTime={onJumpToSessionTime}
+        />
+      )}
 
       {isLapDialogOpen && (
         <div className="fixed inset-0 z-modal flex items-center justify-center bg-black/70 px-3 py-6 backdrop-blur-sm">

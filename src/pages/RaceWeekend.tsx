@@ -2285,8 +2285,7 @@ export default function RaceWeekend() {
 
   // ── Shared sub-components ────────────────────────────────────────────────────
 
-  // Phone tracker tabs: the race control ticker moves out of the info bar
-  // into the Timing / Track tabs.
+  // The phone Timing tab keeps the ticker alongside its quick settings.
   const mobileRaceControlTicker = (
     <div className="flex min-w-0 flex-1 text-caption font-bold uppercase tracking-widest">
       <LatestRaceControlTicker
@@ -2299,6 +2298,23 @@ export default function RaceWeekend() {
       />
     </div>
   );
+
+  const mapRaceControlTicker =
+    normalizedRcEvents.length > 0 && normalizedRcEvents[0]!.ms <= t ? (
+      <div
+        data-testid="track-map-race-control"
+        className="relative z-50 flex min-w-0 shrink-0 border-b border-panel bg-track text-caption font-bold uppercase tracking-widest"
+      >
+        <LatestRaceControlTicker
+          raceControl={raceControl.data ?? []}
+          drivers={drivers.data ?? []}
+          sessionTimeMs={t}
+          sessionStartMs={sessionStartMs}
+          onJumpToSessionTime={setTimelineT}
+          className="border-t-0"
+        />
+      </div>
+    ) : null;
 
   const timingTower = (
     <LiveTiming
@@ -2929,7 +2945,7 @@ export default function RaceWeekend() {
           className="flex flex-col md:flex-1 md:min-h-0 md:overflow-hidden"
         >
           <SessionInfoBar
-            showTickerOnMobile={false}
+            showTicker={false}
             laps={laps.data ?? []}
             raceControl={raceControl.data ?? []}
             drivers={drivers.data ?? []}
@@ -2960,7 +2976,7 @@ export default function RaceWeekend() {
           >
             {/* Phone layout: tab-switched (md:hidden) */}
             <div className="md:hidden flex flex-col w-full">
-              {/* Pinned header: tab chips + race control ticker */}
+              {/* Pinned header: tab chips and Timing controls */}
               <div className="sticky top-0 z-20 flex flex-col bg-track/95 backdrop-blur">
                 <div
                   data-motion-tab-strip
@@ -2998,11 +3014,10 @@ export default function RaceWeekend() {
                     </button>
                   ))}
                 </div>
-                {(activeTrackerTab === "timing" ||
-                  activeTrackerTab === "map") && (
+                {isCompactViewport && activeTrackerTab === "timing" && (
                   <div className="flex min-h-8 shrink-0 items-center border-b border-panel bg-track px-2">
                     {mobileRaceControlTicker}
-                    {activeTrackerTab === "timing" && trackerSettingsButton}
+                    {trackerSettingsButton}
                   </div>
                 )}
               </div>
@@ -3031,6 +3046,7 @@ export default function RaceWeekend() {
                     data-motion-card
                     className="min-h-[80vw] bg-sunken flex flex-col md:flex-1 md:min-w-0"
                   >
+                    {isCompactViewport && mapRaceControlTicker}
                     <div className="relative flex-1 min-h-[64vw]">
                       {drivers.isError ? (
                         <ErrorMessage message="Failed to load driver data" />
@@ -3301,6 +3317,7 @@ export default function RaceWeekend() {
                 data-tour={TOUR_TARGET.trackMap}
                 className="flex-1 min-w-0 bg-sunken flex flex-col"
               >
+                {!isCompactViewport && mapRaceControlTicker}
                 <div className="relative flex-1 min-h-0">
                   {!isCompactViewport && !isTourOpen && eventToastStack}
                   {drivers.isError ? (
