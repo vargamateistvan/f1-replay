@@ -106,7 +106,7 @@ export const TrackSurface = memo(function TrackSurface({
   lightMode,
   showKerbs,
 }: {
-  geom: TrackGeometry;
+  geom: Pick<TrackGeometry, "pathData" | "svgPts">;
   gradientId: string;
   lightMode: boolean;
   showKerbs: boolean;

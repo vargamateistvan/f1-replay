@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent } from "react";
 import { createPortal } from "react-dom";
 import type { Lap } from "@/api/types";
@@ -52,6 +52,8 @@ import {
   CORNER_LOW_SPEED_KMH,
   CORNER_ZONE_COLORS,
   SECTOR_COLORS,
+  TRACK_SVG_H,
+  TRACK_SVG_W,
 } from "@/constants";
 import { trackEvent } from "@/lib/analytics";
 import {
@@ -62,8 +64,14 @@ import {
   motionEnabled,
   tabSwapMotion,
 } from "@/lib/motion";
-import { TOKEN_HEX } from "@/designTokens";
+import { TOKEN_HEX, TOKEN_HEX_LIGHT } from "@/designTokens";
 import { formatTimeSeconds } from "@/utils/time";
+import { MapBackground } from "@/components/TrackMap/layers/MapBackground";
+import {
+  TrackSurface,
+  TrackSurfaceGradient,
+} from "@/components/TrackMap/layers/TrackSurfaceLayers";
+import { mapBackgroundColor } from "@/components/TrackMap/trackMapFormat";
 
 interface PlotSlot {
   num: number;
@@ -219,9 +227,6 @@ const EMPTY_SECTOR_WINS: SectorWins = {
   s3: false,
   total: 0,
 };
-const TRACK_SVG_W = 360;
-const TRACK_SVG_H = 180;
-
 function interpolateTrackPoint(
   points: TrackPreviewPoint[],
   targetDist: number,
@@ -304,6 +309,8 @@ function formatDeltaHint(deltaSeconds: number | null): DeltaHint {
 
 export default function Telemetry() {
   const lightMode = useSettings((s) => s.lightMode);
+  const mapShowKerbs = useSettings((s) => s.mapShowKerbs);
+  const trackPreviewId = useId().replaceAll(":", "");
   const metricSystem = useSettings((s) => s.metricSystem);
   const setSetting = useSettings((s) => s.setSetting);
   const showLowCornerZones = useSettings((s) => s.telemetryCornerZonesLow);
@@ -717,6 +724,9 @@ export default function Telemetry() {
     const polyline = points
       .map((p) => `${p.sx.toFixed(1)},${p.sy.toFixed(1)}`)
       .join(" ");
+    const pathData = `${points
+      .map((point, index) => `${index === 0 ? "M" : "L"}${point.sx.toFixed(1)},${point.sy.toFixed(1)}`)
+      .join(" ")} Z`;
     const totalDist = points[points.length - 1]!.dist;
 
     // Start/finish marker anchored to the first outline segment, matching the
@@ -817,6 +827,7 @@ export default function Telemetry() {
     return {
       points,
       polyline,
+      pathData,
       totalDist,
       rotationDeg,
       finishLine,
@@ -1571,18 +1582,29 @@ export default function Telemetry() {
               className="relative h-full w-full lg:absolute lg:inset-0"
               role="img"
               aria-label="Lap track preview"
+              style={{ background: mapBackgroundColor(lightMode) }}
             >
               <>
+                <defs>
+                  <TrackSurfaceGradient
+                    id={`${trackPreviewId}-card`}
+                    lightMode={lightMode}
+                  />
+                </defs>
+                <MapBackground
+                  view={{ x: 0, y: 0, w: TRACK_SVG_W, h: TRACK_SVG_H }}
+                  lightMode={lightMode}
+                />
                 {trackPreview && (
                   <>
-                    <polyline
-                      points={trackPreview.polyline}
-                      fill="none"
-                      stroke={lightMode ? "#b0bdd2" : "#222a3a"}
-                      strokeWidth={5.6}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      opacity={0.85}
+                    <TrackSurface
+                      geom={{
+                        pathData: trackPreview.pathData,
+                        svgPts: trackPreview.points,
+                      }}
+                      gradientId={`${trackPreviewId}-card`}
+                      lightMode={lightMode}
+                      showKerbs={mapShowKerbs}
                     />
                     {miniSectorWinnerSegments.length > 0 ? (
                       miniSectorWinnerSegments.map((segment, idx) => (
@@ -1602,10 +1624,11 @@ export default function Telemetry() {
                         ref={trackRouteRef}
                         points={trackPreview.polyline}
                         fill="none"
-                        stroke="#d7deee"
-                        strokeWidth={2.4}
+                        stroke={lightMode ? TOKEN_HEX_LIGHT.fg : TOKEN_HEX.fg}
+                        strokeWidth={1.5}
                         strokeLinecap="round"
                         strokeLinejoin="round"
+                        opacity={0.55}
                       />
                     )}
                   </>
@@ -1912,6 +1935,7 @@ export default function Telemetry() {
                     className="relative h-full w-full cursor-crosshair touch-none"
                     role="img"
                     aria-label="Interactive lap track preview"
+                    style={{ background: mapBackgroundColor(lightMode) }}
                     onPointerDown={(e) => {
                       // Touch: keep tracking the finger while it drags along the track.
                       if (e.pointerType !== "mouse") e.currentTarget.setPointerCapture(e.pointerId);
@@ -1922,7 +1946,25 @@ export default function Telemetry() {
                       inspectTrackAt(e);
                     }}
                   >
-                    <polyline points={trackPreview.polyline} fill="none" stroke={lightMode ? "#b0bdd2" : "#222a3a"} strokeWidth={6.0} strokeLinecap="round" strokeLinejoin="round" opacity={0.85} />
+                    <defs>
+                      <TrackSurfaceGradient
+                        id={`${trackPreviewId}-dialog`}
+                        lightMode={lightMode}
+                      />
+                    </defs>
+                    <MapBackground
+                      view={{ x: 0, y: 0, w: TRACK_SVG_W, h: TRACK_SVG_H }}
+                      lightMode={lightMode}
+                    />
+                    <TrackSurface
+                      geom={{
+                        pathData: trackPreview.pathData,
+                        svgPts: trackPreview.points,
+                      }}
+                      gradientId={`${trackPreviewId}-dialog`}
+                      lightMode={lightMode}
+                      showKerbs={mapShowKerbs}
+                    />
                     {miniSectorWinnerSegments.length > 0 ? (
                       miniSectorWinnerSegments.map((segment, idx) => (
                         <path
@@ -1937,7 +1979,16 @@ export default function Telemetry() {
                         />
                       ))
                     ) : (
-                      <polyline ref={trackRouteDialogRef} points={trackPreview.polyline} fill="none" stroke="#d7deee" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
+                      <polyline
+                        ref={trackRouteDialogRef}
+                        points={trackPreview.polyline}
+                        fill="none"
+                        stroke={lightMode ? TOKEN_HEX_LIGHT.fg : TOKEN_HEX.fg}
+                        strokeWidth={1.5}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        opacity={0.55}
+                      />
                     )}
                     {trackPreview.finishLine && (
                       <line
