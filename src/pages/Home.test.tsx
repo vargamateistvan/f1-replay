@@ -203,6 +203,21 @@ describe("Home page", () => {
     ]);
   });
 
+  it("introduces current replay and customization features", () => {
+    setup();
+    const features = screen.getByRole("region", { name: "Features" });
+    expect(within(features).getByRole("link", { name: /^Driver Tracker/ }))
+      .toHaveTextContent(/driver for telemetry.*estimated pit rejoin/i);
+    expect(within(features).getByRole("link", { name: /^Live Timing/ }))
+      .toHaveTextContent(/driver's events, radio and pit history/i);
+    expect(within(features).getByRole("link", { name: /^Schedule/ }))
+      .toHaveTextContent(/calendar or a world map.*highlights/i);
+    const extras = screen.getByRole("region", { name: "Also inside" });
+    expect(within(extras).getByText("Drag and align widgets on 2D and 3D maps")).toBeInTheDocument();
+    expect(within(extras).getByText("Customize track and timing views with quick settings")).toBeInTheDocument();
+    expect(within(extras).getByText("Export and import your settings")).toBeInTheDocument();
+  });
+
   it("explains how to add F1 Replay to an iPhone or iPad Home Screen", () => {
     setup();
     const install = screen.getByRole("region", { name: "Add to Home Screen" });
@@ -210,6 +225,7 @@ describe("Home page", () => {
     expect(within(install).getByText("Tap the Share button")).toBeInTheDocument();
     expect(within(install).getByText("Choose “Add to Home Screen”")).toBeInTheDocument();
     expect(within(install).getByText(/open it in Safari first/)).toBeInTheDocument();
+    expect(within(install).getByText(/Where available, you can opt in to session/)).toBeInTheDocument();
     fireEvent.click(within(install).getByRole("button", { name: "Device notification settings" }));
     expect(useSettings.getState().isOpen).toBe(true);
     expect(useSettings.getState().modalTab).toBe("notifications");
@@ -217,7 +233,7 @@ describe("Home page", () => {
 
   it("tracks feature clicks", () => {
     setup();
-    fireEvent.click(screen.getByRole("link", { name: /Telemetry/ }));
+    fireEvent.click(screen.getByRole("link", { name: /^Telemetry / }));
     expect(mockTrackEvent).toHaveBeenCalledWith("home_link_clicked", {
       destination: "telemetry",
     });

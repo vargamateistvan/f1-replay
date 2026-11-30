@@ -58,8 +58,8 @@ const FEATURES: Feature[] = [
   {
     id: "tracker",
     title: "Driver Tracker",
-    text: "Every car moving around the circuit, synced to the replay. Switch between the track map, the ring view that spaces cars by their time gaps, and an optional 3D map.",
-    tags: ["Track map", "Ring view", "3D map", "Start lights"],
+    text: "Follow every car in 2D, a time-spaced ring or optional 3D. Focus a driver for telemetry and explore estimated pit rejoin positions during races.",
+    tags: ["2D & 3D", "Ring view", "Driver telemetry", "Pit rejoin"],
     icon: MapPinned,
     path: "/",
     view: "tracker",
@@ -67,8 +67,8 @@ const FEATURES: Feature[] = [
   {
     id: "leaderboard",
     title: "Live Timing",
-    text: "A timing tower that follows the playhead: positions, intervals, mini-sectors, tyres and live telemetry for every driver.",
-    tags: ["Intervals", "Mini-sectors", "Tyres"],
+    text: "A timing tower synced to the playhead, with positions, gaps, tyres and telemetry. Explore each driver's events, radio and pit history at that moment.",
+    tags: ["Timing", "Driver history", "Pit history"],
     icon: ListOrdered,
     path: "/",
     view: "leaderboard",
@@ -76,7 +76,7 @@ const FEATURES: Feature[] = [
   {
     id: "commentary",
     title: "Commentary Feeds",
-    text: "Race control, team radio, pit stops with undercut verdicts, overtakes, key moments and weather. Jump to any of them in one click.",
+    text: "Browse race control, team radio, pit stops, overtakes, key moments and weather. Jump to events or review what you skipped in the catch-up summary.",
     tags: ["Race control", "Team radio", "Pit stops"],
     icon: MessagesSquare,
     path: "/",
@@ -93,8 +93,8 @@ const FEATURES: Feature[] = [
   {
     id: "schedule",
     title: "Schedule",
-    text: "The season calendar in your time or track time, a world map of every round, results and highlights for finished sessions.",
-    tags: ["Calendar", "World map", "Results"],
+    text: "Explore the season as cards, a calendar or a world map, with times in your time zone or at the track. Open results and available session highlights.",
+    tags: ["Calendar", "World map", "Results", "Highlights"],
     icon: CalendarDays,
     path: "/schedule",
   },
@@ -111,9 +111,12 @@ const FEATURES: Feature[] = [
 const EXTRAS: { icon: LucideIcon; text: string }[] = [
   { icon: Gauge, text: "Tyre strategy and degradation per stint" },
   { icon: Timer, text: "Gap and lap time charts" },
+  { icon: MapPinned, text: "Drag and align widgets on 2D and 3D maps" },
+  { icon: Compass, text: "Customize track and timing views with quick settings" },
+  { icon: CloudSun, text: "Weather readings and optional map effects" },
   { icon: ChevronsRight, text: "Catch-up summary when you skip ahead" },
   { icon: Share2, text: "Shareable links to any moment" },
-  { icon: CloudSun, text: "Weather and track conditions" },
+  { icon: SettingsIcon, text: "Export and import your settings" },
   { icon: Keyboard, text: "Keyboard shortcuts for playback" },
 ];
 
@@ -390,7 +393,8 @@ export default function Home() {
             </p>
             <p className="mt-3 text-small leading-5 text-muted">
               To try device notifications on iOS/iPadOS 16.4+, open the installed app,
-              then visit Settings → Alerts. Automatic session alerts are not available yet.
+              then visit Settings → Alerts. Where available, you can opt in to session
+              reminders, starts and results.
             </p>
             <button type="button" className={buttonClass("secondary", "sm", "mt-3")}
               onClick={() => openModal("notifications")}>
