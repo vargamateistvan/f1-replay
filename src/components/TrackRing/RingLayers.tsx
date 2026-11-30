@@ -27,6 +27,7 @@ import {
 import type { PitLaneStatus, TimingSectorFlags } from "@/timeline/raceControl";
 import { FONT_FAMILIES, TOKEN_HEX } from "@/designTokens";
 import { trackEvent } from "@/lib/analytics";
+import { formatSessionElapsedTime } from "@/components/CommentaryPanels/commentaryList";
 import { teamColor } from "@/utils/color";
 import { forwardSpan, ringPoint, wrapFraction } from "@/utils/lapProgress";
 import { PIT_CONDITION_LABEL, type PitLossCondition } from "@/utils/pitRejoin";
@@ -414,6 +415,7 @@ export function RingCenter({
   cx,
   cy,
   lapLabel,
+  countdownMs,
   status,
   reference,
   focusInfo = null,
@@ -427,6 +429,7 @@ export function RingCenter({
   cx: number;
   cy: number;
   lapLabel: string | null;
+  countdownMs: number | null;
   status: RingStatus | null;
   reference: { title: string };
   sessionKey: number | null;
@@ -475,7 +478,11 @@ export function RingCenter({
   const muted = "rgb(var(--color-muted))";
   const trendColor = (side: GapSide) => gapTrends[side] ? `rgb(var(--color-${gapTrends[side] === "gaining" ? "green" : "red"}-fg))` : fg;
   const chipW = status ? Math.max(34, status.label.length * 5.4 + 12) : 0;
-  const expanded = !lapLabel;
+  const centerLabel = lapLabel ?? (countdownMs === null
+    ? null
+    : formatSessionElapsedTime(Math.max(0, countdownMs)));
+  const hasHeader = centerLabel !== null;
+  const expanded = !hasHeader;
   const telemetryHeight = expanded ? RING_CENTER_EXPANDED_TELEMETRY_HEIGHT : RING_CENTER_TELEMETRY_HEIGHT;
   const telemetryY = expanded ? RING_CENTER_EXPANDED_TELEMETRY_Y : RING_CENTER_TELEMETRY_Y;
   const focusShift = expanded ? RING_CENTER_EXPANDED_FOCUS_SHIFT : RING_CENTER_FOCUS_SHIFT;
@@ -508,7 +515,7 @@ export function RingCenter({
       data-testid="ring-center-dashboard"
       transform={`translate(0 ${-RING_CENTER_TELEMETRY_SHIFT})`}
     >
-      {lapLabel && <text
+      {hasHeader && <text
         x={cx}
         y={cy - 62}
         textAnchor="middle"
@@ -518,11 +525,11 @@ export function RingCenter({
         letterSpacing="0.16em"
         dominantBaseline="middle"
       >
-        LAP
+        {lapLabel ? "LAP" : "TIME LEFT"}
       </text>}
-      {lapLabel && (
+      {hasHeader && (
         <text
-          data-testid="ring-lap-label"
+          data-testid={lapLabel ? "ring-lap-label" : "ring-countdown"}
           x={cx}
           y={cy - 46}
           textAnchor="middle"
@@ -531,15 +538,15 @@ export function RingCenter({
           fill={fg}
           dominantBaseline="middle"
         >
-          {lapLabel}
+          {centerLabel}
         </text>
       )}
       {status && (
         <g>
-          <rect x={cx - chipW / 2} y={cy - (expanded ? 70 : lapLabel ? 36 : 28)} width={chipW} height={12} rx={3} fill={status.color} />
+          <rect x={cx - chipW / 2} y={cy - (expanded ? 70 : 36)} width={chipW} height={12} rx={3} fill={status.color} />
           <text
             x={cx}
-            y={cy - (expanded ? 64 : lapLabel ? 30 : 22)}
+            y={cy - (expanded ? 64 : 30)}
             textAnchor="middle"
             fontSize={6}
             fontWeight="900"
@@ -553,7 +560,7 @@ export function RingCenter({
       )}
       <text
         x={cx}
-        y={cy - (expanded ? 51 : lapLabel ? 19 : 11)}
+        y={cy - (expanded ? 51 : 19)}
         textAnchor="middle"
         fontSize={5.5}
         fill={muted}
@@ -563,9 +570,9 @@ export function RingCenter({
       </text>
       <line
         x1={cx - (expanded ? 67 : 72)}
-        y1={cy - (expanded ? 45 : lapLabel ? 13 : 4)}
+        y1={cy - (expanded ? 45 : 13)}
         x2={cx + (expanded ? 67 : 72)}
-        y2={cy - (expanded ? 45 : lapLabel ? 13 : 4)}
+        y2={cy - (expanded ? 45 : 13)}
         stroke="rgb(var(--color-surface))"
         strokeWidth={0.6}
       />

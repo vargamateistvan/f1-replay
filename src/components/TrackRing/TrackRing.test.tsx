@@ -666,6 +666,33 @@ describe("TrackRing", () => {
     expect(headerPositions()).toEqual(initial);
   });
 
+  it("uses the lap position for a timed-session countdown and restores the expanded layout when unavailable", () => {
+    const base = {
+      sessionKey: 1,
+      drivers,
+      locationData: [],
+      sessionStartMs: START,
+      focusDriver: 16,
+      focusedTelemetryOverlay: <div>Telemetry</div>,
+    };
+    const { rerender } = render(<TrackRing {...base} countdownMs={3_662_000} />);
+    const countdown = screen.getByTestId("ring-countdown");
+    expect(countdown).toHaveTextContent("1:01:02");
+    expect(countdown).toHaveAttribute("y", String(RING_SVG_H / 2 - 46));
+    expect(screen.getByText("TIME LEFT")).toBeInTheDocument();
+    expect(screen.queryByText("LAP")).not.toBeInTheDocument();
+    const compactTelemetry = screen.getByTestId("ring-center-telemetry").getAttribute("height");
+
+    rerender(<TrackRing {...base} countdownMs={0} />);
+    expect(screen.getByTestId("ring-countdown")).toHaveTextContent("00:00");
+    rerender(<TrackRing {...base} countdownMs={null} />);
+    expect(screen.queryByTestId("ring-countdown")).not.toBeInTheDocument();
+    expect(screen.getByTestId("ring-center-telemetry").getAttribute("height")).not.toBe(compactTelemetry);
+    rerender(<TrackRing {...base} lapLabel="21/52" />);
+    expect(screen.getByTestId("ring-lap-label")).toHaveTextContent("21/52");
+    expect(screen.getByText("LAP")).toBeInTheDocument();
+  });
+
   it.each([null, "21/52"])("keeps the weather and driver footer aligned with lapLabel=%s", (lapLabel) => {
     const base = {
       sessionKey: 1,

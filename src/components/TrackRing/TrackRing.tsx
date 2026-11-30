@@ -136,6 +136,8 @@ interface Props {
   readonly showTrackScreenshot?: boolean;
   /** Lap counter for the dial's centre ("21/52"). */
   readonly lapLabel?: string | null;
+  /** Remaining time in a timed session, in milliseconds. */
+  readonly countdownMs?: number | null;
   /** Latest interval row per driver (races): gap labels. */
   readonly intervalRows?: ReadonlyMap<number, Pick<Interval, "interval" | "gap_to_leader">> | null;
   readonly gapTimeMs?: number;
@@ -202,6 +204,7 @@ export function TrackRing({
   lightsOutMs = null,
   showTrackScreenshot = true,
   lapLabel = null,
+  countdownMs = null,
   intervalRows = null,
   gapTimeMs,
   pitRejoinGaps = null,
@@ -795,6 +798,7 @@ export function TrackRing({
             sessionKey={sessionKey}
             gapTime={gapTimeMs ?? t}
             lapLabel={lapLabel && lapLabel !== "—" ? lapLabel : null}
+            countdownMs={countdownMs}
             status={status}
             reference={reference}
             focusInfo={focusInfo}

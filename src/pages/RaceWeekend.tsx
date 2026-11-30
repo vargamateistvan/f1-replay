@@ -2487,7 +2487,7 @@ export default function RaceWeekend() {
         <Suspense fallback={<PanelFallback />}>
           <FocusedTelemetry
             layout={mapViewMode === "ring" ? "ring" : isCompactViewport ? "panel" : "widget"}
-            expandedRing={!isRaceSession || !commentaryLapLabel || commentaryLapLabel === "—"}
+            expandedRing={countdownMs === null && (!isRaceSession || !commentaryLapLabel || commentaryLapLabel === "—")}
             sessionKey={sessionKey}
             driver={
               drivers.data?.find((d) => d.driver_number === focusDriver) ?? null
@@ -2555,6 +2555,7 @@ export default function RaceWeekend() {
           isCompactViewport ? undefined : () => openSettingsTab("track")
         }
         lapLabel={isRaceSession ? commentaryLapLabel : null}
+        countdownMs={countdownMs}
         intervalRows={ringIntervalRows}
         gapTimeMs={tSlow}
         leaderNumber={isRaceSession ? currentLeaderNumber : null}

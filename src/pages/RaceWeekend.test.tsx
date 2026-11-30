@@ -31,12 +31,13 @@ vi.mock("@/components/TrackMap/TrackMap", () => ({
   ),
 }));
 vi.mock("@/components/TrackRing/TrackRing", () => ({
-  TrackRing: ({ lapLabel, showFocusedHud, focusedTelemetryOverlay }: {
+  TrackRing: ({ lapLabel, countdownMs, showFocusedHud, focusedTelemetryOverlay }: {
     lapLabel?: string | null;
+    countdownMs?: number | null;
     showFocusedHud?: boolean;
     focusedTelemetryOverlay?: ReactNode;
   }) => (
-    <div data-testid="ring-lap-counter">
+    <div data-testid="ring-lap-counter" data-countdown={countdownMs ?? undefined}>
       {lapLabel}
       {focusedTelemetryOverlay && <div data-testid="map-telemetry-overlay">{focusedTelemetryOverlay}</div>}
       {showFocusedHud && <span>Map overlay telemetry</span>}
@@ -258,6 +259,23 @@ describe("progressive replay startup", () => {
     expect(screen.queryByTestId("track-map-race-control")).not.toBeInTheDocument();
     expect(screen.getByText("Air")).toBeInTheDocument();
     expect(screen.getByText("Countdown").parentElement).toHaveTextContent("50:00");
+    unmount();
+  });
+
+  it("passes the live timed-session countdown to the ring while seeking", async () => {
+    useSettings.setState({ replayWelcomeSeen: true, mapViewMode: "ring" });
+    const practice = {
+      ...session, session_name: "Practice 1", session_type: "Practice",
+      date_end: "2024-01-01T13:00:00Z",
+    };
+    client.setQueryData(["sessions", 456], [practice]);
+    vi.mocked(api.sessions).mockResolvedValue([practice]);
+    const { unmount } = renderReplay("/?year=2024&meeting=456&session=123&ttab=map&t=600");
+    const ring = (await screen.findAllByTestId("ring-lap-counter"))[0];
+    await waitFor(() => expect(ring).toHaveAttribute("data-countdown", "3000000"));
+    act(() => useTimeline.getState().setT(660_000));
+    await waitFor(() => expect(screen.getAllByTestId("ring-lap-counter")[0])
+      .toHaveAttribute("data-countdown", "2940000"));
     unmount();
   });
 
