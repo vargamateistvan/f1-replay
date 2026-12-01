@@ -7,7 +7,7 @@ export const COMMENTARY_FEED_SCROLL_CLASS = "panel-scroll px-2 pb-2 space-y-2";
 export const COMMENTARY_GROUP_CLASS = "relative border border-panel/60 bg-surface";
 
 export const COMMENTARY_GROUP_HEADER_CLASS =
-  "sticky top-0 z-10 flex items-center gap-2 border-b border-panel/60 bg-track/95 px-3 py-1 text-tiny font-semibold uppercase leading-none tracking-wider text-muted select-none";
+  "sticky top-0 z-10 flex items-center gap-2 border-b border-panel/60 bg-track/95 px-3 py-1 text-tiny font-bold uppercase leading-none tracking-wider text-fg select-none";
 
 export const COMMENTARY_GROUP_ITEMS_CLASS = "divide-y divide-panel/60";
 
