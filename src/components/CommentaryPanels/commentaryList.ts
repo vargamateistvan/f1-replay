@@ -4,12 +4,12 @@ import { buttonClass } from "@/components/Button/buttonClass";
 
 export const COMMENTARY_FEED_SCROLL_CLASS = "panel-scroll px-2 pb-2 space-y-2";
 
-export const COMMENTARY_GROUP_CLASS = "border border-panel bg-surface";
+export const COMMENTARY_GROUP_CLASS = "relative border border-panel/60 bg-surface";
 
 export const COMMENTARY_GROUP_HEADER_CLASS =
-  "sticky top-0 z-10 flex items-center gap-2 border-b border-panel bg-track px-3 py-1.5 text-caption font-black uppercase leading-none tracking-eyebrow text-fg select-none before:h-2.5 before:w-0.5 before:shrink-0 before:bg-f1red before:content-['']";
+  "sticky top-0 z-10 flex items-center gap-2 border-b border-panel/60 bg-track/95 px-3 py-1 text-tiny font-semibold uppercase leading-none tracking-wider text-muted select-none";
 
-export const COMMENTARY_GROUP_ITEMS_CLASS = "divide-y divide-panel";
+export const COMMENTARY_GROUP_ITEMS_CLASS = "divide-y divide-panel/60";
 
 export const COMMENTARY_ROW_CLASS =
   "group/commentary relative flex items-start gap-3 py-2.5 pl-4 pr-3 text-left transition-colors hover:bg-fg/[0.04]";
