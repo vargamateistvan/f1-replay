@@ -2343,7 +2343,7 @@ export default function RaceWeekend() {
       (normalizedRcEvents.length > 0 && normalizedRcEvents[0]!.ms <= t)) ? (
       <div
         data-testid="track-map-race-control"
-        className="relative z-50 flex min-w-0 shrink-0 items-stretch border-b border-panel bg-track text-caption font-bold uppercase tracking-widest"
+        className="relative z-50 flex h-9 min-w-0 shrink-0 items-stretch border-b border-panel bg-track text-caption font-bold uppercase tracking-widest"
       >
         {!isCompactViewport && <SessionInfoBar {...trackerSessionInfoProps} compact />}
         <LatestRaceControlTicker
@@ -2705,7 +2705,7 @@ export default function RaceWeekend() {
       onOpenSettings={() =>
         openSettingsTab(activeTrackerTab === "map" ? "track" : "timing")
       }
-      buttonClass="h-8 shrink-0 w-8 flex items-center justify-center text-muted hover:text-fg transition-colors"
+      buttonClass="h-8 md:h-9 shrink-0 w-8 flex items-center justify-center text-muted hover:text-fg transition-colors"
     />
   );
 
@@ -3224,7 +3224,7 @@ export default function RaceWeekend() {
                 {/* Sub-tabs */}
                 <div
                   data-motion-tab-strip
-                  className="flex border-b border-panel shrink-0"
+                  className="flex h-9 shrink-0 border-b border-panel"
                 >
                   {(
                     [
@@ -3244,9 +3244,9 @@ export default function RaceWeekend() {
                         });
                         setTrackerTab(tab);
                       }}
-                      className={`flex-1 px-2 py-1 text-caption font-bold uppercase tracking-wider transition-colors ${
+                      className={`flex-1 px-2 text-caption font-bold uppercase tracking-wider transition-colors ${
                         activeTrackerTab === tab
-                          ? "text-fg border-b-2 border-f1red -mb-px bg-surface"
+                          ? "text-fg border-b-2 border-f1red bg-surface"
                           : "text-muted hover:text-fg bg-track"
                       }`}
                     >
