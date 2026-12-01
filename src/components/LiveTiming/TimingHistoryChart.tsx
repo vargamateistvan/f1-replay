@@ -27,7 +27,7 @@ export function TimingHistoryChart({
   }
   const {
     width, height, right, top, bottom, pointRadius, bestPointRadius,
-    axisLabelGap, minRangeSeconds, rangePaddingFraction,
+    axisLabelGap, axisTickLength, maxLapTicks, timeTickCount, minRangeSeconds, rangePaddingFraction,
   } = TIMING_HISTORY_TREND;
   const left = lapTimes ? TIMING_HISTORY_TREND.lapTimeLeft : TIMING_HISTORY_TREND.left;
   const smallest = Math.min(...points.map((point) => point.seconds));
@@ -41,6 +41,15 @@ export function TimingHistoryChart({
   const x = (lap: number) => left + (firstLap === lastLap
     ? plotWidth / 2 : (lap - firstLap) / (lastLap - firstLap) * plotWidth);
   const y = (seconds: number) => top + (seconds - min) / (max - min) * plotHeight;
+  const lapTickCount = Math.min(maxLapTicks, lastLap - firstLap + 1);
+  const lapTicks = firstLap === lastLap ? [firstLap] : Array.from(
+    { length: lapTickCount },
+    (_, index) => firstLap + Math.round(index * (lastLap - firstLap) / (lapTickCount - 1)),
+  );
+  const timeTicks = Array.from(
+    { length: timeTickCount },
+    (_, index) => min + index * (max - min) / (timeTickCount - 1),
+  );
   return (
     <figure className="mx-3 mb-2 rounded-sm border border-panel bg-sunken p-2 font-mono font-normal">
       <figcaption className="flex flex-wrap items-center gap-x-3 gap-y-1 text-tiny text-muted">
@@ -71,7 +80,7 @@ export function TimingHistoryChart({
           {lapTimes
             ? `Completed valid ${timeKind} times. Green segments mean faster, red means slower, and neutral means unchanged. Purple points mark ${timeKind}s that set the session fastest at the time; the larger point marks the session PB. Deleted, out-lap and untimed entries break the line.`
             : "Completed-lap values in seconds. Green segments mean a closing gap, red means a growing gap, and neutral means unchanged. Lines break at missing values or changed reference cars. Pit markers show reported pit-lane exits."}
-          {" "}The table below has exact values.
+          {" "}The horizontal axis shows laps; the vertical axis shows {lapTimes ? "time" : "seconds"}, with smaller values higher. The table below has exact values.
         </desc>
         {safetyCarPeriods.map((period, index) => (
           <rect
@@ -85,12 +94,9 @@ export function TimingHistoryChart({
             <title>{`${period.label === "SC" ? "Safety car" : "Virtual safety car"} during laps ${Math.floor(period.from) + 1}–${Math.ceil(period.to)}`}</title>
           </rect>
         ))}
-        {[min, max].map((value) => (
+        {timeTicks.map((value) => (
           <g key={value} className="text-muted">
             <line x1={left} x2={width - right} y1={y(value)} y2={y(value)} stroke="currentColor" className="opacity-20" />
-            <text x={left - axisLabelGap} y={y(value)} dominantBaseline="middle" textAnchor="end" fill="currentColor" className="text-caption">
-              {lapTimes ? formatTimeSeconds(value) : value.toFixed(1)}
-            </text>
           </g>
         ))}
         {pitMarkers.map((marker, index) => (
@@ -144,15 +150,36 @@ export function TimingHistoryChart({
             })}
           </g>
         ))}
-        <g className="text-caption text-muted" fill="currentColor">
-          {firstLap === lastLap ? (
-            <text x={x(firstLap)} y={height - right} textAnchor="middle">Lap {firstLap}</text>
-          ) : (
-            <>
-              <text x={left} y={height - right}>{firstLap === 0 ? "Start" : `Lap ${firstLap}`}</text>
-              <text x={width - right} y={height - right} textAnchor="end">Lap {lastLap}</text>
-            </>
-          )}
+        <g role="group" aria-label="Time axis" className="text-caption text-muted" fill="currentColor">
+          <line x1={left} x2={left} y1={top} y2={height - bottom} stroke="currentColor" />
+          <text x={left} y={top - axisLabelGap} className="text-tiny font-bold">
+            {lapTimes ? "Time" : `${label} (s)`}
+          </text>
+          {timeTicks.map((value) => (
+            <g key={value}>
+              <line x1={left - axisTickLength} x2={left} y1={y(value)} y2={y(value)} stroke="currentColor" />
+              <text x={left - axisTickLength - axisLabelGap} y={y(value)} dominantBaseline="middle" textAnchor="end">
+                {lapTimes ? formatTimeSeconds(value) : value.toFixed(1)}
+              </text>
+            </g>
+          ))}
+        </g>
+        <g role="group" aria-label="Lap axis" className="text-caption text-muted" fill="currentColor">
+          <line x1={left} x2={width - right} y1={height - bottom} y2={height - bottom} stroke="currentColor" />
+          {lapTicks.map((lap) => (
+            <g key={lap}>
+              <line x1={x(lap)} x2={x(lap)} y1={height - bottom} y2={height - bottom + axisTickLength} stroke="currentColor" />
+              <text
+                x={x(lap)}
+                y={height - bottom + axisTickLength + axisLabelGap}
+                dominantBaseline="hanging"
+                textAnchor={firstLap === lastLap ? "middle" : lap === firstLap ? "start" : lap === lastLap ? "end" : "middle"}
+              >
+                {lap === 0 ? "Start" : `Lap ${lap}`}
+              </text>
+            </g>
+          ))}
+          <text x={left + plotWidth / 2} y={height - axisLabelGap} textAnchor="middle" className="text-tiny font-bold">Lap</text>
         </g>
       </svg>
     </figure>

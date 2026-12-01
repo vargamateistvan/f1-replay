@@ -863,15 +863,18 @@ export const TIMING_HISTORY_CLOSE_DELAY_MS = 150;
 export const TIMING_HISTORY_VIEWPORT_PAD = 12;
 export const TIMING_HISTORY_TREND = {
   width: 360,
-  height: 128,
-  left: 46,
+  height: 160,
+  left: 54,
   lapTimeLeft: 70,
   right: 12,
-  top: 12,
-  bottom: 24,
+  top: 24,
+  bottom: 44,
   pointRadius: 2,
   bestPointRadius: 4,
   axisLabelGap: 6,
+  axisTickLength: 4,
+  maxLapTicks: 5,
+  timeTickCount: 3,
   minRangeSeconds: 1,
   rangePaddingFraction: 0.1,
 } as const;
