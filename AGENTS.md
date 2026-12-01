@@ -604,6 +604,7 @@ Live sessions:
 - Show real-time leaderboard updates.
 - `useOpenF1LiveMqtt` (mounted by `RaceWeekend`) subscribes to OpenF1 MQTT topics (`v1/position`, `v1/intervals`, `v1/laps`, `v1/pit`, `v1/stints`, `v1/race_control`, `v1/team_radio`, `v1/weather`, `v1/overtakes`) and merges rows into the same query keys via `setQueryData`. Needs `VITE_OPENF1_MQTT_*` credentials; polling remains the fallback. MQTT-only data is not persisted (Pitfall 7).
 - Optional shared event history collects timing and event MQTT topics independently of viewers, retains them for six hours after the scheduled session end, and hydrates the same query caches via `useLiveHistory`. GPS and car telemetry are excluded. History is best-effort and always warns that events may be missing; it does not supply driver metadata or bypass the live REST access gate. Enablement, credentials, limits and deployment are documented in `proxy/README.md`.
+- Joining an in-progress live session without a timed link starts playback at 1x at the live edge. Once available history and event feeds settle, a single catch-up summary shows earlier events without stopping playback; it respects the catch-up setting and is independent of toast filters. Timed links retain their requested playhead.
 
 Historical sessions:
 

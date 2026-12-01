@@ -318,6 +318,14 @@ export default function RaceWeekend() {
   const [yearParam] = useNumberParam("year", DEFAULT_YEAR);
   const [meetingKey] = useNumberParam("meeting", null);
   const [sessionKey] = useNumberParam("session", null);
+  const initialTimedLinkRef = useRef(new URLSearchParams(window.location.search).has("t"));
+  const liveJoinRef = useRef<{
+    sessionKey: number | null;
+    firstSelection: boolean;
+    attempted: boolean;
+    cutoff: number | null;
+    summarized: boolean;
+  }>({ sessionKey: null, firstSelection: true, attempted: false, cutoff: null, summarized: false });
 
   // Main view driven by the Nav's view tab buttons.
   // Clamp to valid values so old `?view=map` deep links fall back gracefully.
@@ -867,7 +875,7 @@ export default function RaceWeekend() {
   const shouldTrackToasts = currentView === "tracker";
   const shouldBuildCommentaryMoments = currentView === "commentary";
   const shouldBuildToastEvents =
-    shouldTrackToasts || shouldBuildCommentaryMoments;
+    shouldTrackToasts || shouldBuildCommentaryMoments || live;
   const lapLookup = useMemo(
     () => buildLapLookup(laps.data, sessionStartMs),
     [laps.data, sessionStartMs],
@@ -1744,7 +1752,57 @@ export default function RaceWeekend() {
     summary: catchupSummary,
     dismiss: dismissCatchup,
     skipNextSeek: skipWelcomeCatchup,
+    showEarlierEvents,
   } = useCatchupSummary(filteredToastEvents, t);
+
+  useEffect(() => {
+    const join = liveJoinRef.current;
+    if (join.sessionKey !== sessionKey) {
+      const firstSelection = join.sessionKey === null && join.firstSelection;
+      liveJoinRef.current = {
+        sessionKey,
+        firstSelection,
+        attempted: false,
+        cutoff: null,
+        summarized: false,
+      };
+      dismissCatchup();
+    }
+    const current = liveJoinRef.current;
+    if (sessionKey === null || !session || current.attempted) return;
+    current.attempted = true;
+    const now = Date.now();
+    const timeline = useTimeline.getState();
+    if (current.firstSelection && initialTimedLinkRef.current) {
+      if (timeline.t !== t) skipWelcomeCatchup();
+      return;
+    }
+    if (
+      !live || now <= sessionStartMs || now >= sessionEndMs || replayUnavailable ||
+      timeline.t !== 0 || timeline.playing
+    ) return;
+    current.cutoff = now - sessionStartMs;
+    skipWelcomeCatchup();
+    timeline.setSpeed(1);
+    timeline.setT(current.cutoff);
+    timeline.setPlaying(true);
+  }, [sessionKey, session, live, sessionStartMs, sessionEndMs, replayUnavailable, dismissCatchup, skipWelcomeCatchup, t]);
+
+  useEffect(() => {
+    const join = liveJoinRef.current;
+    if (join.sessionKey !== sessionKey || join.cutoff === null || join.summarized ||
+        liveHistory === "loading" || !coreSettled ||
+        (!accessDenied && (!secondaryEnabled ||
+          [stints, pits, overtakes, teamRadio].some((query) => query.isPending || query.isFetching)))) return;
+    join.summarized = true;
+    if (catchupSummaryEnabled) {
+      const notice = liveHistory === "incomplete" || liveHistory === "unavailable" || liveHistory === "disabled"
+        ? "Shared live event history may be incomplete; some earlier events may be missing."
+        : undefined;
+      showEarlierEvents(toastEvents, join.cutoff, notice);
+    }
+  }, [sessionKey, liveHistory, coreSettled, accessDenied, secondaryEnabled, stints, pits,
+    overtakes, teamRadio, catchupSummaryEnabled, showEarlierEvents, toastEvents]);
 
   const effectiveDuration = durationMs || DEFAULT_SESSION_MS;
 
@@ -1818,7 +1876,7 @@ export default function RaceWeekend() {
     return latestMs > chequeredMs ? latestMs : null;
   }, [isRaceSession, chequeredMs, sessionStartMs, timedLaps, timedTeamRadio]);
 
-  const playbackDurationMs: number =
+  const recordedDurationMs: number =
     isRaceSession && chequeredMs !== null && postRaceDurationMs !== null
       ? postRaceDurationMs
       : isRaceSession && chequeredMs !== null
@@ -1826,6 +1884,9 @@ export default function RaceWeekend() {
         : !isRaceSession && latestDataMs !== null
           ? Math.max(latestDataMs, effectiveDuration)
           : effectiveDuration;
+  const playbackDurationMs = live && Date.now() < sessionEndMs
+    ? Math.max(recordedDurationMs, effectiveDuration)
+    : recordedDurationMs;
   const trackStatusSegments = useMemo(
     () => buildTrackStatusSegments(raceControl.data ?? [], sessionStartMs, playbackDurationMs),
     [raceControl.data, sessionStartMs, playbackDurationMs],

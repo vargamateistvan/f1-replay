@@ -9,7 +9,7 @@ import type { Driver, Lap, Location, RaceControl, Session, Weather } from "@/api
 import { TOUR_VERSION } from "@/constants";
 import * as motion from "@/lib/motion";
 import { useSettings } from "@/stores/settings";
-import { useTimeline } from "@/timeline/clock";
+import { startClock, stopClock, useTimeline } from "@/timeline/clock";
 import { startLightsWindow } from "@/timeline/startLights";
 import { locationChunkIndexFor } from "@/hooks/useLocationChunks";
 import { lapsQueryKey } from "@/hooks/queryKeys";
@@ -100,6 +100,7 @@ describe("progressive replay startup", () => {
       trackerTimingMobileCarData: false, leaderboardTelemetry: false,
       mapShowPitLaneStatus: false,
       mapShowPitRejoin: true, mapShowPitNowWidget: true,
+      catchupSummaryEnabled: true, toastsEnabled: true,
     });
     vi.spyOn(motion, "motionEnabled").mockReturnValue(false);
     vi.spyOn(api, "sessions").mockResolvedValue([session]);
@@ -119,8 +120,10 @@ describe("progressive replay startup", () => {
   });
 
   afterEach(() => {
+    stopClock();
     client.clear();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   function renderReplay(entry = "/?year=2024&meeting=456&session=123") {
@@ -711,6 +714,148 @@ describe("progressive replay startup", () => {
     await screen.findAllByText("Track preview");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(useSettings.getState().isTourOpen).toBe(false);
+    unmount();
+  });
+
+  function prepareLiveSession() {
+    const now = Date.now();
+    const liveSession = {
+      ...session,
+      date_start: new Date(now - 120_000).toISOString(),
+      date_end: new Date(now + 3_600_000).toISOString(),
+    };
+    client.setQueryData(["sessions", 456], [liveSession]);
+    vi.mocked(api.sessions).mockResolvedValue([liveSession]);
+    return liveSession;
+  }
+
+  it("starts live playback while history loads, then summarizes only earlier events", async () => {
+    const liveSession = prepareLiveSession();
+    useSettings.setState({ toastsEnabled: false, catchupSummaryDefaultFilters: ["flag"] });
+    let resolveHistory!: (response: Response) => void;
+    vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>((resolve) => { resolveHistory = resolve; })));
+    const { unmount } = renderReplay("/?year=2024&meeting=456&session=123&view=leaderboard");
+    await waitFor(() => expect(useTimeline.getState().playing).toBe(true));
+    const joinedAt = useTimeline.getState().t;
+    expect(joinedAt).toBeGreaterThanOrEqual(120_000);
+    expect(useTimeline.getState().speed).toBe(1);
+    expect(screen.queryByRole("dialog", { name: "While you were away" })).not.toBeInTheDocument();
+
+    const start = Date.parse(liveSession.date_start);
+    const row = (offset: number, message: string) => ({
+      session_key: 123, meeting_key: 456, date: new Date(start + offset).toISOString(),
+      category: "Flag", flag: "YELLOW", message, driver_number: null,
+      lap_number: null, qualifying_phase: null, scope: "Track", sector: null,
+    });
+    await act(async () => resolveHistory(Response.json({
+      events: [
+        { sequence: 1, topic: "v1/race_control", payload: row(10_000, "Earlier yellow flag") },
+        { sequence: 2, topic: "v1/race_control", payload: row(300_000, "Future yellow flag") },
+      ],
+      nextCursor: 2, hasMore: false, incomplete: true,
+    })));
+    const dialog = await screen.findByRole("dialog", { name: "While you were away" });
+    expect(within(dialog).getByText("Earlier yellow flag")).toBeInTheDocument();
+    expect(within(dialog).queryByText("Future yellow flag")).not.toBeInTheDocument();
+    expect(within(dialog).getByText(/history may be incomplete/i)).toBeInTheDocument();
+
+    const frames: ((time: number) => void)[] = [];
+    vi.stubGlobal("requestAnimationFrame", (callback: (time: number) => void) => {
+      frames.push(callback);
+      return frames.length;
+    });
+    vi.stubGlobal("cancelAnimationFrame", () => {});
+    startClock();
+    act(() => {
+      for (const time of [0, 16, 32, 48]) frames.shift()?.(time);
+    });
+    expect(useTimeline.getState().t).toBeGreaterThan(joinedAt);
+    expect(useTimeline.getState().playing).toBe(true);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Dismiss" }));
+    expect(screen.queryByRole("dialog", { name: "While you were away" })).not.toBeInTheDocument();
+    unmount();
+  });
+
+  it("preserves a timed link in a live session", async () => {
+    const liveSession = prepareLiveSession();
+    client.setQueryData(["raceControl", 123], [{
+      session_key: 123, meeting_key: 456, date: liveSession.date_start,
+      category: "Flag", flag: "YELLOW", message: "Earlier yellow flag",
+      driver_number: null, lap_number: null, qualifying_phase: null, scope: "Track", sector: null,
+    }]);
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 404 })));
+    const { unmount } = renderReplay("/?year=2024&meeting=456&session=123&t=90");
+    await screen.findAllByText("Track preview");
+    expect(useTimeline.getState().t).toBe(90_000);
+    expect(useTimeline.getState().playing).toBe(false);
+    expect(screen.queryByRole("dialog", { name: "While you were away" })).not.toBeInTheDocument();
+    unmount();
+  });
+
+  it("starts live without a summary when the catch-up setting is disabled", async () => {
+    const liveSession = prepareLiveSession();
+    useSettings.setState({ catchupSummaryEnabled: false });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({
+      events: [{
+        sequence: 1, topic: "v1/race_control", payload: {
+          session_key: 123, date: liveSession.date_start, message: "Yellow flag",
+          flag: "YELLOW", driver_number: null, lap_number: null,
+        },
+      }],
+      nextCursor: 1, hasMore: false, incomplete: true,
+    })));
+    const { unmount } = renderReplay();
+    await waitFor(() => expect(screen.getByText(/history may be incomplete/i)).toBeInTheDocument());
+    await waitFor(() => expect(api.teamRadio).toHaveBeenCalled());
+    expect(useTimeline.getState().playing).toBe(true);
+    expect(screen.queryByRole("dialog", { name: "While you were away" })).not.toBeInTheDocument();
+    unmount();
+  });
+
+  it("uses available events and warns in the summary when shared history fails", async () => {
+    const liveSession = prepareLiveSession();
+    useSettings.setState({ catchupSummaryDefaultFilters: ["flag"] });
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 503 })));
+    vi.mocked(api.raceControl).mockResolvedValue([{
+      session_key: 123, meeting_key: 456, date: liveSession.date_start,
+      category: "Flag", flag: "YELLOW", message: "Earlier yellow flag",
+      driver_number: null, lap_number: null, qualifying_phase: null, scope: "Track", sector: null,
+    }]);
+    const { unmount } = renderReplay();
+    const dialog = await screen.findByRole("dialog", { name: "While you were away" });
+    expect(within(dialog).getByText("Earlier yellow flag")).toBeInTheDocument();
+    expect(within(dialog).getByText(/history may be incomplete/i)).toBeInTheDocument();
+    expect(useTimeline.getState().playing).toBe(true);
+    unmount();
+  });
+
+  it("does not show an empty live catch-up summary", async () => {
+    prepareLiveSession();
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({
+      events: [], nextCursor: 0, hasMore: false, incomplete: false,
+    })));
+    const { unmount } = renderReplay();
+    await waitFor(() => expect(api.teamRadio).toHaveBeenCalled());
+    await waitFor(() => expect(useTimeline.getState().playing).toBe(true));
+    expect(screen.queryByRole("dialog", { name: "While you were away" })).not.toBeInTheDocument();
+    unmount();
+  });
+
+  it.each(["before", "after"] as const)("does not auto-start %s the scheduled session", async (when) => {
+    const now = Date.now();
+    const scheduled = {
+      ...session,
+      date_start: new Date(now + (when === "before" ? 60_000 : -120_000)).toISOString(),
+      date_end: new Date(now + (when === "before" ? 120_000 : -1_000)).toISOString(),
+    };
+    client.setQueryData(["sessions", 456], [scheduled]);
+    vi.mocked(api.sessions).mockResolvedValue([scheduled]);
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 404 })));
+    const { unmount } = renderReplay();
+    await screen.findAllByText("Track preview");
+    expect(useTimeline.getState().t).toBe(0);
+    expect(useTimeline.getState().playing).toBe(false);
     unmount();
   });
 

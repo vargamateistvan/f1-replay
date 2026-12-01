@@ -5,7 +5,7 @@ import { lapsQueryKey } from "./queryKeys";
 import { mergeRows, TOPIC_TO_QUERY, type MqttPayload } from "./useOpenF1LiveMqtt";
 
 type Topic = keyof typeof TOPIC_TO_QUERY;
-type Status = "disabled" | "ready" | "incomplete" | "unavailable";
+type Status = "loading" | "disabled" | "ready" | "incomplete" | "unavailable";
 type History = Map<Topic, MqttPayload[]>;
 
 interface HistoryPage {
@@ -87,15 +87,19 @@ function historyIdentity(topic: Topic, row: MqttPayload): string | null {
 
 export function useLiveHistory(sessionKey: number | null, isLive: boolean): Status {
   const client = useQueryClient();
-  const [status, setStatus] = useState<Status>("disabled");
+  const [state, setState] = useState<{ sessionKey: number | null; status: Status }>({
+    sessionKey: null,
+    status: "disabled",
+  });
 
   useEffect(() => {
     if (!isLive || sessionKey === null) {
-      setStatus("disabled");
+      setState({ sessionKey, status: "disabled" });
       return;
     }
-    setStatus("disabled");
+    setState({ sessionKey, status: "loading" });
     const selectedSessionKey = sessionKey;
+    const setStatus = (status: Status) => setState({ sessionKey: selectedSessionKey, status });
     const base = (import.meta.env.VITE_OPENF1_API_BASE as string | undefined) ??
       "https://proxy.f1replay.app/v1";
     const url = new URL("/live-history", base);
@@ -161,5 +165,6 @@ export function useLiveHistory(sessionKey: number | null, isLive: boolean): Stat
     };
   }, [client, isLive, sessionKey]);
 
-  return status;
+  if (!isLive || sessionKey === null) return "disabled";
+  return state.sessionKey === sessionKey ? state.status : "loading";
 }

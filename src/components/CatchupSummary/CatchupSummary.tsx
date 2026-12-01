@@ -494,6 +494,11 @@ export function CatchupSummary({
         />
 
         <div className="min-h-0 overflow-y-auto">
+          {summary.notice && (
+            <p role="status" className="border-b border-panel px-4 py-3 text-body text-yellow-fg sm:px-5">
+              {summary.notice}
+            </p>
+          )}
           {presentKinds.length > 0 && (
             <div className="flex flex-wrap gap-1.5 border-b border-panel px-4 py-3 sm:px-5">
               {presentKinds.map((kind) => {

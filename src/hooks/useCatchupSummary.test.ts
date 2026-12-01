@@ -77,4 +77,13 @@ describe("useCatchupSummary", () => {
     rerender({ t: 90_000, rows: events });
     expect(result.current.summary?.events).toEqual(events);
   });
+
+  it("summarizes earlier events up to the join time, including session start", () => {
+    const { result } = renderHook(() => useCatchupSummary([], 0));
+    const atStart = { ...events[0], ms: 0 };
+    act(() => result.current.showEarlierEvents([atStart, ...events], 70_000));
+    expect(result.current.summary).toEqual({
+      fromMs: 0, toMs: 70_000, events: [atStart, events[0], events[1]],
+    });
+  });
 });
