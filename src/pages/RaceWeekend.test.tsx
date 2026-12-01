@@ -15,6 +15,7 @@ import { locationChunkIndexFor } from "@/hooks/useLocationChunks";
 import { lapsQueryKey } from "@/hooks/queryKeys";
 import * as media from "@/hooks/useMediaQuery";
 import * as map3dAvailability from "@/components/TrackMap3D/availability";
+import { CommentaryPanels } from "@/components/CommentaryPanels/CommentaryPanels";
 import RaceWeekend from "./RaceWeekend";
 
 vi.mock("@/components/TrackMap/TrackMap", () => ({
@@ -73,7 +74,7 @@ vi.mock("@/components/AppTour/AppTour", () => ({
   AppTour: () => <div>Optional guided tour</div>,
 }));
 vi.mock("@/components/CommentaryPanels/CommentaryPanels", () => ({
-  CommentaryPanels: () => <div>Commentary feed</div>,
+  CommentaryPanels: vi.fn(() => <div>Commentary feed</div>),
 }));
 
 const session: Session = {
@@ -88,6 +89,7 @@ describe("progressive replay startup", () => {
   let client: QueryClient;
 
   beforeEach(() => {
+    vi.mocked(CommentaryPanels).mockImplementation(() => <div>Commentary feed</div>);
     client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     client.setQueryData(["sessions", 456], [session]);
     useTimeline.getState().reset();
@@ -289,6 +291,36 @@ describe("progressive replay startup", () => {
       name: "Replay from race control message: TRACK CLEAR",
     })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Elapsed" })).toBeInTheDocument();
+    unmount();
+  });
+
+  it("keeps every driver's race-control messages visible when a driver is selected", async () => {
+    const actual = await vi.importActual<typeof import("@/components/CommentaryPanels/CommentaryPanels")>(
+      "@/components/CommentaryPanels/CommentaryPanels",
+    );
+    vi.mocked(CommentaryPanels).mockImplementation(actual.CommentaryPanels);
+    useSettings.setState({ replayWelcomeSeen: true });
+    const drivers: Driver[] = [1, 16].map((driver_number) => ({
+      driver_number, broadcast_name: `DRIVER ${driver_number}`,
+      full_name: `Driver ${driver_number}`, name_acronym: `D${driver_number}`,
+      first_name: "Driver", last_name: String(driver_number),
+      team_name: "Test team", team_colour: "3671C6", headshot_url: null,
+      country_code: null, session_key: 123, meeting_key: 456,
+    }));
+    const rows: RaceControl[] = drivers.map(({ driver_number }) => ({
+      date: session.date_start, session_key: 123, meeting_key: 456,
+      category: "Flag", flag: "BLUE", scope: "Driver", sector: null,
+      driver_number, lap_number: 1, qualifying_phase: null,
+      message: `WAVED BLUE FLAG FOR CAR ${driver_number}`,
+    }));
+    client.setQueryData(["drivers", 123], drivers);
+    client.setQueryData(["raceControl", 123], rows);
+    vi.mocked(api.drivers).mockResolvedValue(drivers);
+    vi.mocked(api.raceControl).mockResolvedValue(rows);
+    const { unmount } = renderReplay("/?year=2024&meeting=456&session=123&view=commentary&focus=1");
+    expect(await screen.findByText("WAVED BLUE FLAG FOR CAR 1")).toBeInTheDocument();
+    expect(await screen.findByText("WAVED BLUE FLAG FOR CAR 16")).toBeInTheDocument();
+    expect(screen.queryByText("driver filter active")).not.toBeInTheDocument();
     unmount();
   });
 

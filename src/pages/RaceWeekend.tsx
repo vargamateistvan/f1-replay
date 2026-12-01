@@ -3493,8 +3493,6 @@ export default function RaceWeekend() {
                 raceStartMs={isRaceSession ? lightsOutMs : null}
                 toastEvents={toastEvents}
                 showAllItems={commentaryTimeMode === "all"}
-                focusDriver={focusDriver}
-                onClearFocus={clearFocusSelection}
                 onPlayWindow={(startMs, endMs) => {
                   trackEvent("raceweekend_commentary_play_window", {
                     start_ms: Math.round(startMs),

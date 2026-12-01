@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import type { RaceControl as RaceControlEntry, Driver } from "@/api/types";
 import { downloadEndpointCsv } from "@/api/client";
 import { useSettings } from "@/stores/settings";
-import { teamColor } from "@/utils/color";
 import {
   normalizeRaceControl,
   groupEventsByLap,
@@ -13,7 +12,6 @@ import {
 } from "@/timeline/raceControl";
 import { isPracticeSession } from "@/utils/session";
 import {
-  COMMENTARY_ACCENT_CLASS,
   COMMENTARY_BUTTON_CLASS,
   COMMENTARY_EMPTY_CLASS,
   COMMENTARY_FEED_SCROLL_CLASS,
@@ -31,7 +29,6 @@ import {
 import { Chip } from "@/components/UI";
 import { DEFAULT_FLAG_CONFIG, FLAG_CONFIG } from "./flagConfig";
 import { raceControlEventAccent, raceControlEventBadge } from "./eventStyle";
-import { TOKEN_HEX } from "@/designTokens";
 import { RACE_CONTROL_FILTER_GROUPS } from "@/constants";
 
 // ─── Visual config ───────────────────────────────────────────────────────────
@@ -76,8 +73,6 @@ interface Props {
   readonly sessionStartMs: number;
   readonly showAllItems?: boolean;
   readonly drivers?: Driver[];
-  readonly focusDriver?: number | null;
-  readonly onClearFocus?: () => void;
   readonly onJump?: (ms: number) => void;
 }
 
@@ -91,8 +86,6 @@ export function RaceControlFeed({
   sessionStartMs,
   showAllItems = false,
   drivers = [],
-  focusDriver = null,
-  onClearFocus,
   onJump,
 }: Props) {
   const showCsvExportButtons = useSettings((s) => s.showCsvExportButtons);
@@ -177,17 +170,11 @@ export function RaceControlFeed({
       .filter((e) => enabledKinds.has(e.kind))
       .filter(
         (e) =>
-          focusDriver === null ||
-          e.driverNumber === null ||
-          e.driverNumber === focusDriver,
-      )
-      .filter(
-        (e) =>
           !query ||
           e.description.toLowerCase().includes(query) ||
           e.title.toLowerCase().includes(query),
       );
-  }, [visibleEntries, enabledKinds, focusDriver, search]);
+  }, [visibleEntries, enabledKinds, search]);
 
   // Lap/phase groups — descending so newest is on top
   const phaseAt = useMemo(() => buildPhaseAtMsLookup(normalized), [normalized]);
@@ -219,7 +206,7 @@ export function RaceControlFeed({
   // not on every new event crossing the playhead.
   useEffect(() => {
     setRenderLimit(INITIAL_RENDER_LIMIT);
-  }, [sessionKey, focusDriver, search, activeGroups]);
+  }, [sessionKey, search, activeGroups]);
 
   const totalFilteredEvents = filteredEntries.length;
   const hasMoreEvents = totalFilteredEvents > renderLimit;
@@ -256,9 +243,6 @@ export function RaceControlFeed({
       return next;
     });
   };
-
-  const focusedDriver =
-    focusDriver !== null ? driverMap.get(focusDriver) : null;
 
   return (
     <div className={COMMENTARY_FEED_SCROLL_CLASS}>
@@ -323,38 +307,6 @@ export function RaceControlFeed({
           className={`ml-auto ${COMMENTARY_SEARCH_CLASS}`}
         />
       </div>
-
-      {/* ── Driver focus banner ────────────────────────────────── */}
-      {focusDriver !== null && (
-        <div className="relative flex items-center gap-2 border border-panel bg-surface py-1.5 pl-4 pr-2">
-          <span
-            aria-hidden="true"
-            className={COMMENTARY_ACCENT_CLASS}
-            style={{
-              backgroundColor: teamColor(focusedDriver?.team_colour, TOKEN_HEX.f1red),
-            }}
-          />
-          <span
-            className="text-caption font-black uppercase tracking-widest"
-            style={{ color: teamColor(focusedDriver?.team_colour, "#ffffff") }}
-          >
-            {focusedDriver?.name_acronym ?? `#${focusDriver}`}
-          </span>
-          <span className="text-tiny uppercase tracking-widest text-muted">
-            driver filter active
-          </span>
-          {onClearFocus && (
-            <button
-              type="button"
-              onClick={onClearFocus}
-              className={`ml-auto ${COMMENTARY_BUTTON_CLASS}`}
-              aria-label="Clear driver filter"
-            >
-              ✕ Clear
-            </button>
-          )}
-        </div>
-      )}
 
       {/* ── Lap-grouped feed ───────────────────────────────────── */}
       <div className="space-y-2">

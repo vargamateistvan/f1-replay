@@ -75,6 +75,8 @@ On desktop, the tracker puts a compact lap counter or session countdown and its 
 
 The Commentary view starts with its feed tabs, without a session information strip; its lap status and Elapsed/All control remain below the tabs.
 
+Commentary's Race Control feed always includes every driver, regardless of the tracker selection. Only its category chips, search, Elapsed/All mode and older-message pagination restrict the feed; driver-specific messages remain available in driver-event hover dialogs.
+
 Focused-driver telemetry follows `mapShowDriverHud` on every viewport. Desktop 2D/3D uses a compact top-left map widget with the same translucent surface, border, team-colour accent and small header as other map widgets; labels use `text-tiny`, values `text-caption`, and prominent speed/gear `text-compact`. RPM and pedals sit beside the speed trace. `focusedTelemetryOverlay` stacks it with pit-rejoin panels in 2D/3D; ring view embeds it inside `RingCenter` on every viewport, below the focused driver's gaps/tyres, without repeating identity/header. Phones retain the panel below the 2D/3D Track tab map, not below the timing table. It replaces the smaller in-map HUD; comparison drivers remain stacked and overflow telemetry scrolls within its overlay.
 
 Settings → Timing includes independent race-control and pit/tyre history dialog toggles (`timingRaceControlHistoryEnabled` / `timingPitHistoryEnabled`), both persisted and on by default. Disabling race-control history preserves the ticker's seek action; disabling pit history restores plain timing cells.

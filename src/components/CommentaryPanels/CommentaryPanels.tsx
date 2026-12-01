@@ -109,8 +109,6 @@ type Props = {
   raceStartMs?: number | null;
   toastEvents: ToastEvent[];
   showAllItems: boolean;
-  focusDriver: number | null;
-  onClearFocus?: () => void;
   onPlayWindow: (startMs: number, endMs: number) => void;
 };
 
@@ -136,8 +134,6 @@ type RenderContext = Readonly<{
   sessionTimeMs: number;
   sessionStartMs: number;
   showAllItems: boolean;
-  focusDriver: number | null;
-  onClearFocus?: () => void;
   keyMoments: KeyMoment[];
   raceChapters: ReturnType<typeof buildRaceChapters>;
   whatChangedSnapshots: ReturnType<typeof computeWhatChanged>;
@@ -160,10 +156,6 @@ function renderCommentaryTabContent(ctx: RenderContext): ReactNode {
             sessionStartMs={ctx.sessionStartMs}
             showAllItems={ctx.showAllItems}
             drivers={ctx.drivers}
-            focusDriver={ctx.focusDriver}
-            onClearFocus={
-              ctx.focusDriver !== null ? ctx.onClearFocus : undefined
-            }
             onJump={jumpTo}
           />
         </Suspense>
@@ -314,8 +306,6 @@ export function CommentaryPanels({
   raceStartMs = null,
   toastEvents,
   showAllItems,
-  focusDriver,
-  onClearFocus,
   onPlayWindow,
 }: Readonly<Props>) {
   const shouldBuildMoments = commentaryTab === "moments";
@@ -451,8 +441,6 @@ export function CommentaryPanels({
     sessionTimeMs,
     sessionStartMs,
     showAllItems,
-    focusDriver,
-    onClearFocus,
     keyMoments,
     raceChapters,
     whatChangedSnapshots,

@@ -72,9 +72,7 @@ describe("RaceControl", () => {
     expect(flagsChip).not.toHaveClass("bg-yellow-tint");
   });
 
-  it("covers empty states, filters, tracker and csv export", () => {
-    const onClearFocus = vi.fn();
-
+  it("covers empty states, filters and csv export", () => {
     const { rerender } = render(
       <RaceControlFeed
         entries={[]}
@@ -145,13 +143,10 @@ describe("RaceControl", () => {
         sessionTimeMs={60_000}
         sessionStartMs={Date.parse("2024-01-01T00:00:00.000Z")}
         drivers={drivers}
-        focusDriver={16}
-        onClearFocus={onClearFocus}
       />,
     );
 
     expect(screen.getAllByText("YELLOW").length).toBeGreaterThan(0);
-    expect(screen.getByText("driver filter active")).toBeInTheDocument();
     expect(screen.getByText("Lap 3")).toBeInTheDocument();
 
     expect(screen.getAllByText("Penalty").length).toBeGreaterThan(0);
@@ -160,11 +155,6 @@ describe("RaceControl", () => {
       target: { value: "nothing-here" },
     });
     expect(screen.getByText("No events match filters")).toBeInTheDocument();
-
-    fireEvent.click(
-      screen.getByRole("button", { name: "Clear driver filter" }),
-    );
-    expect(onClearFocus).toHaveBeenCalled();
 
     fireEvent.click(
       screen.getByRole("button", { name: "Export race control CSV" }),
