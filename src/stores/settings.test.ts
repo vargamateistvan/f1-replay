@@ -76,6 +76,20 @@ describe("forward event chips setting", () => {
   });
 });
 
+describe("next race weekend banner setting", () => {
+  it("defaults to off and preserves a saved opt-in", async () => {
+    useSettings.getState().reset();
+    localStorage.setItem("f1-replay-settings", JSON.stringify({ state: {}, version: 3 }));
+    await useSettings.persist.rehydrate();
+    expect(useSettings.getState().showNextRaceWeekendBanner).toBe(false);
+    useSettings.getState().setSetting("showNextRaceWeekendBanner", true);
+    await useSettings.persist.rehydrate();
+    expect(useSettings.getState().showNextRaceWeekendBanner).toBe(true);
+    useSettings.getState().reset();
+    expect(useSettings.getState().showNextRaceWeekendBanner).toBe(false);
+  });
+});
+
 describe("sector marker setting", () => {
   it("defaults existing users to on, persists and transfers opt-out, and resets to on", async () => {
     useSettings.getState().reset();

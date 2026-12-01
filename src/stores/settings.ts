@@ -327,7 +327,7 @@ export const SETTINGS_DEFAULTS: AppSettings = {
     "radio",
   ],
   showCsvExportButtons: true,
-  showNextRaceWeekendBanner: true,
+  showNextRaceWeekendBanner: false,
   lightMode: false,
   amplitudeSessionReplayEnabled: true,
   metricSystem: "metric",
