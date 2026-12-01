@@ -62,6 +62,20 @@ describe("ring settings", () => {
   });
 });
 
+describe("forward event chips setting", () => {
+  it("defaults missing preferences to off while preserving an explicit opt-in", async () => {
+    useSettings.getState().reset();
+    localStorage.setItem("f1-replay-settings", JSON.stringify({ state: {}, version: 3 }));
+    await useSettings.persist.rehydrate();
+    expect(useSettings.getState().showPlaybackEventChips).toBe(false);
+    useSettings.getState().setSetting("showPlaybackEventChips", true);
+    await useSettings.persist.rehydrate();
+    expect(useSettings.getState().showPlaybackEventChips).toBe(true);
+    useSettings.getState().reset();
+    expect(useSettings.getState().showPlaybackEventChips).toBe(false);
+  });
+});
+
 describe("sector marker setting", () => {
   it("defaults existing users to on, persists and transfers opt-out, and resets to on", async () => {
     useSettings.getState().reset();

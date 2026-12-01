@@ -316,7 +316,7 @@ export const SETTINGS_DEFAULTS: AppSettings = {
   showCoffeeWidget: true,
   defaultSpeed: 4,
   showPlaybackSpeedControls: true,
-  showPlaybackEventChips: true,
+  showPlaybackEventChips: false,
   catchupSummaryEnabled: true,
   catchupSummaryDefaultFilters: [
     "penalty",
