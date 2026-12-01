@@ -76,6 +76,8 @@ describe("PitFeed", () => {
   it("shows the leaderboard tyre badge for the stint after each stop", () => {
     renderPitFeed(stints);
 
+    expect(screen.getByText("Stop 2.5")).toBeInTheDocument();
+    expect(screen.getByText("Lane 22.0")).toBeInTheDocument();
     expect(screen.getByText("2")).toBeInTheDocument();
     expect(screen.getByText("S")).toBeInTheDocument();
     expect(screen.getByTitle("SOFT · 2 laps old")).toBeInTheDocument();

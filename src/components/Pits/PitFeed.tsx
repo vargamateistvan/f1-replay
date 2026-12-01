@@ -222,12 +222,12 @@ export function PitFeed({
                       <>
                         {stop !== null && (
                           <span className="text-fg/90">
-                            Stop {formatPitDuration(stop) ?? "--:--:---"}
+                            Stop {formatPitDuration(stop) ?? "—"}
                           </span>
                         )}
                         {lane !== null && (
                           <span className="text-fg/70">
-                            Lane {formatPitDuration(lane) ?? "--:--:---"}
+                            Lane {formatPitDuration(lane) ?? "—"}
                           </span>
                         )}
                         {nextStint && (

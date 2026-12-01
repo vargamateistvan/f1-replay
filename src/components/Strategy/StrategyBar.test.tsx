@@ -138,7 +138,7 @@ describe("StrategyBar", () => {
     expect(screen.getAllByText("LEC").length).toBeGreaterThan(0);
     expect(screen.getByText("Pit")).toBeInTheDocument();
     expect(screen.getByText("Tyre")).toHaveAttribute("title", "Laps on the current tyre");
-    expect(screen.getByTitle(/Pit L2/)).toBeInTheDocument();
+    expect(screen.getByTitle("Pit L2 (2.5)")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Elapsed" }));
     expect(screen.getByRole("button", { name: "All" })).toBeInTheDocument();

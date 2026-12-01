@@ -207,7 +207,7 @@ describe("CatchupSummary — rework", () => {
         id: "pit1",
         ms: 120_000,
         kind: "pit",
-        payload: { driverNumber: 16, lapNumber: 12, pitDuration: null },
+        payload: { driverNumber: 16, lapNumber: 12, pitDuration: 23.54 },
       },
       {
         id: "fl1",
@@ -238,6 +238,7 @@ describe("CatchupSummary — rework", () => {
     );
     expect(screen.getByText(/Lap 12–15 · 6 min/)).toBeInTheDocument();
     expect(screen.getByText("Lap 12")).toBeInTheDocument();
+    expect(screen.getByText("23.5 stop")).toBeInTheDocument();
     const lap15Group = screen.getByText("Lap 15").parentElement;
     expect(lap15Group?.querySelectorAll("[data-commentary-row]")).toHaveLength(2);
   });

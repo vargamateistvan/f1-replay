@@ -607,7 +607,7 @@ function PitToast({
           </span>
           {p.pitDuration !== null && (
             <span className="shrink-0 text-fg/70 text-small font-mono tabular-nums">
-              {formatPitDuration(p.pitDuration) ?? "--:--:---"}
+              {formatPitDuration(p.pitDuration) ?? "—"}
             </span>
           )}
           {(p.tyreOff || p.tyreOn) && (

@@ -339,7 +339,7 @@ function CatchupEventRow(props: Readonly<RowProps>) {
               <>
                 {hasDuration && (
                   <span className="text-fg/70">
-                    {formatPitDuration(p.pitDuration!) ?? "--:--:---"} stop
+                    {formatPitDuration(p.pitDuration!) ?? "—"} stop
                   </span>
                 )}
                 {hasTyres && (

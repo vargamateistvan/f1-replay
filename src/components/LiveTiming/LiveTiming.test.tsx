@@ -310,7 +310,7 @@ describe("LiveTiming", () => {
     expect(lap11.compareDocumentPosition(lap10) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(lap10.compareDocumentPosition(session) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(within(lap10.parentElement!).getAllByText("Team radio")).toHaveLength(1);
-    expect(within(lap10.parentElement!).getByText("Stop 2:400")).toBeInTheDocument();
+    expect(within(lap10.parentElement!).getByText("Stop 2.4")).toBeInTheDocument();
     expect(within(dialog).queryByText("Lap 20")).not.toBeInTheDocument();
     expect(within(dialog).getAllByText("Team radio")).toHaveLength(3);
   });
@@ -380,8 +380,8 @@ describe("LiveTiming", () => {
       fireEvent.mouseEnter(trigger);
       const dialog = screen.getByRole("dialog", { name: "Pit stops for VER" });
       expect(within(dialog).getByText("Lap 10")).toBeInTheDocument();
-      expect(within(dialog).getByText("Stop 2:400")).toBeInTheDocument();
-      expect(within(dialog).getByText("Lane 23:500")).toBeInTheDocument();
+      expect(within(dialog).getByText("Stop 2.4")).toBeInTheDocument();
+      expect(within(dialog).getByText("Lane 23.5")).toBeInTheDocument();
       expect(within(dialog).getByText("Stint 2 · L11–30")).toBeInTheDocument();
       expect(within(dialog).queryByText("Lap 11")).not.toBeInTheDocument();
       expect(within(dialog).queryByText("Lap 20")).not.toBeInTheDocument();

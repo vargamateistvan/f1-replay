@@ -321,7 +321,7 @@ export function StrategyBar({
                 return (
                   <div
                     key={i}
-                    title={`Pit L${p.lap_number}${stop !== null ? ` (${formatPitDuration(stop) ?? "--:--:---"})` : ""}`}
+                    title={`Pit L${p.lap_number}${stop !== null ? ` (${formatPitDuration(stop) ?? "—"})` : ""}`}
                     className="absolute -inset-y-0.5 z-20 w-px -translate-x-1/2 bg-fg/60"
                     style={{ left: `${lapPct(p.lap_number)}%` }}
                   />

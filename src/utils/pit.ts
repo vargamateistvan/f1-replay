@@ -1,5 +1,4 @@
 import type { Pit } from "@/api/types";
-import { formatTimeSeconds } from "@/utils/time";
 
 /**
  * Time the car was in the pit lane (seconds). OpenF1 renamed `pit_duration` to
@@ -10,10 +9,11 @@ export function laneDuration(p: Pit): number | null {
 }
 
 /**
- * Format a pit-stop duration with millisecond precision.
+ * Format a pit duration in seconds to one decimal place.
  */
 export function formatPitDuration(seconds: number | null): string | null {
-  return formatTimeSeconds(seconds);
+  if (seconds === null || !Number.isFinite(seconds)) return null;
+  return Math.max(0, seconds).toFixed(1);
 }
 
 /**
