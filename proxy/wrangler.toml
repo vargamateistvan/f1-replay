@@ -1,5 +1,5 @@
 name = "f1-replay-proxy"
-main = "src/index.ts"
+main = "src/worker.ts"
 compatibility_date = "2024-10-22"
 compatibility_flags = ["nodejs_compat"]
 
@@ -25,6 +25,10 @@ PUSH_PREFERENCES_ENABLED = "true"
 PUSH_DISCOVERY_ENABLED = "true"
 PUSH_DELIVERY_ENABLED = "true"
 CACHE_WARM_ENABLED = "true"
+LIVE_HISTORY_ENABLED = "false"
+# Backend-only renewable OAuth credentials (never VITE_*):
+# wrangler secret put OPENF1_USERNAME
+# wrangler secret put OPENF1_PASSWORD
 # Set OPENF1_API_KEY as a secret instead:
 #   wrangler secret put OPENF1_API_KEY
 # Leave this block here as documentation; secrets are not listed in wrangler.toml.
@@ -40,6 +44,15 @@ binding = "NOTIFICATIONS"
 database_name = "f1-replay-notifications"
 database_id = "15ce1018-320c-4f4a-ac19-e7e581c84285"
 migrations_dir = "migrations"
+
+# SQLite-backed Durable Objects are available on Workers Free.
+[[durable_objects.bindings]]
+name = "LIVE_HISTORY"
+class_name = "LiveHistoryCollector"
+
+[[migrations]]
+tag = "live-history-v1"
+new_sqlite_classes = ["LiveHistoryCollector"]
 
 [triggers]
 crons = ["* * * * *", "0 4 * * *"] # Discovery/dispatch and daily retention cleanup.

@@ -9,17 +9,19 @@ import {
 import { lapsQueryKey } from "./queryKeys";
 
 export type MqttPayload = {
-  _id?: number;
-  _key?: string;
+  _id?: number | null;
+  _key?: string | null;
   session_key?: number;
-  date?: string;
-  date_start?: string;
-  driver_number?: number;
-  lap_number?: number;
-  message?: string;
-  recording_url?: string;
-  overtaking_driver_number?: number;
-  overtaken_driver_number?: number;
+  date?: string | null;
+  date_start?: string | null;
+  driver_number?: number | null;
+  lap_number?: number | null;
+  stint_number?: number | null;
+  lap_start?: number | null;
+  message?: string | null;
+  recording_url?: string | null;
+  overtaking_driver_number?: number | null;
+  overtaken_driver_number?: number | null;
 };
 
 type TopicConfig = {
@@ -30,7 +32,7 @@ type TopicConfig = {
   maxRows?: number;
 };
 
-function parseTimestampOrMin(date: string | undefined): number {
+function parseTimestampOrMin(date: string | null | undefined): number {
   const ms = Date.parse(date ?? "");
   // Invalid dates sort to the front so they remain oldest in the merge order.
   // REST-backed query data is kept intact, and MQTT-only streams are only trimmed
@@ -38,7 +40,7 @@ function parseTimestampOrMin(date: string | undefined): number {
   return Number.isFinite(ms) ? ms : Number.NEGATIVE_INFINITY;
 }
 
-const TOPIC_TO_QUERY = {
+export const TOPIC_TO_QUERY = {
   "v1/position": {
     topic: "v1/position",
     queryKeyName: "positions",
@@ -88,7 +90,40 @@ const TOPIC_TO_QUERY = {
       `${row.date}_${row.overtaking_driver_number}_${row.overtaken_driver_number}`,
     buildSortKey: (row: MqttPayload) => parseTimestampOrMin(row.date),
   },
+  "v1/pit": {
+    topic: "v1/pit",
+    queryKeyName: "pits",
+    buildKey: (row: MqttPayload) =>
+      row._key ?? `${row.date}_${row.driver_number}`,
+    buildSortKey: (row: MqttPayload) => parseTimestampOrMin(row.date),
+  },
+  "v1/stints": {
+    topic: "v1/stints",
+    queryKeyName: "stints",
+    buildKey: (row: MqttPayload) =>
+      row._key ?? `${row.driver_number}_${row.stint_number}`,
+    buildSortKey: (row: MqttPayload) => row.lap_start ?? Number.NEGATIVE_INFINITY,
+  },
 } as const;
+
+export function mergeRows(
+  prev: MqttPayload[] | undefined,
+  incoming: readonly MqttPayload[],
+  config: Pick<TopicConfig, "buildKey" | "buildSortKey">,
+): MqttPayload[] {
+  const rows = new Map((prev ?? []).map((row) => [config.buildKey(row), row]));
+  for (const row of incoming) {
+    const key = config.buildKey(row);
+    const previous = rows.get(key);
+    if (previous?._id != null && row._id != null && previous._id > row._id) continue;
+    rows.set(key, { ...previous, ...row });
+  }
+  return [...rows.values()].sort((a, b) => {
+    const aTs = config.buildSortKey(a);
+    const bTs = config.buildSortKey(b);
+    return aTs === bTs ? 0 : aTs < bTs ? -1 : 1;
+  });
+}
 
 export function mergeRow(
   prev: MqttPayload[] | undefined,

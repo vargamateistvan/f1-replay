@@ -34,7 +34,7 @@
 | Race control / flags                              | `timeline/raceControl.ts`, `utils/raceControlFlags.ts`; the tracker places the latest-message ticker in a bar above each map view (and beside Timing quick settings on phones) |
 | Start lights / standing restarts                  | `timeline/startLights.ts` (`activeLightsOut`), `utils/standingRestart.ts`, `hooks/useStandingRestarts.ts`; 1x windows in `timeline/clock.ts` |
 | Side-panel feeds (RC, radio, pits, passes…)       | `components/CommentaryPanels/` (tabs: `rc` `radio` `pits` `passes` `moments` `chapters` `weather`) |
-| Live sessions                                     | `utils/live.ts`, polling in `hooks/useSession.ts`, MQTT push in `hooks/useOpenF1LiveMqtt.ts` |
+| Live sessions                                     | `utils/live.ts`, polling in `hooks/useSession.ts`, MQTT push in `hooks/useOpenF1LiveMqtt.ts`, shared event history in `hooks/useLiveHistory.ts` and `proxy/src/liveHistoryCollector.ts` |
 | Laps / Gap charts (tracker tabs `chart` / `gap`)  | `components/LapChart`, `components/GapChart`, shared `components/RaceChart`                  |
 | Tyre degradation / race pace                      | `utils/racePace.ts` (clean laps, per-stint fit), `components/TyreDeg` (tracker tab `deg`)    |
 | Undercut / overcut                                | `utils/undercut.ts` (`detectPitBattles`), shown in `PitFeed` rows + `undercut` toast         |
@@ -204,6 +204,7 @@ src/
     useReplayWelcome.ts — Optional first-use replay prompt, never an auto-opened tour; skips live/playing sessions, returning visitors and shared moment/focus/camera links
     useCircuitGeometry.ts — Lazy-loads baked circuit geometry JSON (static asset, bypasses the query cache)
     useOpenF1LiveMqtt.ts — Live sessions: OpenF1 MQTT topics → `setQueryData` into the polling queries' cache
+    useLiveHistory.ts   — Shared live event history pagination, cache hydration and incomplete-history status
     useAudioProgress.ts — 0–1 progress of an <audio> element (radio clips)
     useReleaseDate.ts   — Shared GitHub latest-release date (footer and Home About section)
     usePushNotifications.ts — Device push setup/reconciliation, permission on explicit gesture, test delivery and retryable unsubscribe; separate from replay toasts
@@ -305,7 +306,7 @@ src/
 Outside `src/`:
 
 ```
-proxy/                  — Cloudflare Worker: OpenF1 proxy + KV cache (own package.json, wrangler.toml; TTL table in proxy/README.md)
+proxy/                  — Cloudflare Worker: OpenF1 proxy + KV cache and opt-in SQLite Durable Object live event history (own package.json, wrangler.toml; setup and TTLs in proxy/README.md)
 scripts/                — Node build/bake scripts: sitemap + route shells + SEO validation, circuit/georef/pit-lane bakes,
                           fetch-highlights.mjs (YouTube highlights), bake-world-map.mjs (schedule map land), warm-proxy-cache.mjs, resolve-release-version.mjs
 public/                 — Static assets: sounds/, models/f1-car.glb, og-cover.png/svg, CNAME
@@ -601,7 +602,8 @@ Live sessions:
 - Stop polling an endpoint after HTTP 401/403; these are access restrictions, not transient loading failures. GPS auth failures also stop adjacent-chunk prefetch. When core access is denied and drivers/positions are unavailable, `RaceWeekend` pauses playback and shows an access-required state instead of loading/broken panels; usable cached timing remains available.
 - Skip IndexedDB persistence (`staleTime: 0` marks them stale on restore).
 - Show real-time leaderboard updates.
-- `useOpenF1LiveMqtt` (mounted by `RaceWeekend`) subscribes to OpenF1 MQTT topics (`v1/position`, `v1/intervals`, `v1/laps`, `v1/race_control`, `v1/team_radio`, `v1/weather`, `v1/overtakes`) and merges rows into the same query keys via `setQueryData` (capped at `LIVE_MQTT_MAX_ROWS`). Needs `VITE_OPENF1_MQTT_*` credentials; polling remains the fallback. MQTT-only data is not persisted (Pitfall 7).
+- `useOpenF1LiveMqtt` (mounted by `RaceWeekend`) subscribes to OpenF1 MQTT topics (`v1/position`, `v1/intervals`, `v1/laps`, `v1/pit`, `v1/stints`, `v1/race_control`, `v1/team_radio`, `v1/weather`, `v1/overtakes`) and merges rows into the same query keys via `setQueryData`. Needs `VITE_OPENF1_MQTT_*` credentials; polling remains the fallback. MQTT-only data is not persisted (Pitfall 7).
+- Optional shared event history collects timing and event MQTT topics independently of viewers, retains them for six hours after the scheduled session end, and hydrates the same query caches via `useLiveHistory`. GPS and car telemetry are excluded. History is best-effort and always warns that events may be missing; it does not supply driver metadata or bypass the live REST access gate. Enablement, credentials, limits and deployment are documented in `proxy/README.md`.
 
 Historical sessions:
 

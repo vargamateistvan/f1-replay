@@ -67,6 +67,8 @@ export const OPENF1_MQTT_CONNECT_TIMEOUT_MS = 10_000;
 // Keep this modest: MQTT updates are high frequency and query caches already hold
 // full-session data from REST. These caps protect memory in long live sessions.
 export const LIVE_MQTT_MAX_ROWS = 4_000;
+export const LIVE_HISTORY_POLL_MS = 5_000;
+export const LIVE_HISTORY_RETENTION_MS = 6 * 60 * 60 * 1000;
 
 // ── Track map (SVG) ─────────────────────────────────────────────────────────--
 export const MAP_WIDGET_GRID_SIZE = 8;

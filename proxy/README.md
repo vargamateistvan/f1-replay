@@ -2,6 +2,171 @@
 
 A Cloudflare Worker that proxies the [OpenF1 REST API](https://openf1.org/) and caches JSON responses in **Cloudflare KV**, eliminating browser-side rate-limit pressure (3 req/s, 30 req/min) and making historical sessions load instantly for every user.
 
+## Shared live MQTT history (opt-in, disabled by default)
+
+`src/worker.ts` exports the existing proxy and `LiveHistoryCollector`, a single
+globally named, SQLite-backed Durable Object. The existing minute cron uses the
+discovery calendar to start it **without any viewers**. It subscribes to exactly:
+
+```
+v1/laps v1/pit v1/stints v1/race_control v1/team_radio
+v1/overtakes v1/weather v1/position v1/intervals
+```
+
+There are no wildcard, GPS/location or `car_data` subscriptions. Only JSON
+objects for configured session keys are accepted; updates to an existing
+`_key` are preserved as separate events, not overwritten. Radio records contain
+URLs; audio is not downloaded or stored.
+
+### Setup and REST authentication boundary
+
+1. Confirm upstream redistribution rights and live MQTT access for the account.
+2. From `proxy/`, install with `yarn install --frozen-lockfile`. Deploying applies
+   the `live-history-v1` SQLite Durable Object migration in `wrangler.toml`.
+   Keep that migration and binding on later deployments; there is no new D1
+   migration for history.
+3. Store renewable credentials **only as Worker secrets**:
+
+   ```bash
+   yarn wrangler secret put OPENF1_USERNAME
+   yarn wrangler secret put OPENF1_PASSWORD
+   ```
+
+4. The existing `NOTIFICATIONS` database must have its discovery migrations
+   applied, and `PUSH_DISCOVERY_ENABLED` and `PUSH_PREFERENCES_ENABLED` must remain
+   enabled so the minute cron refreshes `push_alert_state.calendar`. No separate
+   calendar polling is added. A missing, invalid or >15-minute-old calendar
+   fails discovery rather than inventing session coverage.
+5. Set `LIVE_HISTORY_ENABLED = "true"` and deploy. Disabled deployments make no
+   collector/OAuth requests and return **404** from `/live-history`. Missing
+   credentials or binding while enabled return **503**. To stop collection,
+   set the flag back to `"false"` and redeploy; the next alarm closes the
+   connection, while stored history still expires.
+6. Observe a real live session before relying on this feature. Credentials were
+   not available during implementation; authenticated upstream collection has
+   **not** been production-verified.
+
+The collector posts username/password to `https://api.openf1.org/token` and uses
+the access token as the MQTT password. Tokens stay in memory, are renewed before
+expiry and after reconnect, and are never returned by the API, stored in the
+history, or logged. Redirects are rejected. MQTT.js handles the protocol over
+`cloudflare:sockets` TLS to `mqtt.openf1.org:8883`; WSS is not used.
+
+**This does not change REST authentication.** Existing `/v1/*` proxy requests,
+calendar discovery, push discovery and cache warming continue using the
+pre-existing optional `OPENF1_API_KEY` bearer secret. Collector OAuth tokens are
+not shared with those paths or with browsers. `/live-history` contains neither
+drivers nor session/meeting metadata, and does not backfill REST responses.
+If live REST drivers/positions are 401/403, frontend replay access gates can
+still block replay even while history is being collected successfully.
+Provision/maintain existing REST access separately; this feature alone is not
+a replacement for that access.
+
+### HTTP contract
+
+`GET /live-history?session_key=12345&after=0` (at the Worker origin, not `/v1`):
+
+```json
+{
+  "events": [
+    { "sequence": 1, "topic": "v1/laps", "payload": { "session_key": 12345 } }
+  ],
+  "nextCursor": 1,
+  "incomplete": true,
+  "hasMore": false
+}
+```
+
+- `after` defaults to `0`; explicitly passing `after=0` is supported. Keys must
+  be positive safe integers; cursors must be nonnegative safe integers.
+  Malformed or repeated key/cursor parameters return **400**.
+- Every accepted, durably flushed event gets its **own** increasing sequence
+  within its session, starting at 1. This is collector arrival order, **not**
+  source timestamps or OpenF1 `_id`; `_id` and `_key` remain in the payload.
+  Retransmissions may be duplicated. Sequences survive restarts and capacity
+  eviction; they are never reused while the session is retained.
+- Results are ascending and strictly after the cursor, at most **200 events**
+  and approximately **256 KB** per page. `nextCursor` is the last returned
+  sequence (or the input cursor for an empty page). `hasMore` describes the
+  currently committed log; drain pages before polling again. An empty caught-up
+  page is successful and keeps its cursor. A cursor beyond the committed tail
+  returns **409**, never a false empty/full-coverage response.
+- Disabled is **404**. Enabled but unconfigured, unknown/uncollected sessions,
+  storage errors or not-yet-established subscriptions are **503**. An expired
+  session can return **410** until cleanup deletes its metadata, then **503**.
+  Unsupported methods return **405**. No successful empty response is used to
+  represent unavailable coverage.
+- Responses and errors have public `Access-Control-Allow-Origin: *` CORS and
+  `Cache-Control: no-store`; `OPTIONS` is supported when enabled. No OAuth or
+  device credential is required to read. Traffic is public: restrict/rate-limit
+  at Cloudflare if necessary to protect the shared free-plan request/read quota.
+
+### Coverage, bounds and retention
+
+**Clients must show an explicit irrecoverable-gap warning whenever
+`incomplete` is true. It is conservatively always true in this implementation.**
+The broker offers no replay/contiguous per-topic acknowledgement proving a
+complete log. QoS 0 cannot guarantee delivery, even without a detected
+disconnect. Late startup, deploys/eviction/restarts, disconnects, token rotation,
+upstream outages, rejected payloads, capacity drops and messages received before
+a crash but not flushed are unrecoverable here. A later successful reconnect
+or empty page never clears the warning. No REST backfill is claimed, and data
+before the first collector subscription is not reconstructed.
+
+Collection starts up to five minutes before the scheduled start, stops thirty
+minutes after the scheduled end, and automatically retries with exponential
+10-second-to-five-minute backoff (honoring longer OAuth `Retry-After`).
+A 30-second connection/subscription deadline also recovers stalled handshakes.
+The alarm, not incoming HTTP traffic, drives renewal, reconnect and cleanup.
+Calendar updates can extend session end times or stop cancelled sessions.
+
+- Flush every **10 seconds** into ~100 KB SQLite JSON batches, with atomic batch
+  and per-session cursor updates; reads do not force writes. Visibility lags up
+  to the flush interval. Pending memory is capped at **1 MB** and individual
+  MQTT payloads at **32 KB**; overflow/malformed/wrong-session packets are
+  discarded, never allowed to grow memory indefinitely.
+- At most **12 retained sessions**, each with **32 MB** of JSON batches.
+  Capacity pressure removes oldest whole batches without renumbering surviving
+  events. A reader starting before an evicted range still receives available
+  rows with `incomplete: true`; the cursor can jump. Additional sessions beyond
+  the limit fail configuration until expiry frees space.
+- Data expires **six hours after the calendar session end**, not six hours
+  after each message or last reader. Scheduled alarms delete expired batches
+  and metadata even without users or subsequent crons; connections close once
+  nothing needs collection. Reads reject expired data even if cleanup has been
+  delayed. Disabled deployments retain the same cleanup behavior. Platform
+  outages/quota exhaustion can delay physical deletion until alarms recover.
+
+SQLite Durable Objects are available on Workers Free. One shared connection
+avoids per-user MQTT sessions, ten-second batches avoid a write per event, and
+the JSON ceiling is below the free 1 GB SQLite storage allocation (plus SQLite
+overhead). Active non-hibernating TCP connections do accrue Durable Object
+duration, including idle time during a session. Alarms, requests, indexed-row
+writes and public pagination reads consume free allocations; they are **not**
+unlimited and free-plan exhaustion can interrupt collection. Check the current
+[Durable Object limits](https://developers.cloudflare.com/durable-objects/platform/limits/)
+and [pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/).
+This is bounded best-effort shared history, not a guaranteed archival service.
+
+### Validation
+
+From the repository root:
+
+```bash
+node_modules/.bin/vitest run --config proxy/vitest.config.ts proxy/tests/liveHistory-runtime.test.ts proxy/tests/liveHistory.test.ts
+cd proxy
+yarn type-check
+yarn wrangler deploy --dry-run
+```
+
+Runtime tests use real workerd SQLite/Durable Objects, the TLS-stream adapter
+and MQTT.js framing with an in-process fixture broker and mocked OAuth endpoint.
+They cover subscriptions, collection, pagination, durable restart, reconnect,
+renewal/backoff, eviction and cleanup. They do **not** verify the remote
+broker/account, production alarm timing, Cloudflare quotas, or upstream delivery
+completeness. `skipLibCheck` is used because MQTT.js's Node/browser declarations
+overlap the Worker globals; application sources remain strictly type-checked.
+
 ## Device notifications
 
 The Worker supports encrypted test pushes and implements opt-in automatic

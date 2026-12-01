@@ -59,6 +59,7 @@ import { activeLightsOut, startLightsWindow } from "@/timeline/startLights";
 import { useCoarseTime } from "@/hooks/useCoarseTime";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useOpenF1LiveMqtt } from "@/hooks/useOpenF1LiveMqtt";
+import { useLiveHistory } from "@/hooks/useLiveHistory";
 import {
   chunkIndexFor,
   locationChunkQueryOptions,
@@ -108,6 +109,7 @@ import { isAuthError } from "@/api/client";
 import {
   DEFAULT_SESSION_MS,
   DEFAULT_YEAR,
+  LIVE_HISTORY_RETENTION_MS,
   RACE_LEADER_NOTIFICATION_MS,
   START_LIGHTS_SEQUENCE_MS,
 } from "@/constants";
@@ -497,6 +499,10 @@ export default function RaceWeekend() {
   const session = sessions.data?.find((s) => s.session_key === sessionKey);
   const live = isSessionLive(session);
   useOpenF1LiveMqtt(sessionKey, live);
+  const liveHistory = useLiveHistory(sessionKey, session !== undefined && (
+    live || (Date.now() >= Date.parse(session.date_end) &&
+      Date.now() <= Date.parse(session.date_end) + LIVE_HISTORY_RETENTION_MS)
+  ));
 
   const setSessionStart = useTimeline((s) => s.setSessionStart);
   const setTimelineT = useTimeline((s) => s.setT);
@@ -2735,6 +2741,13 @@ export default function RaceWeekend() {
           <h1 className="text-lg font-black uppercase tracking-wider text-fg">
             Session data requires OpenF1 access
           </h1>
+          {(liveHistory === "incomplete" || liveHistory === "unavailable") && (
+            <p role="status" className="mt-3 text-body text-yellow-fg">
+              {liveHistory === "incomplete"
+                ? "Shared live event history may be incomplete, but replay access is still required to view it."
+                : "Shared live event history is unavailable; some earlier events may be missing."}
+            </p>
+          )}
           <p className="mt-3 text-body text-muted">
             This session's data is currently unavailable.{" "}
             <a
@@ -2791,6 +2804,13 @@ export default function RaceWeekend() {
         F1 Replay: Formula 1 race replay with live timing, track map and
         telemetry
       </h1>
+      {(liveHistory === "incomplete" || liveHistory === "unavailable") && (
+        <p role="status" className="border-b border-yellow-line bg-yellow-tint px-4 py-2 text-body text-yellow-fg">
+          {liveHistory === "incomplete"
+            ? "Live event history may be incomplete; some events could not be collected."
+            : "Live event history is unavailable. Some earlier events may be missing."}
+        </p>
+      )}
       {welcome.visible &&
         createPortal(
           <div

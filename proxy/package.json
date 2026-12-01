@@ -13,7 +13,8 @@
     "push:migrate": "wrangler d1 migrations apply NOTIFICATIONS --remote"
   },
   "dependencies": {
-    "@block65/webcrypto-web-push": "^2.0.0"
+    "@block65/webcrypto-web-push": "^2.0.0",
+    "mqtt": "^5.15.1"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20260808.1",

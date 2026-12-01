@@ -44,8 +44,9 @@ import { handleNotifications, cleanNotificationSubscriptions, type NotificationE
 import { discoverPushAlerts } from "./pushDiscovery";
 import { cleanPushAlerts, processPushAlerts } from "./pushDelivery";
 import { warmFinishedSessions } from "./cacheWarm";
+import { discoverLiveHistory, handleLiveHistory, type LiveHistoryEnv } from "./liveHistory";
 
-export interface Env extends NotificationEnv {
+export interface Env extends NotificationEnv, LiveHistoryEnv {
   CACHE: KVNamespace;
   PUSH_QUEUE?: Queue<{ type: "drain" }>;
   CACHE_WARM_ENABLED?: string;
@@ -327,6 +328,13 @@ export default {
     } catch (error) {
       discoveryFailure = error;
     }
+    let historyFailure: unknown;
+    try {
+      await discoverLiveHistory(env);
+    } catch (error) {
+      historyFailure = error;
+      console.error("Live history discovery failed");
+    }
     let warmFailure: unknown;
     try {
       await warmFinishedSessions(env, (request) => handleProxy(request, env));
@@ -340,6 +348,7 @@ export default {
     }
     if (discoveryFailure) throw discoveryFailure;
     if (warmFailure) throw warmFailure;
+    if (historyFailure) throw historyFailure;
   },
 
   async queue(batch: MessageBatch<unknown>, env: Env): Promise<void> {
@@ -368,6 +377,9 @@ export default {
 } satisfies ExportedHandler<Env>;
 
 async function handleProxy(request: Request, env: Env): Promise<Response> {
+    if (new URL(request.url).pathname === "/live-history") {
+      return handleLiveHistory(request, env);
+    }
     if (new URL(request.url).pathname.startsWith("/notifications/")) {
       return handleNotifications(request, env);
     }
