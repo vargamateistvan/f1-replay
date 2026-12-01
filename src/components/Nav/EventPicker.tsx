@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { CalendarDays, ChevronDown } from "lucide-react";
 import type { Meeting, Session } from "@/api/types";
 import { TOUR_TARGET } from "@/components/AppTour/targets";
 import { ErrorMessage } from "@/components/ErrorMessage";
@@ -188,11 +188,65 @@ export function EventPicker({
           id={panelId}
           role="dialog"
           aria-label="Event and session"
-          className="z-popover flex flex-col gap-2.5 rounded-sm border border-panel bg-surface p-3 shadow-2xl max-sm:fixed max-sm:inset-x-3 max-sm:top-[calc(env(safe-area-inset-top)+2.5rem)] sm:absolute sm:right-0 md:right-auto md:left-0 sm:top-full sm:mt-1.5 sm:w-[22rem]"
+          className="z-popover flex max-h-[calc(100dvh-4rem)] flex-col gap-3 overflow-y-auto rounded-sm border border-panel border-t-2 border-t-f1red bg-surface p-3 shadow-2xl max-sm:fixed max-sm:inset-x-3 max-sm:top-[calc(env(safe-area-inset-top)+2.5rem)] sm:absolute sm:right-0 md:right-auto md:left-0 sm:top-full sm:mt-1.5 sm:w-[24rem]"
         >
+          <div className="flex items-center gap-3 border-b border-panel pb-3">
+            {countryFlagUrl ? (
+              <img
+                src={countryFlagUrl}
+                alt=""
+                className="h-8 w-11 shrink-0 rounded-sm border border-panel object-cover"
+                loading="lazy"
+                referrerPolicy="no-referrer"
+              />
+            ) : (
+              <span className="flex h-8 w-11 shrink-0 items-center justify-center rounded-sm border border-panel bg-track">
+                <CalendarDays
+                  aria-hidden="true"
+                  className="h-4 w-4 text-muted"
+                />
+              </span>
+            )}
+            <div className="min-w-0 flex-1">
+              <span className="block text-micro font-bold uppercase tracking-spaced text-muted">
+                Replay selection
+              </span>
+              <span className="block truncate text-small font-black uppercase tracking-wide text-fg">
+                {selectedMeeting?.meeting_name ?? "Choose a Grand Prix"}
+              </span>
+              <span className="block truncate text-tiny font-medium text-muted">
+                {selectedMeeting
+                  ? [
+                      selectedMeeting.country_name,
+                      selectedMeeting.circuit_short_name ??
+                        selectedMeeting.location,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")
+                  : "Choose a season, event and session"}
+              </span>
+            </div>
+            {live && (
+              <span className="flex shrink-0 items-center gap-1.5 border border-f1red/40 bg-f1red/10 px-2 py-1 text-tiny font-black uppercase tracking-widest text-f1red">
+                <span className="h-1.5 w-1.5 rounded-full bg-f1red" />
+                Live
+              </span>
+            )}
+            {!live && selectedMeeting?.is_cancelled && (
+              <span className="shrink-0 border border-red-line bg-red-tint px-2 py-1 text-tiny font-black uppercase tracking-widest text-red-fg">
+                Cancelled
+              </span>
+            )}
+          </div>
+
           <div className="flex items-end gap-2">
-            <label className="flex flex-col gap-1 shrink-0">
-              <span className={PICKER_FIELD_LABEL}>Year</span>
+            <label className="flex flex-col gap-1.5 shrink-0">
+              <span className="flex items-center gap-1.5">
+                <span className="flex h-4 w-4 items-center justify-center bg-panel text-micro font-black text-muted">
+                  01
+                </span>
+                <span className={PICKER_FIELD_LABEL}>Season</span>
+              </span>
               <span className="relative inline-block">
                 <select
                   aria-label="Season year"
@@ -211,12 +265,17 @@ export function EventPicker({
             </label>
 
             {(meetingsPending || sessionsPending) && (
-              <span className="mb-1.5 text-muted text-tiny">Loading…</span>
+              <span className="mb-2 text-muted text-tiny">Loading events…</span>
             )}
           </div>
 
-          <label className="flex flex-col gap-1 min-w-0">
-            <span className={PICKER_FIELD_LABEL}>Event</span>
+          <label className="flex min-w-0 flex-col gap-1.5">
+            <span className="flex items-center gap-1.5">
+              <span className="flex h-4 w-4 items-center justify-center bg-panel text-micro font-black text-muted">
+                02
+              </span>
+              <span className={PICKER_FIELD_LABEL}>Event</span>
+            </span>
             {meetingsFailed ? (
               <ErrorMessage message="Failed to load events" compact />
             ) : (
@@ -226,7 +285,7 @@ export function EventPicker({
                   value={meetingKey ?? ""}
                   onChange={(e) => onMeeting(e.target.value)}
                   disabled={meetingsPending}
-                  className={`${PICKER_SELECT} h-7`}
+                  className={`${PICKER_SELECT} h-9 max-sm:h-9`}
                 >
                   <option value="">— event —</option>
                   {meetings.map((m) => (
@@ -240,8 +299,13 @@ export function EventPicker({
             )}
           </label>
 
-          <label className="flex flex-col gap-1 min-w-0">
-            <span className={PICKER_FIELD_LABEL}>Session</span>
+          <label className="flex min-w-0 flex-col gap-1.5">
+            <span className="flex items-center gap-1.5">
+              <span className="flex h-4 w-4 items-center justify-center bg-panel text-micro font-black text-muted">
+                03
+              </span>
+              <span className={PICKER_FIELD_LABEL}>Session</span>
+            </span>
             {sessionsFailed ? (
               <ErrorMessage message="Failed to load sessions" compact />
             ) : (
@@ -254,7 +318,7 @@ export function EventPicker({
                     if (e.target.value !== "") setOpen(false);
                   }}
                   disabled={sessionsPending || !meetingKey}
-                  className={`${PICKER_SELECT} h-7`}
+                  className={`${PICKER_SELECT} h-9 max-sm:h-9`}
                 >
                   <option value="">— session —</option>
                   {sessions.map((s) => (
