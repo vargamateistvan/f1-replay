@@ -109,6 +109,7 @@ describe("LiveTiming", () => {
     const props = {
       drivers, positions: [], intervals: [], pits: [], stints, onSelectDriver,
       laps: [
+        { ...historyLap(1, 0, 1), lap_duration: 59 },
         { ...historyLap(1, 0, 16), lap_duration: 60 },
         { ...historyLap(2, 60, 16), lap_duration: 58 },
         { ...historyLap(3, 118, 16), lap_duration: 59 },
@@ -127,6 +128,11 @@ describe("LiveTiming", () => {
     fireEvent.mouseEnter(trigger);
     const dialog = screen.getByRole("dialog", { name: "Lap history for LEC" });
     expect(dialog).toHaveTextContent("Session PB 1:00:000 · Lap 1");
+    const chart = within(dialog).getByRole("img", { name: "Lap time trend by lap" });
+    expect(chart.querySelectorAll("circle")).toHaveLength(1);
+    expect(within(chart).getByText("Lap 1: 1:00:000 · PB", { selector: "title" })).toBeInTheDocument();
+    expect(within(chart).queryByText(/Lap [234]:/, { selector: "title" })).not.toBeInTheDocument();
+    expect(chart.compareDocumentPosition(within(dialog).getByRole("table")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const rows = within(dialog).getAllByRole("row");
     expect(rows).toHaveLength(4);
     expect(rows[1]).toHaveTextContent("Lap 359:000");
@@ -138,8 +144,12 @@ describe("LiveTiming", () => {
     expect(within(dialog).queryByText("Lap 4")).not.toBeInTheDocument();
     rerender(<LiveTiming {...props} sessionTimeMs={210_000} />);
     expect(dialog).toHaveTextContent("Session PB 58:000 · Lap 2");
+    expect(chart.querySelectorAll("circle")).toHaveLength(2);
+    expect(within(chart).getByText("Lap 2: 58:000 · PB · Session fastest", { selector: "title" }).parentElement).toHaveClass("text-purple-fg");
+    expect(within(chart).queryByText(/Lap [34]:/, { selector: "title" })).not.toBeInTheDocument();
     const reinstated = within(dialog).getAllByRole("row")[2]!;
-    expect(reinstated).toHaveClass("bg-green-tint");
+    expect(reinstated).toHaveClass("bg-purple-tint");
+    expect(within(reinstated).getByText("Fastest · PB")).toHaveClass("text-purple-fg");
     expect(within(reinstated).getByText("58:000")).not.toHaveClass("line-through");
     expect(within(dialog).queryByText("Lap 4")).not.toBeInTheDocument();
     fireEvent.keyDown(document, { key: "Escape" });
@@ -159,7 +169,7 @@ describe("LiveTiming", () => {
     expect(screen.getByText("No completed lap history yet.")).toBeInTheDocument();
     rerender(<LiveTiming {...props} sessionTimeMs={300_000} sessionName="Practice 1" chequeredMs={120_000} />);
     expect(within(screen.getByRole("dialog", { name: "Lap history for LEC" })).queryByText("Lap 4")).not.toBeInTheDocument();
-    expect(within(screen.getByRole("dialog", { name: "Lap history for LEC" })).getByText("Lap 3")).toBeInTheDocument();
+    expect(within(screen.getByRole("dialog", { name: "Lap history for LEC" })).getByRole("rowheader", { name: "Lap 3" })).toBeInTheDocument();
   });
 
   it("opens elapsed gap/interval lap history on hover, focus and tap and respects the setting", () => {

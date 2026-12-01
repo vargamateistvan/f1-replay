@@ -2,9 +2,10 @@ import { useMemo, type ReactNode } from "react";
 import type { Driver } from "@/api/types";
 import { useSettings } from "@/stores/settings";
 import { formatTimeSeconds } from "@/utils/time";
-import { buildDriverLapHistory } from "./lapHistory";
+import { buildDriverLapHistory, buildTimingHistorySeries } from "./lapHistory";
 import { CompoundRing } from "./TyreBadge";
 import { TimingHistoryPopover } from "./TimingHistoryPopover";
+import { TimingHistoryChart } from "./TimingHistoryChart";
 
 type HistoryProps = Parameters<typeof buildDriverLapHistory>[0];
 
@@ -14,16 +15,28 @@ function LapHistoryTable({
   const rows = useMemo(() => buildDriverLapHistory({
     driverNumber, laps, stints, deletedLaps, cutoffUtcMs, lapStartCutoffMs,
   }), [driverNumber, laps, stints, deletedLaps, cutoffUtcMs, lapStartCutoffMs]);
+  const series = useMemo(() => buildTimingHistorySeries(rows.map((row) => ({
+    lap: row.lap, seconds: row.deleted || row.outLap ? null : row.seconds,
+  }))), [rows]);
   if (rows.length === 0) {
     return <p className="px-3 pb-3 font-sans text-small text-muted">No completed lap history yet.</p>;
   }
   const best = rows.find((row) => row.personalBest);
+  const fastestLaps = new Set(rows.filter((row) => row.sessionFastest).map((row) => row.lap));
   return (
     <>
+      <TimingHistoryChart
+        label="Lap time"
+        series={series}
+        firstLap={Math.min(...rows.map((row) => row.lap))}
+        lastLap={Math.max(...rows.map((row) => row.lap))}
+        bestLap={best?.lap}
+        fastestLaps={fastestLaps}
+      />
       <div className="px-3 pb-2 font-sans text-small font-normal text-muted">
-        <p>Completed session laps. PB highlights the fastest valid lap; tyre age is at lap start.</p>
+        <p>Completed session laps. Purple marks laps that set the session fastest at the time. PB highlights the driver's fastest valid lap; tyre age is at lap start.</p>
         {best && (
-          <p className="mt-1 font-mono text-green-fg">
+          <p className={`mt-1 font-mono ${best.sessionFastest ? "text-purple-fg" : "text-green-fg"}`}>
             Session PB {formatTimeSeconds(best.seconds)} · Lap {best.lap}
           </p>
         )}
@@ -44,9 +57,9 @@ function LapHistoryTable({
               ? `${row.tyre.compound}, ${row.tyre.age} lap${row.tyre.age === 1 ? "" : "s"} old at lap start`
               : undefined;
             return (
-              <tr key={row.lap} className={`border-t border-panel ${row.personalBest ? "bg-green-tint" : ""}`}>
+              <tr key={row.lap} className={`border-t border-panel ${row.sessionFastest ? "bg-purple-tint" : row.personalBest ? "bg-green-tint" : ""}`}>
                 <th scope="row" className="whitespace-nowrap px-2 py-2 text-left font-normal">Lap {row.lap}</th>
-                <td className={`whitespace-nowrap px-2 py-2 text-right ${row.deleted ? "text-muted line-through" : row.personalBest ? "text-green-fg" : ""}`}>
+                <td className={`whitespace-nowrap px-2 py-2 text-right ${row.deleted ? "text-muted line-through" : row.sessionFastest ? "text-purple-fg" : row.personalBest ? "text-green-fg" : ""}`}>
                   {formatTimeSeconds(row.seconds) ?? "—"}
                 </td>
                 <td className="px-2 py-2 text-right text-muted">
@@ -63,6 +76,7 @@ function LapHistoryTable({
                 <td className="px-2 py-2 font-sans text-tiny">
                   {row.deleted ? <span className="text-red-fg">Deleted</span>
                     : row.outLap ? <span className="text-muted">Out lap</span>
+                    : row.sessionFastest ? <span className="font-bold text-purple-fg">Fastest{row.personalBest ? " · PB" : ""}</span>
                     : row.personalBest ? <span className="font-bold text-green-fg">PB</span> : "—"}
                 </td>
               </tr>

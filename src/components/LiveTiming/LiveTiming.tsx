@@ -2359,7 +2359,7 @@ export function LiveTiming({
                         driver={driver}
                         driverNumber={num}
                         mode="best"
-                        laps={lapStartIndex.get(num)}
+                        laps={lapStartIndex}
                         stints={stints ?? []}
                         deletedLaps={deletedLaps}
                         cutoffUtcMs={currentT}
@@ -2379,7 +2379,7 @@ export function LiveTiming({
                         driver={driver}
                         driverNumber={num}
                         mode="last"
-                        laps={lapStartIndex.get(num)}
+                        laps={lapStartIndex}
                         stints={stints ?? []}
                         deletedLaps={deletedLaps}
                         cutoffUtcMs={currentT}

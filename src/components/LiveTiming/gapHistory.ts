@@ -3,7 +3,7 @@ import type { DriverTimeIndex, DriverTimeSeries } from "@/utils/driverTimeIndex"
 import { latestPerDriverAt } from "@/utils/driverTimeIndex";
 import { parseIntervalSeconds } from "@/utils/intervals";
 import { upperBoundByValue } from "@/utils/sortedTime";
-import { completedLapWindows } from "./lapHistory";
+import { buildTimingHistorySeries, completedLapWindows } from "./lapHistory";
 import { buildTrackStatusSegments } from "@/timeline/raceControl";
 
 export type GapHistoryMode = "gap" | "interval";
@@ -63,19 +63,9 @@ export function buildGapHistoryChart({
   sessionStartMs: number;
   cutoffUtcMs: number;
 }) {
-  const series: { lap: number; seconds: number }[][] = [];
-  let previous: GapHistoryRow | undefined;
-  for (const row of [...rows].sort((a, b) => a.lap - b.lap)) {
-    const seconds = parseIntervalSeconds(row.value);
-    if (seconds !== null) {
-      if (!previous || previous.lap !== row.lap - 1 ||
-        previous.reference !== row.reference || parseIntervalSeconds(previous.value) === null) {
-        series.push([]);
-      }
-      series[series.length - 1]!.push({ lap: row.lap, seconds });
-    }
-    previous = row;
-  }
+  const series = buildTimingHistorySeries(rows.map((row) => ({
+    lap: row.lap, seconds: parseIntervalSeconds(row.value), reference: row.reference,
+  })));
 
   const windows = completedLapWindows(laps, cutoffUtcMs)
     .filter((window) => rows.some((row) => row.lap === window.lap));
