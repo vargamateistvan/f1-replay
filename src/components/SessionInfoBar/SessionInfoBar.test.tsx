@@ -475,6 +475,44 @@ describe("SessionInfoBar", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
+  it.each([false, true])("pins clicked race-control history across message changes (seek available: %s)", (seekAvailable) => {
+    const sessionStartMs = Date.parse("2024-01-01T00:00:00Z");
+    const onJump = vi.fn();
+    const raceControl: RaceControl[] = [10, 20].map((seconds) => ({
+      date: new Date(sessionStartMs + seconds * 1000).toISOString(),
+      message: `Message ${seconds}`, flag: null, category: "Other",
+      driver_number: null, lap_number: 1, sector: null, scope: "Track",
+      qualifying_phase: null, session_key: 1, meeting_key: 1,
+    }));
+    const props = {
+      laps: [], raceControl, sessionStartMs, sessionTimeMs: 15_000,
+      onJumpToSessionTime: seekAvailable ? onJump : undefined,
+    };
+    const { rerender } = render(<SessionInfoBar {...props} />);
+    const ticker = screen.getByRole("button", { name: seekAvailable
+      ? "Replay from race control message: Message 10" : "Show recent race control messages" });
+    fireEvent.mouseEnter(ticker);
+    fireEvent.click(ticker);
+    const dialog = screen.getByRole("dialog", { name: "Recent race control messages" });
+    expect(within(dialog).getByRole("status")).toHaveTextContent("Pinned");
+    fireEvent.mouseLeave(ticker);
+    fireEvent.blur(ticker, { relatedTarget: document.body });
+    fireEvent.pointerDown(document.body);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(dialog).toBeInTheDocument();
+    if (seekAvailable) expect(onJump).toHaveBeenCalledWith(10_000);
+    else expect(onJump).not.toHaveBeenCalled();
+    rerender(<SessionInfoBar {...props} sessionTimeMs={25_000} />);
+    expect(dialog).toBeInTheDocument();
+    expect(within(dialog).getByText("Message 20")).toBeInTheDocument();
+    expect(within(dialog).getByRole("status")).toHaveTextContent("Pinned");
+    rerender(<SessionInfoBar {...props} />);
+    expect(dialog).toBeInTheDocument();
+    expect(within(dialog).queryByText("Message 20")).not.toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close recent messages" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
   it("disables race control history without disabling replay from the ticker", () => {
     state.timingRaceControlHistoryEnabled = false;
     const onJumpToSessionTime = vi.fn();
@@ -577,7 +615,8 @@ describe("SessionInfoBar", () => {
     );
 
     expect(screen.getByText("5m ago")).toBeInTheDocument();
-    expect(screen.getByText("GREEN LIGHT - PIT EXIT OPEN")).toHaveClass("text-fg/60");
+    expect(within(screen.getByRole("button", { name: "Show recent race control messages" }))
+      .getByText("GREEN LIGHT - PIT EXIT OPEN")).toHaveClass("text-fg/60");
     expect(
       screen.queryByRole("button", { name: /Replay from race control/ }),
     ).not.toBeInTheDocument();

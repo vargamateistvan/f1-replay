@@ -92,7 +92,6 @@ export function LatestRaceControlTicker({
       : undefined;
   return (
     <RaceControlTicker
-      key={latestMsg.event.id}
       event={latestMsg.event}
       sameTimeCount={latestMsg.sameTimeCount}
       recentEvents={latestMsg.recentEvents}

@@ -57,6 +57,7 @@ export function RaceControlTicker({
   const [isFocused, setIsFocused] = useState(false);
   const panelId = useId();
   const active = useTimingHistory((state) => state.activeId === panelId);
+  const pinned = useTimingHistory((state) => state.pinnedId === panelId);
   const isOpen = historyEnabled && active;
   useEffect(() => {
     if (!historyEnabled) useTimingHistory.getState().close(panelId);
@@ -95,7 +96,7 @@ export function RaceControlTicker({
   }
 
   const content = (
-    <>
+    <Fragment key={event.id}>
       {accent && (
         <span
           aria-hidden="true"
@@ -177,7 +178,7 @@ export function RaceControlTicker({
           />
         )}
       </span>
-    </>
+    </Fragment>
   );
 
   const className = `group relative flex w-full min-w-0 items-center gap-2 overflow-hidden border-t border-panel py-2 pl-4 pr-3 sm:border-t-0 ${extraClassName}`;
@@ -193,13 +194,18 @@ export function RaceControlTicker({
       onFocusCapture={openPanelFromFocus}
       onBlurCapture={handleBlur}
     >
-      {onJumpToSessionTime ? (
+      {onJumpToSessionTime || historyEnabled ? (
         <button
           type="button"
-          onClick={() => onJumpToSessionTime(event.ms)}
+          onClick={() => {
+            if (historyEnabled) useTimingHistory.getState().show(panelId, true);
+            onJumpToSessionTime?.(event.ms);
+          }}
           className={`${className} text-left uppercase transition-colors hover:bg-fg/[0.04] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-f1red`}
-          title={`${event.description} — click to replay from here`}
-          aria-label={`Replay from race control message: ${event.description}`}
+          title={onJumpToSessionTime ? `${event.description} — click to replay from here` : event.description}
+          aria-label={onJumpToSessionTime
+            ? `Replay from race control message: ${event.description}`
+            : "Show recent race control messages"}
           aria-haspopup={historyEnabled ? "dialog" : undefined}
           aria-expanded={historyEnabled ? isOpen : undefined}
           aria-controls={isOpen ? panelId : undefined}
@@ -222,6 +228,7 @@ export function RaceControlTicker({
             <span className="text-tiny font-black uppercase tracking-caps">
               Race Control
             </span>
+            {pinned && <span className="font-mono text-tiny" role="status">Pinned</span>}
             <span className="ml-auto font-mono text-tiny uppercase tracking-wider">
               {recentEvents.length} messages
             </span>
