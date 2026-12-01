@@ -26,3 +26,21 @@ export const AllCompounds: Story = {
     </div>)}
   </div>,
 };
+export const SpacedTypography: Story = {
+  render: (args) => (
+    <div className="space-y-4 tracking-spaced">
+      {(["font-sans", "font-mono"] as const).map((font) => (
+        <div key={font} className={`space-y-2 ${font}`}>
+          <p className="text-caption text-muted">{font}</p>
+          {(["md", "sm"] as const).map((size) => (
+            <div key={size} className="flex flex-wrap gap-4">
+              {compounds.map((compound) => (
+                <CompoundRing key={compound} {...args} compound={compound} size={size} />
+              ))}
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  ),
+};

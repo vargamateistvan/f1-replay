@@ -67,6 +67,8 @@ schedule layout.
 
 Tests sit next to the module (`foo.ts` → `foo.test.ts`); broad smoke/coverage tests are in `components/__tests__/`.
 
+`LiveTiming/LiveTiming.stories.tsx` renders the real Driver Tracker timing table with synthetic session data. Shared `CompoundRing` tyre letters use a cap-height-centred SVG text layer with a fixed UI font and no inherited tracking (central-baseline fallback on older browsers); `CompoundRing.stories.tsx` also exercises both badge sizes under spaced sans/monospace typography.
+
 The replay tracker defaults to Track on phones and Timing on desktop when `ttab` is absent; explicit tab selections stay in the URL across viewports. On phones the Track tab pins the map below the tab strip while the timing tower scrolls beneath it.
 
 On desktop, the tracker puts a compact lap counter or session countdown and its race-control ticker above the map, without the elapsed-time and weather strip; lap jumping and results/elimination actions remain available. On phones, all tracker tabs retain the full session strip, and Timing keeps its ticker beside quick settings.

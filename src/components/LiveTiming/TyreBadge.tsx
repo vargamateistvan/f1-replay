@@ -57,11 +57,18 @@ export function CompoundRing({
         className={`absolute ${sz.inset} rounded-full bg-track`}
         aria-hidden="true"
       />
-      <span
-        className={`relative ${sz.letter} font-black uppercase leading-none text-fg`}
-      >
-        {letter}
-      </span>
+      <svg className="absolute inset-0 h-full w-full overflow-visible">
+        {/* Centre the visible capital rather than the font's full line box. */}
+        <text
+          x="50%"
+          y="50%"
+          textAnchor="middle"
+          dominantBaseline="central"
+          className={`${sz.letter} fill-current font-sans font-black uppercase tracking-normal text-fg supports-[height:1cap]:[dominant-baseline:alphabetic] supports-[height:1cap]:translate-y-[0.5cap]`}
+        >
+          {letter}
+        </text>
+      </svg>
     </span>
   );
 }
