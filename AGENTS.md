@@ -48,7 +48,7 @@
 | Analytics event                                   | `lib/analytics.ts` (`trackEvent` → GA4 + Amplitude) + document it in `docs/ANALYTICS_EVENTS.md` |
 | Errors / Sentry                                   | `lib/sentry.ts` (lazy facade), `utils/ignorableErrors.ts`, `components/ErrorBoundary`, `lib/staleChunkReload.ts` (post-deploy chunk 404s) |
 | App tour                                          | `components/AppTour/` (`steps.ts`, `targets.ts`), `TOUR_VERSION` (Pitfall 15)                |
-| Proxy cache behaviour                             | `proxy/src/index.ts`, `proxy/README.md` (TTL table)                                          |
+| Proxy cache behaviour                             | `proxy/src/index.ts`, `proxy/src/cacheWarm.ts`, `proxy/src/cacheWarmPlan.mjs`, `proxy/README.md` (TTLs and warming) |
 | Circuit data refresh                              | `scripts/*.mjs`, `.github/workflows/update-circuits.yml` (Pitfall 13)                        |
 
 Storybook track examples use `.storybook/trackFixtures.ts` (synthetic GPS on baked
@@ -312,7 +312,7 @@ public/                 — Static assets: sounds/, models/f1-car.glb, og-cover.
                           manifest.webmanifest + app-icon-192.png/app-icon-512.png enable Home Screen installation; launch opens the replay Track tab with Latest selection. On iOS the translucent status bar overlays the red header's safe-area background, with controls below the inset. Startup migrates plain standalone launches at /home and its GitHub Pages redirect /home/; explicit links remain unchanged. sw.js handles push/click only (no fetch interception or forced activation)
 seo-routes.json         — Route list for sitemap, shells and <head> meta
 .github/workflows/      — ci (validate SEO, tsc, lint, test, build on PRs), deploy (same checks + GitHub Pages on main), deploy-proxy (Worker),
-                          versioning (tags + release notes), warm-cache (hourly on race weekends), update-circuits (weekly; commits to main + dispatches deploy),
+                          versioning (tags + release notes), warm-cache (hourly fallback/refresh on race weekends; Worker cron starts warming after the live buffer), update-circuits (weekly; commits to main + dispatches deploy),
                           update-highlights (every 2 h on race weekends; commits to main + dispatches deploy; manual backfill needs YOUTUBE_API_KEY)
 .husky/pre-commit       — runs `yarn lint && yarn test && yarn build` (slow; expect it on every commit)
 ```

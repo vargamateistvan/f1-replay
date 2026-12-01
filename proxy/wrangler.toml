@@ -24,6 +24,7 @@ PUSH_ENABLED = "true"
 PUSH_PREFERENCES_ENABLED = "true"
 PUSH_DISCOVERY_ENABLED = "true"
 PUSH_DELIVERY_ENABLED = "true"
+CACHE_WARM_ENABLED = "true"
 # Set OPENF1_API_KEY as a secret instead:
 #   wrangler secret put OPENF1_API_KEY
 # Leave this block here as documentation; secrets are not listed in wrangler.toml.

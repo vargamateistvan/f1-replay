@@ -43,10 +43,12 @@
 import { handleNotifications, cleanNotificationSubscriptions, type NotificationEnv } from "./notifications";
 import { discoverPushAlerts } from "./pushDiscovery";
 import { cleanPushAlerts, processPushAlerts } from "./pushDelivery";
+import { warmFinishedSessions } from "./cacheWarm";
 
 export interface Env extends NotificationEnv {
   CACHE: KVNamespace;
   PUSH_QUEUE?: Queue<{ type: "drain" }>;
+  CACHE_WARM_ENABLED?: string;
 
   /**
    * Optional OpenF1 bearer token.
@@ -292,7 +294,7 @@ function jsonResponse(
 
 // ── OpenF1 ───────────────────────────────────────────────────────────────────
 
-async function fetchFromOpenF1(openf1Url: string, env: Env): Promise<Response> {
+async function fetchFromOpenF1(openf1Url: string, env: Env, signal?: AbortSignal): Promise<Response> {
   const originHeaders: HeadersInit = {
     Accept: "application/json",
   };
@@ -304,6 +306,7 @@ async function fetchFromOpenF1(openf1Url: string, env: Env): Promise<Response> {
 
   return fetch(openf1Url, {
     headers: originHeaders,
+    signal,
   });
 }
 
@@ -324,11 +327,19 @@ export default {
     } catch (error) {
       discoveryFailure = error;
     }
+    let warmFailure: unknown;
+    try {
+      await warmFinishedSessions(env, (request) => handleProxy(request, env));
+    } catch (error) {
+      warmFailure = error;
+      console.error("Cache warming failed");
+    }
     if (env.PUSH_DELIVERY_ENABLED === "true") {
       if (!env.PUSH_QUEUE) throw new Error("Automatic push queue is not configured");
       await env.PUSH_QUEUE.send({ type: "drain" });
     }
     if (discoveryFailure) throw discoveryFailure;
+    if (warmFailure) throw warmFailure;
   },
 
   async queue(batch: MessageBatch<unknown>, env: Env): Promise<void> {
@@ -353,7 +364,10 @@ export default {
     }
   },
 
-  async fetch(request: Request, env: Env): Promise<Response> {
+  fetch: handleProxy,
+} satisfies ExportedHandler<Env>;
+
+async function handleProxy(request: Request, env: Env): Promise<Response> {
     if (new URL(request.url).pathname.startsWith("/notifications/")) {
       return handleNotifications(request, env);
     }
@@ -536,7 +550,9 @@ export default {
       let originRes: Response;
 
       try {
-        originRes = await fetchFromOpenF1(openf1Url, env);
+        originRes = await fetchFromOpenF1(
+          openf1Url, env, isWarmRequest ? AbortSignal.timeout(20_000) : undefined,
+        );
       } catch (err) {
         return jsonResponse(
           JSON.stringify({
@@ -557,6 +573,9 @@ export default {
             "Content-Type":
               originRes.headers.get("Content-Type") ?? "application/json",
             "X-Cache": "MISS",
+            ...(originRes.headers.get("Retry-After")
+              ? { "Retry-After": originRes.headers.get("Retry-After")! }
+              : {}),
           }),
         });
       }
@@ -602,7 +621,9 @@ export default {
                   },
             );
           } catch {
-            // Best effort.
+            if (isWarmRequest) {
+              return jsonResponse(JSON.stringify({ error: "Cache write failed" }), 503);
+            }
           }
         }
 
@@ -630,5 +651,4 @@ export default {
     } finally {
       inFlightRequests.delete(kvCacheKey);
     }
-  },
-} satisfies ExportedHandler<Env>;
+}

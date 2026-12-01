@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { appendFileSync } from "node:fs";
+import { sessionUrls } from "../proxy/src/cacheWarmPlan.mjs";
 
 /**
  * Warm the OpenF1 proxy cache (proxy/) for recently-finished sessions.
@@ -63,10 +64,6 @@ const RESULTS_BACKFILL_FROM_YEAR =
 const LOG_REQUESTS = process.env.WARM_LOG_REQUESTS !== "0";
 const IN_GHA = process.env.GITHUB_ACTIONS === "true";
 const RUN_STARTED_MS = Date.now();
-
-// Mirror src/constants.ts — keep in sync.
-const LOCATION_CHUNK_MS = 2 * 60 * 1000; // LOCATION_CHUNK_MS
-const CHUNK_MS = 5 * 60 * 1000; // CHUNK_MS (car_data)
 
 // Origin-bound request budget. Deliberately well under OpenF1's 3/s, 30/min:
 // the proxy's egress IP is shared with real users' cache misses.
@@ -453,82 +450,6 @@ async function findSessionsToWarm() {
 
 // ── Warm plan (mirrors the hooks in src/hooks/) ──────────────────────────────
 
-function sessionUrls(session) {
-  const sk = session.session_key;
-  const year = session.year;
-  const meetingKey = session.meeting_key;
-  const startMs = Date.parse(session.date_start);
-  const endMs = Date.parse(session.date_end);
-  const durationMs = Math.max(0, endMs - startMs);
-
-  const urls = [];
-  const push = (endpoint, params, { refresh = false, group = null } = {}) =>
-    urls.push({
-      url: canonicalUrl(PROXY_BASE, endpoint, params),
-      refresh,
-      group,
-    });
-
-  // Mutable lists — force refresh so mid-season KV copies stay current.
-  push("meetings", { year }, { refresh: true });
-  push("sessions", { meeting_key: meetingKey }, { refresh: true });
-  push("sessions", { year }, { refresh: true });
-
-  // Session-scoped endpoints (useSession.ts hooks, canonical param order).
-  // Endpoints OpenF1 may correct or complete after the chequered flag
-  // (results, penalties, late-published grid/overtakes/radio…) are refreshed
-  // on every run inside the lookback window; the proxy only rewrites its
-  // copy when the data changed. Large high-frequency feeds (position,
-  // intervals, weather, location/car_data) are not revised, so they are
-  // only warmed once.
-  push("drivers", { session_key: sk }, { refresh: true });
-  push("laps", { session_key: sk }, { refresh: true });
-  push("position", { session_key: sk });
-  push("intervals", { session_key: sk });
-  push("pit", { session_key: sk }, { refresh: true });
-  push("stints", { session_key: sk }, { refresh: true });
-  push("race_control", { session_key: sk }, { refresh: true });
-  push("team_radio", { session_key: sk }, { refresh: true });
-  push("weather", { session_key: sk });
-  push("session_result", { session_key: sk }, { refresh: true });
-  push("starting_grid", { session_key: sk }, { refresh: true });
-  push("overtakes", { session_key: sk }, { refresh: true });
-  push("championship_drivers", { session_key: sk }, { refresh: true });
-  push("championship_teams", { session_key: sk }, { refresh: true });
-
-  // Location chunks — 2-min grid aligned to date_start (useLocationChunks).
-  const lastLocationChunk = Math.floor(durationMs / LOCATION_CHUNK_MS);
-  for (let idx = 0; idx <= lastLocationChunk; idx++) {
-    push(
-      "location",
-      {
-        session_key: sk,
-        "date>": new Date(startMs + idx * LOCATION_CHUNK_MS).toISOString(),
-        "date<": new Date(
-          startMs + (idx + 1) * LOCATION_CHUNK_MS,
-        ).toISOString(),
-      },
-      { group: "location" },
-    );
-  }
-
-  // All-driver car_data chunks — 5-min grid (useAllCarDataWindow).
-  const lastCarChunk = Math.floor(durationMs / CHUNK_MS);
-  for (let idx = 0; idx <= lastCarChunk; idx++) {
-    push(
-      "car_data",
-      {
-        session_key: sk,
-        "date>": new Date(startMs + idx * CHUNK_MS).toISOString(),
-        "date<": new Date(startMs + (idx + 1) * CHUNK_MS).toISOString(),
-      },
-      { group: "car_data" },
-    );
-  }
-
-  return urls;
-}
-
 // ── Season results backfill (mirrors src/hooks/useStandings.ts) ─────────────
 
 function isSprintName(name) {
@@ -663,7 +584,7 @@ if (sessions.length === 0) {
 const perSession = [];
 
 for (const session of sessions) {
-  const urls = sessionUrls(session);
+  const urls = sessionUrls(session, PROXY_BASE);
   const before = snapshotStats();
   const sessionStarted = Date.now();
   const context = `${session.session_name} @ ${session.circuit_short_name}`;

@@ -243,5 +243,6 @@ export async function cleanPushAlerts(db: D1Database, now = Date.now()): Promise
     db.prepare("DELETE FROM push_alert_deliveries WHERE event_key IN (SELECT event_key FROM push_alert_events WHERE retain_until < ?)").bind(now),
     db.prepare("DELETE FROM push_alert_events WHERE retain_until < ?").bind(now),
     db.prepare("DELETE FROM push_alert_state WHERE key LIKE 'poll:%' AND updated_at < ?").bind(now - 2 * DAY),
+    db.prepare("DELETE FROM push_alert_state WHERE key LIKE 'cache_warm:%' AND updated_at < ?").bind(now - 7 * DAY),
   ]);
 }

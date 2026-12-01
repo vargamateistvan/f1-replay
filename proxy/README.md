@@ -223,7 +223,24 @@ yarn kv:expire-legacy --apply     # re-writes them with a 90-day TTL
 
 ### Cache warming
 
-The GitHub workflow `.github/workflows/warm-cache.yml` runs hourly on race-weekend days (Thu–Sun UTC, plus an early-Monday catch-up) and once a day on Tuesday/Wednesday, detects sessions that ended 40 min – 52 h ago, and replays every canonical app URL for them through the proxy (`scripts/warm-proxy-cache.mjs`) — static endpoints, 2-min location chunks and 5-min car_data chunks — self-throttled under the OpenF1 rate limits. The first real visitor then gets cache hits everywhere.
+The Worker's one-minute cron begins warming a session after its scheduled
+`date_end` plus the 30-minute live buffer. It uses the calendar maintained by
+push discovery and the same canonical URLs as the GitHub warmer: session
+feeds, 2-minute location chunks and 5-minute all-driver car-data chunks.
+Progress and a lease are stored in D1, so a failed run retries its current URL
+and overlapping cron runs do not duplicate work. Each invocation makes at most
+eight requests, spaced 600 ms apart, and respects a 429 `Retry-After`. Data
+becomes available incrementally; a full session takes multiple minutes and
+OpenF1 limits, other traffic and upstream availability can delay it.
+
+This fast path requires `CACHE_WARM_ENABLED = "true"`, `WARM_SECRET`, the D1
+binding and enabled push discovery with a calendar less than 15 minutes old.
+It only selects sessions ending within the last six hours. If discovery is
+disabled or the calendar or credentials are unavailable, the Worker logs an
+error and cannot warm; the GitHub workflow remains the fallback. Empty or 404
+responses are not cached and are retried by later workflow runs.
+
+The GitHub workflow `.github/workflows/warm-cache.yml` runs hourly on race-weekend days (Thu–Sun UTC, plus an early-Monday catch-up) and once a day on Tuesday/Wednesday, detects sessions that ended 40 min – 52 h ago, and replays the same URLs through the proxy (`scripts/warm-proxy-cache.mjs`). It also refreshes mutable data after initial warming. Rate limits apply across the fast warmer, push discovery, the workflow and real user requests; their separate budgets do not coordinate.
 
 Every run also **backfills season results**: it lists each season's sessions (2023 → now) through the proxy and requests `session_result` for every finished Race, Sprint and main Qualifying, plus `championship_drivers` / `championship_teams` for every Race and Sprint — exactly what the Standings page (wins/podiums, points progression, teammate head-to-heads) fetches. Results are cached forever, so only missing ones reach OpenF1; a fully-warmed run takes under a second. Tune with `RESULTS_BACKFILL=0` (disable) or `RESULTS_BACKFILL_FROM_YEAR`.
 
