@@ -895,6 +895,11 @@ export const TIMING_HISTORY_SETTINGS = [
     label: "Position change history dialog",
     description: "Show lap-by-lap race positions, places gained or lost, passes and pit stops from position changes",
   },
+  {
+    key: "timingLapHistoryEnabled",
+    label: "Lap time history dialog",
+    description: "Show completed lap times, personal best, deletions and tyres from best and last lap cells",
+  },
 ] as const;
 export const DRIVER_HISTORY_EVENT_FILTERS = [
   { kind: "race_control", label: "Race control", tone: "orange" },

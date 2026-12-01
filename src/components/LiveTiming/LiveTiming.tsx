@@ -55,6 +55,7 @@ import { DriverPitHistory } from "./DriverPitHistory";
 import { DriverEventHistory } from "./DriverEventHistory";
 import { DriverGapHistory } from "./DriverGapHistory";
 import { DriverPositionHistory } from "./DriverPositionHistory";
+import { DriverLapHistory } from "./DriverLapHistory";
 import { extractInvolvedDriverNumbers } from "@/utils/driverEvents";
 import { DriverHeadshot } from "@/components/DriverHeadshot";
 import { TOKEN_HEX } from "@/designTokens";
@@ -2354,7 +2355,18 @@ export function LiveTiming({
                     <td
                       className={`${mobileBestLapColumnClass} ${rowCellPad} align-middle px-1 text-right font-mono transition-colors duration-300 ${dense ? "text-tiny min-[390px]:text-caption" : "text-caption min-[390px]:text-small"} tabular-nums sm:px-1.5 ${LAP_TIME_COLOUR[lapTier]} ${timingCellFlashClass(num, "bestLap")}`}
                     >
-                      {fmtTime(bestLap?.lap_duration ?? null)}
+                      <DriverLapHistory
+                        driver={driver}
+                        driverNumber={num}
+                        mode="best"
+                        laps={lapStartIndex.get(num)}
+                        stints={stints ?? []}
+                        deletedLaps={deletedLaps}
+                        cutoffUtcMs={currentT}
+                        lapStartCutoffMs={untimedFromAbs}
+                      >
+                        {fmtTime(bestLap?.lap_duration ?? null)}
+                      </DriverLapHistory>
                     </td>
                   )}
 
@@ -2363,7 +2375,18 @@ export function LiveTiming({
                       className={`${mobileLastLapColumnClass} ${rowCellPad} align-middle px-1 text-right font-mono transition-colors duration-300 ${dense ? "text-tiny min-[390px]:text-caption" : "text-caption min-[390px]:text-small"} tabular-nums sm:px-1.5 ${lastLapDeleted ? "text-muted line-through" : LAP_TIME_COLOUR[lapTimeTier(lastLap?.lap_duration ?? null, sessionBest.lap, bestLap?.lap_duration ?? null)]} ${timingCellFlashClass(num, "lastLap")}`}
                       title={lastLapDeleted ? "Lap time deleted" : undefined}
                     >
-                      {fmtTime(lastLap?.lap_duration ?? null)}
+                      <DriverLapHistory
+                        driver={driver}
+                        driverNumber={num}
+                        mode="last"
+                        laps={lapStartIndex.get(num)}
+                        stints={stints ?? []}
+                        deletedLaps={deletedLaps}
+                        cutoffUtcMs={currentT}
+                        lapStartCutoffMs={untimedFromAbs}
+                      >
+                        {fmtTime(lastLap?.lap_duration ?? null)}
+                      </DriverLapHistory>
                     </td>
                   )}
 

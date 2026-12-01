@@ -47,6 +47,7 @@ describe("LiveTiming", () => {
       timingDriverHistoryEnabled: true,
       timingGapHistoryEnabled: true,
       timingPositionHistoryEnabled: true,
+      timingLapHistoryEnabled: true,
       timingDriverHistoryDefaultFilters: [...SETTINGS_DEFAULTS.timingDriverHistoryDefaultFilters],
     });
   });
@@ -87,6 +88,78 @@ describe("LiveTiming", () => {
 
     expect(screen.getAllByText("VER").length).toBeGreaterThan(0);
     expect(screen.getAllByText("LEC").length).toBeGreaterThan(0);
+  });
+
+  it.each(["Best lap", "Last lap"])("opens %s history with elapsed deletions, PB and tyre age", (label) => {
+    const sessionStartMs = Date.parse("2024-01-01T00:00:00Z");
+    const date = (seconds: number) => new Date(sessionStartMs + seconds * 1000).toISOString();
+    const onSelectDriver = vi.fn();
+    const stints: Stint[] = [{
+      driver_number: 16, compound: "SOFT", lap_start: 1, lap_end: 2,
+      tyre_age_at_start: 2, stint_number: 1, meeting_key: 1, session_key: 1,
+    }, {
+      driver_number: 16, compound: "MEDIUM", lap_start: 3, lap_end: 4,
+      tyre_age_at_start: 0, stint_number: 2, meeting_key: 1, session_key: 1,
+    }];
+    const control = (seconds: number, message: string): RaceControl => ({
+      date: date(seconds), message, category: "Other", flag: null, driver_number: 16,
+      scope: null, sector: null, lap_number: null, qualifying_phase: null,
+      meeting_key: 1, session_key: 1,
+    });
+    const props = {
+      drivers, positions: [], intervals: [], pits: [], stints, onSelectDriver,
+      laps: [
+        { ...historyLap(1, 0, 16), lap_duration: 60 },
+        { ...historyLap(2, 60, 16), lap_duration: 58 },
+        { ...historyLap(3, 118, 16), lap_duration: 59 },
+        { ...historyLap(4, 177, 16), lap_duration: 57 },
+      ],
+      raceControl: [
+        control(150, "CAR 16 (LEC) TIME 0:58.000 DELETED - TRACK LIMITS"),
+        control(178, "CAR 16 (LEC) TIME 0:59.000 DELETED - TRACK LIMITS"),
+        control(200, "CAR 16 (LEC) TIME 0:58.000 REINSTATED"),
+      ],
+      sessionStartMs, sessionTimeMs: 180_000,
+    };
+    const { rerender } = render(<LiveTiming {...props} />);
+    const trigger = screen.getByRole("button", { name: `${label} for LEC: show lap history` });
+    expect(trigger).toHaveClass("justify-end");
+    fireEvent.mouseEnter(trigger);
+    const dialog = screen.getByRole("dialog", { name: "Lap history for LEC" });
+    expect(dialog).toHaveTextContent("Session PB 1:00:000 · Lap 1");
+    const rows = within(dialog).getAllByRole("row");
+    expect(rows).toHaveLength(4);
+    expect(rows[1]).toHaveTextContent("Lap 359:000");
+    expect(rows[2]).toHaveTextContent("Deleted");
+    expect(within(rows[2]).getByText("58:000")).toHaveClass("line-through");
+    expect(within(rows[2]).getByLabelText("SOFT, 3 laps old at lap start")).toBeInTheDocument();
+    expect(within(rows[1]).getByLabelText("MEDIUM, 0 laps old at lap start")).toBeInTheDocument();
+    expect(rows[3]).toHaveClass("bg-green-tint");
+    expect(within(dialog).queryByText("Lap 4")).not.toBeInTheDocument();
+    rerender(<LiveTiming {...props} sessionTimeMs={210_000} />);
+    expect(dialog).toHaveTextContent("Session PB 58:000 · Lap 2");
+    const reinstated = within(dialog).getAllByRole("row")[2]!;
+    expect(reinstated).toHaveClass("bg-green-tint");
+    expect(within(reinstated).getByText("58:000")).not.toHaveClass("line-through");
+    expect(within(dialog).queryByText("Lap 4")).not.toBeInTheDocument();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    fireEvent.focus(trigger);
+    expect(screen.getByRole("dialog", { name: "Lap history for LEC" })).toBeInTheDocument();
+    fireEvent.pointerDown(document.body);
+    fireEvent.click(trigger);
+    expect(screen.getByRole("dialog", { name: "Lap history for LEC" })).toBeInTheDocument();
+    expect(onSelectDriver).not.toHaveBeenCalled();
+    act(() => useSettings.getState().setSetting("timingLapHistoryEnabled", false));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: `${label} for LEC: show lap history` })).not.toBeInTheDocument();
+    act(() => useSettings.getState().setSetting("timingLapHistoryEnabled", true));
+    rerender(<LiveTiming {...props} sessionTimeMs={30_000} />);
+    fireEvent.click(screen.getByRole("button", { name: `${label} for LEC: show lap history` }));
+    expect(screen.getByText("No completed lap history yet.")).toBeInTheDocument();
+    rerender(<LiveTiming {...props} sessionTimeMs={300_000} sessionName="Practice 1" chequeredMs={120_000} />);
+    expect(within(screen.getByRole("dialog", { name: "Lap history for LEC" })).queryByText("Lap 4")).not.toBeInTheDocument();
+    expect(within(screen.getByRole("dialog", { name: "Lap history for LEC" })).getByText("Lap 3")).toBeInTheDocument();
   });
 
   it("opens elapsed gap/interval lap history on hover, focus and tap and respects the setting", () => {
