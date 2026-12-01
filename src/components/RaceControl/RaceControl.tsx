@@ -32,6 +32,7 @@ import { Chip } from "@/components/UI";
 import { DEFAULT_FLAG_CONFIG, FLAG_CONFIG } from "./flagConfig";
 import { raceControlEventAccent, raceControlEventBadge } from "./eventStyle";
 import { TOKEN_HEX } from "@/designTokens";
+import { RACE_CONTROL_FILTER_GROUPS } from "@/constants";
 
 // ─── Visual config ───────────────────────────────────────────────────────────
 
@@ -39,42 +40,7 @@ const DEFAULT_CONFIG = DEFAULT_FLAG_CONFIG;
 
 // ─── Kind filter groups ───────────────────────────────────────────────────────
 
-type KindGroup = {
-  key: string;
-  label: string;
-  tone: "yellow" | "red" | "green" | "purple" | "neutral";
-  kinds: RaceControlKind[];
-};
-
-const KIND_GROUPS: KindGroup[] = [
-  {
-    key: "flags",
-    label: "Flags",
-    tone: "yellow",
-    kinds: ["flag", "safety_car"],
-  },
-  {
-    key: "incidents",
-    label: "Incidents",
-    tone: "red",
-    kinds: ["penalty", "investigation"],
-  },
-  {
-    key: "session",
-    label: "Session",
-    tone: "green",
-    kinds: ["session_status"],
-  },
-  { key: "drs", label: "DRS", tone: "purple", kinds: ["drs"] },
-  {
-    key: "other",
-    label: "Other",
-    tone: "neutral",
-    kinds: ["car_event", "other"],
-  },
-];
-
-const ALL_GROUP_KEYS = new Set(KIND_GROUPS.map((g) => g.key));
+const ALL_GROUP_KEYS = new Set(RACE_CONTROL_FILTER_GROUPS.map((g) => g.key));
 const INITIAL_RENDER_LIMIT = 180;
 const RENDER_STEP = 120;
 
@@ -200,7 +166,7 @@ export function RaceControlFeed({
   const enabledKinds = useMemo(
     () =>
       new Set<RaceControlKind>(
-        KIND_GROUPS.flatMap((g) => (activeGroups.has(g.key) ? g.kinds : [])),
+        RACE_CONTROL_FILTER_GROUPS.flatMap((g) => (activeGroups.has(g.key) ? g.kinds : [])),
       ),
     [activeGroups],
   );
@@ -323,7 +289,7 @@ export function RaceControlFeed({
       <div
         className={`${COMMENTARY_TOOLBAR_CLASS} !flex-nowrap overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*]:shrink-0 [&>*]:whitespace-nowrap`}
       >
-        {KIND_GROUPS.map((g) => (
+        {RACE_CONTROL_FILTER_GROUPS.map((g) => (
           <Chip
             key={g.key}
             label={g.label}

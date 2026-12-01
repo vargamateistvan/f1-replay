@@ -513,6 +513,99 @@ describe("SessionInfoBar", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
+  it("filters elapsed race control groups while pinned and resets filters on reopening", () => {
+    const sessionStartMs = Date.parse("2024-01-01T00:00:00Z");
+    const onJumpToSessionTime = vi.fn();
+    const entries = [
+      [5, "YELLOW FLAG", "Flag", "YELLOW", 1],
+      [10, "SAFETY CAR DEPLOYED", "SafetyCar", null, 1],
+      [15, "CAR 1 INCIDENT NOTED", "Other", null, 2],
+      [16, "5 SECOND TIME PENALTY", "Other", null, 2],
+      [20, "SESSION STARTED", "SessionStatus", null, 3],
+      [25, "DRS ENABLED", "Drs", null, 4],
+      [28, "CAR 4 STOPPED", "CarEvent", null, 5],
+      [30, "CONTROL MESSAGE", "Other", null, 5],
+      [40, "GREEN FLAG", "Flag", "GREEN", 6],
+      [80, "FUTURE PENALTY", "Other", null, 7],
+    ] as const;
+    const raceControl: RaceControl[] = entries.map(([seconds, message, category, flag, lap_number]) => ({
+      date: new Date(sessionStartMs + seconds * 1000).toISOString(),
+      message, category, flag, lap_number,
+      driver_number: null, sector: null, scope: "Track",
+      qualifying_phase: null, session_key: 1, meeting_key: 1,
+    }));
+    const props = { laps: [], raceControl, sessionStartMs, sessionTimeMs: 35_000, onJumpToSessionTime };
+    const { rerender } = render(<SessionInfoBar {...props} />);
+    const ticker = screen.getByRole("button", { name: "Replay from race control message: CONTROL MESSAGE" });
+    fireEvent.click(ticker);
+    const dialog = screen.getByRole("dialog", { name: "Recent race control messages" });
+    const filters = within(dialog).getByRole("group", { name: "Filter race control messages" });
+    expect(within(filters).getAllByRole("button").map((button) => button.textContent)).toEqual([
+      "Flags (2)", "Incidents (2)", "Session (1)", "DRS (1)", "Other (2)",
+    ]);
+    expect(within(dialog).queryByText("GREEN FLAG")).not.toBeInTheDocument();
+    expect(within(dialog).queryByText("FUTURE PENALTY")).not.toBeInTheDocument();
+
+    for (const name of ["Flags (2)", "Session (1)", "DRS (1)", "Other (2)"]) {
+      fireEvent.click(within(filters).getByRole("button", { name }));
+    }
+    expect(within(dialog).getByText("2 of 8 messages")).toBeInTheDocument();
+    expect(within(dialog).getByText("CAR 1 INCIDENT NOTED")).toBeInTheDocument();
+    expect(within(dialog).getByText("5 SECOND TIME PENALTY")).toBeInTheDocument();
+    for (const message of ["YELLOW FLAG", "SAFETY CAR DEPLOYED", "SESSION STARTED", "DRS ENABLED", "CAR 4 STOPPED", "CONTROL MESSAGE"]) {
+      expect(within(dialog).queryByText(message)).not.toBeInTheDocument();
+    }
+    expect(within(dialog).getByText("Lap 2")).toBeInTheDocument();
+    for (const lap of ["Lap 1", "Lap 3", "Lap 4", "Lap 5"]) {
+      expect(within(dialog).queryByText(lap)).not.toBeInTheDocument();
+    }
+    const incidents = within(filters).getByRole("button", { name: "Incidents (2)" });
+    fireEvent.click(incidents);
+    expect(incidents).toHaveAttribute("aria-pressed", "true");
+    expect(within(ticker).getByText("CONTROL MESSAGE")).toBeInTheDocument();
+    expect(onJumpToSessionTime).toHaveBeenCalledExactlyOnceWith(30_000);
+
+    rerender(<SessionInfoBar {...props} sessionTimeMs={45_000} />);
+    expect(dialog).toBeInTheDocument();
+    expect(within(dialog).getByRole("status")).toHaveTextContent("Pinned");
+    expect(within(dialog).getByRole("button", { name: "Flags (3)" })).toHaveAttribute("aria-pressed", "false");
+    expect(within(dialog).getByText("2 of 9 messages")).toBeInTheDocument();
+    expect(within(dialog).queryByText("GREEN FLAG")).not.toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close recent messages" }));
+    fireEvent.click(screen.getByRole("button", { name: "Replay from race control message: GREEN FLAG" }));
+    const reopened = screen.getByRole("dialog");
+    const resetFilters = within(reopened).getByRole("group", { name: "Filter race control messages" });
+    for (const button of within(resetFilters).getAllByRole("button")) {
+      expect(button).toHaveAttribute("aria-pressed", "true");
+    }
+    expect(within(reopened).getByText("9 of 9 messages")).toBeInTheDocument();
+  });
+
+  it("shows a recoverable filtered-empty state when seeking before selected message types", () => {
+    const sessionStartMs = Date.parse("2024-01-01T00:00:00Z");
+    const raceControl: RaceControl[] = [
+      { seconds: 10, message: "YELLOW FLAG", flag: "YELLOW", lap_number: 1 },
+      { seconds: 20, message: "TIME PENALTY", flag: null, lap_number: 2 },
+    ].map(({ seconds, ...entry }) => ({
+      ...entry, date: new Date(sessionStartMs + seconds * 1000).toISOString(),
+      category: "Other", driver_number: null, sector: null, scope: "Track",
+      qualifying_phase: null, session_key: 1, meeting_key: 1,
+    }));
+    const props = { laps: [], raceControl, sessionStartMs, sessionTimeMs: 30_000 };
+    const { rerender } = render(<SessionInfoBar {...props} />);
+    fireEvent.click(screen.getByRole("button", { name: "Show recent race control messages" }));
+    const dialog = screen.getByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Flags (1)" }));
+    rerender(<SessionInfoBar {...props} sessionTimeMs={15_000} />);
+    expect(within(dialog).getByText("No messages match the selected filters")).toBeInTheDocument();
+    expect(within(dialog).getByText("0 of 1 messages")).toBeInTheDocument();
+    expect(within(dialog).queryByText("Lap 1")).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole("button", { name: /Incidents/ })).not.toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Flags (1)" }));
+    expect(within(dialog).getByText("YELLOW FLAG")).toBeInTheDocument();
+    expect(within(dialog).queryByText("No messages match the selected filters")).not.toBeInTheDocument();
+  });
+
   it("disables race control history without disabling replay from the ticker", () => {
     state.timingRaceControlHistoryEnabled = false;
     const onJumpToSessionTime = vi.fn();

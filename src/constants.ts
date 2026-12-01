@@ -2,6 +2,7 @@
 // Grouped by domain. Prefer importing from here over re-declaring literals.
 
 import { TOKEN_HEX } from "./designTokens";
+import type { RaceControlKind } from "./timeline/raceControl";
 
 // ── Seasons ───────────────────────────────────────────────────────────────────
 // OpenF1 coverage starts in 2023. Generates a descending list up to the current
@@ -872,6 +873,18 @@ export const TIMING_HISTORY_TREND = {
   minRangeSeconds: 1,
   rangePaddingFraction: 0.1,
 } as const;
+export const RACE_CONTROL_FILTER_GROUPS: readonly {
+  key: string;
+  label: string;
+  tone: "yellow" | "red" | "green" | "purple" | "neutral";
+  kinds: readonly RaceControlKind[];
+}[] = [
+  { key: "flags", label: "Flags", tone: "yellow", kinds: ["flag", "safety_car"] },
+  { key: "incidents", label: "Incidents", tone: "red", kinds: ["penalty", "investigation"] },
+  { key: "session", label: "Session", tone: "green", kinds: ["session_status"] },
+  { key: "drs", label: "DRS", tone: "purple", kinds: ["drs"] },
+  { key: "other", label: "Other", tone: "neutral", kinds: ["car_event", "other"] },
+];
 export const TIMING_HISTORY_SETTINGS = [
   {
     key: "timingDriverHistoryEnabled",

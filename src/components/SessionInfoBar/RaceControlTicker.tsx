@@ -1,11 +1,12 @@
 import { Fragment, useEffect, useId, useState, type FocusEvent } from "react";
 import { RotateCcw, X } from "lucide-react";
 import type { Driver } from "@/api/types";
-import { RC_TICKER_FRESH_MS } from "@/constants";
+import { RACE_CONTROL_FILTER_GROUPS, RC_TICKER_FRESH_MS } from "@/constants";
 import { teamColor } from "@/utils/color";
 import type { NormalizedRaceControlEvent } from "@/timeline/raceControl";
 import {
   COMMENTARY_BADGE_CLASS,
+  COMMENTARY_EMPTY_CLASS,
   COMMENTARY_GROUP_HEADER_CLASS,
   commentaryGroupLabel,
 } from "@/components/CommentaryPanels/commentaryList";
@@ -20,6 +21,7 @@ import {
 import { TOKEN_HEX } from "@/designTokens";
 import { useSettings } from "@/stores/settings";
 import { useTimingHistory } from "@/stores/timingHistory";
+import { Chip } from "@/components/UI";
 
 interface Props {
   event: NormalizedRaceControlEvent;
@@ -222,7 +224,7 @@ export function RaceControlTicker({
           id={panelId}
           role="dialog"
           aria-label="Recent race control messages"
-          className="absolute right-0 top-full z-popover w-[min(420px,92vw)] overflow-hidden rounded-sm border border-panel bg-surface shadow-2xl"
+          className="absolute right-0 top-full z-popover w-[min(560px,92vw)] overflow-hidden rounded-sm border border-panel bg-surface shadow-2xl"
         >
           <div className="flex h-6 items-center justify-between gap-2 bg-f1red px-2 text-white">
             <span className="text-tiny font-black uppercase tracking-caps">
@@ -241,49 +243,104 @@ export function RaceControlTicker({
               <X size={12} aria-hidden="true" />
             </button>
           </div>
-          <div className="max-h-[min(24rem,60dvh)] divide-y divide-panel overflow-y-auto overscroll-contain">
-            {recentEvents.map((recentEvent, index) => {
-              const recentBadge = raceControlEventBadge(recentEvent);
-              const eventDriver = drivers.find(
-                (candidate) => candidate.driver_number === recentEvent.driverNumber,
-              );
-              const recentAccent = raceControlEventAccent(recentEvent, eventDriver?.team_colour);
-              const startsLap = index === 0 ||
-                (recentEvents[index - 1].lapNumber ?? null) !== (recentEvent.lapNumber ?? null);
-              return (
-                <Fragment key={recentEvent.id}>
-                  {startsLap && (
-                    <div className={COMMENTARY_GROUP_HEADER_CLASS}>
-                      {commentaryGroupLabel(undefined, recentEvent.lapNumber ?? null)}
-                    </div>
-                  )}
-                  <CommentaryRow
-                    compact
-                    ms={recentEvent.ms}
-                    badge={recentBadge}
-                    accent={recentAccent}
-                    titleLines={2}
-                    className={`normal-case tracking-normal ${recentEvent.kind === "penalty" ? "bg-red/[0.08] hover:bg-red/[0.12]" : ""}`}
-                    title={
-                      <>
-                        {eventDriver && (
-                          <span className="mr-1.5">
-                            <CommentaryDriver
-                              driver={eventDriver}
-                              driverNumber={eventDriver.driver_number}
-                            />
-                          </span>
-                        )}
-                        <span>{recentEvent.description}</span>
-                      </>
-                    }
-                  />
-                </Fragment>
-              );
-            })}
-          </div>
+          <RaceControlHistory recentEvents={recentEvents} drivers={drivers} />
         </div>
       )}
+    </div>
+  );
+}
+
+function RaceControlHistory({
+  recentEvents,
+  drivers,
+}: Pick<Props, "recentEvents" | "drivers">) {
+  const [activeGroups, setActiveGroups] = useState(
+    () => new Set(RACE_CONTROL_FILTER_GROUPS.map((group) => group.key)),
+  );
+  const groups = RACE_CONTROL_FILTER_GROUPS.map((group) => ({
+    ...group,
+    count: recentEvents.filter((event) => group.kinds.includes(event.kind)).length,
+  })).filter((group) => group.count > 0);
+  const kinds = new Set(
+    groups.filter((group) => activeGroups.has(group.key)).flatMap((group) => group.kinds),
+  );
+  const visibleEvents = recentEvents.filter((event) => kinds.has(event.kind));
+
+  function toggleGroup(key: string) {
+    setActiveGroups((previous) => {
+      const next = new Set(previous);
+      if (next.has(key)) {
+        if (groups.filter((group) => next.has(group.key)).length === 1) return previous;
+        next.delete(key);
+      } else {
+        next.add(key);
+      }
+      return next;
+    });
+  }
+
+  return (
+    <div className="flex max-h-[min(24rem,60dvh)] flex-col">
+      <div className="shrink-0 space-y-1.5 border-b border-panel px-2 py-2">
+        <div role="group" aria-label="Filter race control messages" className="flex flex-wrap gap-1.5">
+          {groups.map((group) => (
+            <Chip
+              key={group.key}
+              label={`${group.label} (${group.count})`}
+              tone={group.tone}
+              active={activeGroups.has(group.key)}
+              onToggle={() => toggleGroup(group.key)}
+            />
+          ))}
+        </div>
+        <p className="font-mono text-tiny normal-case tracking-normal text-muted">
+          {visibleEvents.length} of {recentEvents.length} messages
+        </p>
+      </div>
+      <div className="min-h-0 divide-y divide-panel overflow-y-auto overscroll-contain">
+        {visibleEvents.length === 0 && (
+          <p className={COMMENTARY_EMPTY_CLASS}>No messages match the selected filters</p>
+        )}
+        {visibleEvents.map((recentEvent, index) => {
+          const recentBadge = raceControlEventBadge(recentEvent);
+          const eventDriver = drivers.find(
+            (candidate) => candidate.driver_number === recentEvent.driverNumber,
+          );
+          const recentAccent = raceControlEventAccent(recentEvent, eventDriver?.team_colour);
+          const startsLap = index === 0 ||
+            (visibleEvents[index - 1].lapNumber ?? null) !== (recentEvent.lapNumber ?? null);
+          return (
+            <Fragment key={recentEvent.id}>
+              {startsLap && (
+                <div className={COMMENTARY_GROUP_HEADER_CLASS}>
+                  {commentaryGroupLabel(undefined, recentEvent.lapNumber ?? null)}
+                </div>
+              )}
+              <CommentaryRow
+                compact
+                ms={recentEvent.ms}
+                badge={recentBadge}
+                accent={recentAccent}
+                titleLines={2}
+                className={`normal-case tracking-normal ${recentEvent.kind === "penalty" ? "bg-red/[0.08] hover:bg-red/[0.12]" : ""}`}
+                title={
+                  <>
+                    {eventDriver && (
+                      <span className="mr-1.5">
+                        <CommentaryDriver
+                          driver={eventDriver}
+                          driverNumber={eventDriver.driver_number}
+                        />
+                      </span>
+                    )}
+                    <span>{recentEvent.description}</span>
+                  </>
+                }
+              />
+            </Fragment>
+          );
+        })}
+      </div>
     </div>
   );
 }
