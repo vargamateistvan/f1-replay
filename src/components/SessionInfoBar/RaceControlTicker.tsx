@@ -1,4 +1,4 @@
-import { Fragment, useId, useState, type FocusEvent } from "react";
+import { Fragment, useEffect, useId, useState, type FocusEvent } from "react";
 import { RotateCcw, X } from "lucide-react";
 import type { Driver } from "@/api/types";
 import { RC_TICKER_FRESH_MS } from "@/constants";
@@ -19,6 +19,7 @@ import {
 } from "@/components/RaceControl/eventStyle";
 import { TOKEN_HEX } from "@/designTokens";
 import { useSettings } from "@/stores/settings";
+import { useTimingHistory } from "@/stores/timingHistory";
 
 interface Props {
   event: NormalizedRaceControlEvent;
@@ -54,9 +55,13 @@ export function RaceControlTicker({
   const historyEnabled = useSettings((s) => s.timingRaceControlHistoryEnabled);
   const [isHovered, setIsHovered] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
-  const [isDismissed, setIsDismissed] = useState(false);
   const panelId = useId();
-  const isOpen = historyEnabled && !isDismissed && (isHovered || isFocused);
+  const active = useTimingHistory((state) => state.activeId === panelId);
+  const isOpen = historyEnabled && active;
+  useEffect(() => {
+    if (!historyEnabled) useTimingHistory.getState().close(panelId);
+    return () => useTimingHistory.getState().close(panelId);
+  }, [historyEnabled, panelId]);
   const badge = raceControlEventBadge(event);
   const accent = raceControlEventAccent(event, driver?.team_colour);
   const ageMs = sessionTimeMs - event.ms;
@@ -69,23 +74,24 @@ export function RaceControlTicker({
     const nextTarget = event.relatedTarget;
     if (!(nextTarget instanceof Node) || !event.currentTarget.contains(nextTarget)) {
       setIsFocused(false);
+      if (!isHovered) useTimingHistory.getState().dismiss(panelId);
     }
   }
 
   function openPanelFromHover() {
-    setIsDismissed(false);
     setIsHovered(true);
+    if (historyEnabled) useTimingHistory.getState().show(panelId);
   }
 
   function openPanelFromFocus() {
-    setIsDismissed(false);
     setIsFocused(true);
+    if (historyEnabled) useTimingHistory.getState().show(panelId);
   }
 
   function closePanel() {
-    setIsDismissed(true);
     setIsHovered(false);
     setIsFocused(false);
+    useTimingHistory.getState().close(panelId);
   }
 
   const content = (
@@ -180,7 +186,10 @@ export function RaceControlTicker({
     <div
       className="relative flex w-full min-w-0 flex-1"
       onMouseEnter={openPanelFromHover}
-      onMouseLeave={() => setIsHovered(false)}
+      onMouseLeave={() => {
+        setIsHovered(false);
+        if (!isFocused) useTimingHistory.getState().dismiss(panelId);
+      }}
       onFocusCapture={openPanelFromFocus}
       onBlurCapture={handleBlur}
     >

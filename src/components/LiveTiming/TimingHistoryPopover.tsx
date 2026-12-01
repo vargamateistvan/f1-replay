@@ -8,6 +8,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import { useTimingHistory } from "@/stores/timingHistory";
 import {
   TIMING_HISTORY_CLOSE_DELAY_MS,
   TIMING_HISTORY_VIEWPORT_PAD,
@@ -38,13 +39,14 @@ export function TimingHistoryPopover({
   alignEnd?: boolean;
   children: ReactNode;
 }) {
-  const [requestedOpen, setOpen] = useState(false);
-  const open = enabled && requestedOpen;
   const [position, setPosition] = useState({ top: 0, left: 0 });
   const anchorRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout>>();
   const panelId = useId();
+  const active = useTimingHistory((state) => state.activeId === panelId);
+  const pinned = useTimingHistory((state) => state.pinnedId === panelId);
+  const open = enabled && active;
 
   function cancelClose() {
     clearTimeout(closeTimer.current);
@@ -52,15 +54,24 @@ export function TimingHistoryPopover({
 
   function show() {
     cancelClose();
-    setOpen(true);
+    useTimingHistory.getState().show(panelId);
   }
 
   function scheduleClose() {
     cancelClose();
-    closeTimer.current = setTimeout(() => setOpen(false), TIMING_HISTORY_CLOSE_DELAY_MS);
+    closeTimer.current = setTimeout(
+      () => useTimingHistory.getState().dismiss(panelId),
+      TIMING_HISTORY_CLOSE_DELAY_MS,
+    );
   }
 
-  useEffect(() => () => clearTimeout(closeTimer.current), []);
+  useEffect(() => {
+    if (!enabled) useTimingHistory.getState().close(panelId);
+    return () => {
+      clearTimeout(closeTimer.current);
+      useTimingHistory.getState().close(panelId);
+    };
+  }, [enabled, panelId]);
 
   useLayoutEffect(() => {
     if (!open) return;
@@ -94,8 +105,10 @@ export function TimingHistoryPopover({
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         event.stopPropagation();
-        anchorRef.current?.focus();
-        setOpen(false);
+        if (useTimingHistory.getState().pinnedId !== panelId) {
+          anchorRef.current?.focus();
+          useTimingHistory.getState().dismiss(panelId);
+        }
       }
     }
     function onPointerDown(event: PointerEvent) {
@@ -104,7 +117,7 @@ export function TimingHistoryPopover({
         !anchorRef.current?.contains(event.target) &&
         !panelRef.current?.contains(event.target)
       ) {
-        setOpen(false);
+        useTimingHistory.getState().dismiss(panelId);
       }
     }
     document.addEventListener("keydown", onKeyDown);
@@ -113,7 +126,7 @@ export function TimingHistoryPopover({
       document.removeEventListener("keydown", onKeyDown);
       document.removeEventListener("pointerdown", onPointerDown);
     };
-  }, [open]);
+  }, [open, panelId]);
 
   function handleBlur(target: EventTarget | null) {
     if (
@@ -142,7 +155,8 @@ export function TimingHistoryPopover({
         onClick={(event) => {
           event.stopPropagation();
           onActivate?.();
-          show();
+          cancelClose();
+          useTimingHistory.getState().show(panelId, true);
         }}
         className={`flex w-full items-center rounded-sm hover:bg-fg/5 ${alignStart ? "justify-start text-left" : alignEnd ? "justify-end text-right" : "justify-center"}`}
       >
@@ -166,6 +180,7 @@ export function TimingHistoryPopover({
             <span className="text-tiny font-black uppercase tracking-caps">
               {title}
             </span>
+            {pinned && <span className="font-mono text-tiny" role="status">Pinned</span>}
             <span className="ml-auto font-mono text-tiny uppercase tracking-wider">
               {identity}
             </span>
@@ -173,7 +188,7 @@ export function TimingHistoryPopover({
               type="button"
               onClick={() => {
                 anchorRef.current?.focus();
-                setOpen(false);
+                useTimingHistory.getState().close(panelId);
               }}
               aria-label={closeLabel}
               className="flex h-5 w-5 shrink-0 items-center justify-center border border-white/30 transition-colors hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"

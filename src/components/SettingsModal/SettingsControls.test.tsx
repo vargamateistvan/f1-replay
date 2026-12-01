@@ -447,6 +447,11 @@ describe("SettingsControls", () => {
     state.mobile = mobile;
     render(<SettingsBody initialTab="timing" />);
     const group = within(screen.getByRole("region", { name: "Hover dialogs" }));
+    expect(group.getAllByText(/history dialog$/).map((label) => label.textContent)).toEqual([
+      "Driver event history dialog", "Lap time history dialog", "Gap and interval history dialog",
+      "Sector history dialog", "Position change history dialog", "Pit stop history dialog",
+      "Race control history dialog",
+    ]);
     for (const [label, key] of [
       ["Race control history dialog", "timingRaceControlHistoryEnabled"],
       ["Pit stop history dialog", "timingPitHistoryEnabled"],

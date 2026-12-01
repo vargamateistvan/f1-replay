@@ -102,6 +102,11 @@ describe("QuickTrackSettings", () => {
     expect(within(screen.getByRole("region", { name: "Telemetry" }))
       .getByRole("switch", { name: mobileTiming ? "Mobile telemetry" : "Telemetry columns" })).toBeInTheDocument();
     const histories = within(screen.getByRole("region", { name: "Hover dialogs" }));
+    expect(histories.getAllByText(/history dialog$/).map((label) => label.textContent)).toEqual([
+      "Driver event history dialog", "Lap time history dialog", "Gap and interval history dialog",
+      "Sector history dialog", "Position change history dialog", "Pit stop history dialog",
+      "Race control history dialog",
+    ]);
     for (const [label, key] of [
       ["Driver event history dialog", "timingDriverHistoryEnabled"],
       ["Pit stop history dialog", "timingPitHistoryEnabled"],

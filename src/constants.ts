@@ -874,29 +874,9 @@ export const TIMING_HISTORY_TREND = {
 } as const;
 export const TIMING_HISTORY_SETTINGS = [
   {
-    key: "timingRaceControlHistoryEnabled",
-    label: "Race control history dialog",
-    description: "Show message history when hovering or focusing the race control row",
-  },
-  {
-    key: "timingPitHistoryEnabled",
-    label: "Pit stop history dialog",
-    description: "Show driver pit stops from the pit count and tyre cells",
-  },
-  {
     key: "timingDriverHistoryEnabled",
     label: "Driver event history dialog",
     description: "Show race control, pits, overtakes, radio and best laps from driver names",
-  },
-  {
-    key: "timingGapHistoryEnabled",
-    label: "Gap and interval history dialog",
-    description: "Show reported race gaps and changes for each completed lap from gap and interval cells",
-  },
-  {
-    key: "timingPositionHistoryEnabled",
-    label: "Position change history dialog",
-    description: "Show lap-by-lap race positions, places gained or lost, passes and pit stops from position changes",
   },
   {
     key: "timingLapHistoryEnabled",
@@ -904,9 +884,29 @@ export const TIMING_HISTORY_SETTINGS = [
     description: "Show completed lap times, personal best, deletions and tyres from best and last lap cells",
   },
   {
+    key: "timingGapHistoryEnabled",
+    label: "Gap and interval history dialog",
+    description: "Show reported race gaps and changes for each completed lap from gap and interval cells",
+  },
+  {
     key: "timingSectorHistoryEnabled",
     label: "Sector history dialog",
     description: "Show completed sector times, trends, personal bests and session-fastest splits from S1, S2 and S3",
+  },
+  {
+    key: "timingPositionHistoryEnabled",
+    label: "Position change history dialog",
+    description: "Show lap-by-lap race positions, places gained or lost, passes and pit stops from position changes",
+  },
+  {
+    key: "timingPitHistoryEnabled",
+    label: "Pit stop history dialog",
+    description: "Show driver pit stops from the pit count and tyre cells",
+  },
+  {
+    key: "timingRaceControlHistoryEnabled",
+    label: "Race control history dialog",
+    description: "Show message history when hovering or focusing the race control row",
   },
 ] as const;
 export const DRIVER_HISTORY_EVENT_FILTERS = [

@@ -474,6 +474,8 @@ describe("LiveTiming", () => {
     fireEvent.click(trigger);
     expect(onSelectDriver).toHaveBeenCalledExactlyOnceWith(1);
     fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.getByRole("dialog", { name: "Events for VER" })).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close driver events" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     fireEvent.focus(trigger);
     expect(screen.getByRole("dialog", { name: "Events for VER" })).toBeInTheDocument();
@@ -720,7 +722,7 @@ describe("LiveTiming", () => {
         columnVisibility={{ pit: true }}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Pit count for VER: show pit stops" }));
+    fireEvent.mouseEnter(screen.getByRole("button", { name: "Pit count for VER: show pit stops" }));
     expect(screen.getByText("No pit stops yet - scrub forward")).toBeInTheDocument();
     fireEvent.pointerDown(document.body);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
