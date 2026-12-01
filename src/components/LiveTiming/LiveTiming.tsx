@@ -53,6 +53,7 @@ import { SectorBar, type SectorTier } from "./SectorBar";
 import { TyreBadge } from "./TyreBadge";
 import { DriverPitHistory } from "./DriverPitHistory";
 import { DriverEventHistory } from "./DriverEventHistory";
+import { DriverGapHistory } from "./DriverGapHistory";
 import { extractInvolvedDriverNumbers } from "@/utils/driverEvents";
 import { DriverHeadshot } from "@/components/DriverHeadshot";
 import { TOKEN_HEX } from "@/designTokens";
@@ -2371,7 +2372,18 @@ export function LiveTiming({
                       className={`${mobileGapColumnClass} ${rowCellPad} align-middle px-1 text-right font-mono transition-colors duration-300 ${dense ? "text-tiny min-[390px]:text-caption" : "text-caption min-[390px]:text-small"} tabular-nums text-muted sm:px-2 ${timingCellToneClass(num, "gap")}`}
                       style={timingCellToneStyle(num, "gap")}
                     >
-                      {fmtGap(gapValue)}
+                      <DriverGapHistory
+                        enabled={!isTimedSession(sessionName ?? "")}
+                        driverNumber={num}
+                        drivers={drivers}
+                        mode="gap"
+                        laps={lapStartIndex.get(num)}
+                        intervals={intervalIndex.get(num)}
+                        positions={positionIndex}
+                        cutoffUtcMs={currentT}
+                      >
+                        {fmtGap(gapValue)}
+                      </DriverGapHistory>
                     </td>
                   )}
 
@@ -2381,7 +2393,18 @@ export function LiveTiming({
                       className={`${mobileIntervalColumnClass} ${rowCellPad} align-middle px-1 text-right font-mono transition-colors duration-300 ${dense ? "text-tiny min-[390px]:text-caption" : "text-caption min-[390px]:text-small"} tabular-nums text-muted sm:px-2 ${timingCellToneClass(num, "interval")}`}
                       style={timingCellToneStyle(num, "interval")}
                     >
-                      {fmtInterval(intervalValue)}
+                      <DriverGapHistory
+                        enabled={!isTimedSession(sessionName ?? "")}
+                        driverNumber={num}
+                        drivers={drivers}
+                        mode="interval"
+                        laps={lapStartIndex.get(num)}
+                        intervals={intervalIndex.get(num)}
+                        positions={positionIndex}
+                        cutoffUtcMs={currentT}
+                      >
+                        {fmtInterval(intervalValue)}
+                      </DriverGapHistory>
                     </td>
                   )}
 

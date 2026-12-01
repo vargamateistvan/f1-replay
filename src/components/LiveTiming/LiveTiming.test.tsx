@@ -45,6 +45,7 @@ describe("LiveTiming", () => {
       metricSystem: "metric",
       timingPitHistoryEnabled: true,
       timingDriverHistoryEnabled: true,
+      timingGapHistoryEnabled: true,
       timingDriverHistoryDefaultFilters: [...SETTINGS_DEFAULTS.timingDriverHistoryDefaultFilters],
     });
   });
@@ -85,6 +86,53 @@ describe("LiveTiming", () => {
 
     expect(screen.getAllByText("VER").length).toBeGreaterThan(0);
     expect(screen.getAllByText("LEC").length).toBeGreaterThan(0);
+  });
+
+  it("opens elapsed gap/interval lap history on hover, focus and tap and respects the setting", () => {
+    const sessionStartMs = Date.parse("2024-01-01T00:00:00Z");
+    const intervals: Interval[] = [50, 110, 170].map((seconds, index) => ({
+      date: new Date(sessionStartMs + seconds * 1000).toISOString(),
+      driver_number: 16, gap_to_leader: 4 - index, interval: 2 - index / 2,
+      meeting_key: 1, session_key: 1,
+    }));
+    const props = {
+      drivers, intervals, pits: [],
+      positions: [1, 16].map((driver_number, index) => ({
+        date: new Date(sessionStartMs).toISOString(), driver_number, position: index + 1,
+        meeting_key: 1, session_key: 1,
+      })),
+      laps: [1, 2, 3].map((number) => ({
+        ...historyLap(number, (number - 1) * 60, 16), lap_duration: 60,
+      })),
+      sessionStartMs, sessionTimeMs: 120_000, showIntervalColumn: true,
+    };
+    const onSelectDriver = vi.fn();
+    const { rerender } = render(<LiveTiming {...props} onSelectDriver={onSelectDriver} />);
+    const gap = screen.getByRole("button", { name: "Gap for LEC: show lap history" });
+    expect(gap).toHaveClass("justify-end");
+    fireEvent.mouseEnter(gap);
+    const dialog = screen.getByRole("dialog", { name: "Gap history for LEC" });
+    const rows = within(dialog).getAllByRole("row");
+    expect(rows).toHaveLength(3);
+    expect(rows[1]).toHaveTextContent("Lap 2VER+3.000-1.000");
+    expect(rows[2]).toHaveTextContent("Lap 1VER+4.000");
+    expect(within(dialog).queryByText("Lap 3")).not.toBeInTheDocument();
+    fireEvent.keyDown(document, { key: "Escape" });
+    fireEvent.focus(screen.getByRole("button", { name: "Interval for LEC: show lap history" }));
+    expect(screen.getByRole("dialog", { name: "Interval history for LEC" })).toHaveTextContent("-0.500");
+    fireEvent.pointerDown(document.body);
+    fireEvent.click(gap);
+    expect(screen.getByRole("dialog", { name: "Gap history for LEC" })).toBeInTheDocument();
+    expect(onSelectDriver).not.toHaveBeenCalled();
+    act(() => useSettings.getState().setSetting("timingGapHistoryEnabled", false));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Gap for LEC: show lap history" })).not.toBeInTheDocument();
+    act(() => useSettings.getState().setSetting("timingGapHistoryEnabled", true));
+    rerender(<LiveTiming {...props} sessionTimeMs={30_000} />);
+    fireEvent.click(screen.getByRole("button", { name: "Gap for LEC: show lap history" }));
+    expect(screen.getByText("No completed lap history yet.")).toBeInTheDocument();
+    rerender(<LiveTiming {...props} sessionName="Practice 1" />);
+    expect(screen.queryByRole("button", { name: "Gap for LEC: show lap history" })).not.toBeInTheDocument();
   });
 
   it("shows elapsed driver events on hover and preserves click selection", () => {

@@ -94,6 +94,7 @@ export interface AppSettings {
   timingRaceControlHistoryEnabled: boolean;
   timingPitHistoryEnabled: boolean;
   timingDriverHistoryEnabled: boolean;
+  timingGapHistoryEnabled: boolean;
   timingDriverHistoryDefaultFilters: DriverHistoryEventKind[];
   // Driver Tracker
   trackerTimingTelemetry: boolean;
@@ -264,6 +265,7 @@ export const SETTINGS_DEFAULTS: AppSettings = {
   timingRaceControlHistoryEnabled: true,
   timingPitHistoryEnabled: true,
   timingDriverHistoryEnabled: true,
+  timingGapHistoryEnabled: true,
   timingDriverHistoryDefaultFilters: ["race_control", "pit", "lap", "radio"],
   trackerTimingTelemetry: true,
   trackerTimingCompactColumn: true,

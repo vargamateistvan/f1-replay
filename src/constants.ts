@@ -858,6 +858,28 @@ export const RC_TICKER_FRESH_MS = 30_000;
 /** Grace period when moving from a timing cell into its history panel. */
 export const TIMING_HISTORY_CLOSE_DELAY_MS = 150;
 export const TIMING_HISTORY_VIEWPORT_PAD = 12;
+export const TIMING_HISTORY_SETTINGS = [
+  {
+    key: "timingRaceControlHistoryEnabled",
+    label: "Race control history dialog",
+    description: "Show message history when hovering or focusing the race control row",
+  },
+  {
+    key: "timingPitHistoryEnabled",
+    label: "Pit stop history dialog",
+    description: "Show driver pit stops from the pit count and tyre cells",
+  },
+  {
+    key: "timingDriverHistoryEnabled",
+    label: "Driver event history dialog",
+    description: "Show race control, pits, overtakes, radio and best laps from driver names",
+  },
+  {
+    key: "timingGapHistoryEnabled",
+    label: "Gap and interval history dialog",
+    description: "Show reported race gaps and changes for each completed lap from gap and interval cells",
+  },
+] as const;
 export const DRIVER_HISTORY_EVENT_FILTERS = [
   { kind: "race_control", label: "Race control", tone: "orange" },
   { kind: "pit", label: "Pits", tone: "blue" },

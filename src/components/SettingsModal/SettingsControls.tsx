@@ -21,6 +21,7 @@ import {
   CORNER_HIGH_SPEED_KMH,
   CORNER_LOW_SPEED_KMH,
   DRIVER_HISTORY_EVENT_FILTERS,
+  TIMING_HISTORY_SETTINGS,
   SPEEDS,
 } from "@/constants";
 import { animateMotion, pressMotion } from "@/lib/motion";
@@ -610,52 +611,6 @@ export function SettingsBody({
                 checked={settings.timingShowMinisectors}
                 onChange={toggle("timingShowMinisectors")}
               />
-              <SettingRow
-                label="Race control history dialog"
-                description="Show message history when hovering or focusing the race control row"
-                checked={settings.timingRaceControlHistoryEnabled}
-                onChange={toggle("timingRaceControlHistoryEnabled")}
-              />
-              <SettingRow
-                label="Pit stop history dialog"
-                description="Show driver pit stops from the pit count and tyre cells"
-                checked={settings.timingPitHistoryEnabled}
-                onChange={toggle("timingPitHistoryEnabled")}
-              />
-              <SettingRow
-                label="Driver event history dialog"
-                description="Show race control, pits, overtakes, radio and best laps from driver names"
-                checked={settings.timingDriverHistoryEnabled}
-                onChange={toggle("timingDriverHistoryEnabled")}
-              />
-              {settings.timingDriverHistoryEnabled && (
-                <ChipField
-                  label="Default driver events"
-                  description="Event types selected when opening a driver's history"
-                  muted
-                >
-                  {DRIVER_HISTORY_EVENT_FILTERS.map(({ kind, label, tone }) => {
-                    const current = settings.timingDriverHistoryDefaultFilters;
-                    const active = current.includes(kind);
-                    return (
-                      <Chip
-                        key={kind}
-                        label={label}
-                        tone={tone}
-                        active={active}
-                        onToggle={() => {
-                          const next = active
-                            ? current.filter((value) => value !== kind)
-                            : [...current, kind];
-                          if (next.length > 0) {
-                            updateSetting("timingDriverHistoryDefaultFilters", next);
-                          }
-                        }}
-                      />
-                    );
-                  })}
-                </ChipField>
-              )}
               {!isMobileViewport && (
                 <SettingRow
                   label="Timing box live telemetry"
@@ -713,6 +668,46 @@ export function SettingsBody({
                   </ChipField>
                 </div>
               )}
+              <section aria-label="Hover dialogs">
+                <SectionHeader>Hover dialogs</SectionHeader>
+                {TIMING_HISTORY_SETTINGS.map(({ key, label, description }) => (
+                  <SettingRow
+                    key={key}
+                    label={label}
+                    description={description}
+                    checked={settings[key]}
+                    onChange={toggle(key)}
+                  />
+                ))}
+                {settings.timingDriverHistoryEnabled && (
+                  <ChipField
+                    label="Default driver events"
+                    description="Event types selected when opening a driver's history"
+                    muted
+                  >
+                    {DRIVER_HISTORY_EVENT_FILTERS.map(({ kind, label, tone }) => {
+                      const current = settings.timingDriverHistoryDefaultFilters;
+                      const active = current.includes(kind);
+                      return (
+                        <Chip
+                          key={kind}
+                          label={label}
+                          tone={tone}
+                          active={active}
+                          onToggle={() => {
+                            const next = active
+                              ? current.filter((value) => value !== kind)
+                              : [...current, kind];
+                            if (next.length > 0) {
+                              updateSetting("timingDriverHistoryDefaultFilters", next);
+                            }
+                          }}
+                        />
+                      );
+                    })}
+                  </ChipField>
+                )}
+              </section>
             </div>
           )}
 

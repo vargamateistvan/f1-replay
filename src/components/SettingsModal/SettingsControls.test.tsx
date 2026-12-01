@@ -51,6 +51,7 @@ vi.mock("@/stores/settings", () => ({
     timingRaceControlHistoryEnabled: true,
     timingPitHistoryEnabled: true,
     timingDriverHistoryEnabled: true,
+    timingGapHistoryEnabled: true,
     timingDriverHistoryDefaultFilters: ["race_control", "pit", "lap", "radio"],
     trackerTimingTelemetry: true,
     trackerTimingCompactColumn: false,
@@ -439,14 +440,17 @@ describe("SettingsControls", () => {
     );
   });
 
-  it("offers independent enabled history dialog toggles in Timing settings", () => {
+  it.each([false, true])("groups independent history toggles in Timing settings (mobile: %s)", (mobile) => {
+    state.mobile = mobile;
     render(<SettingsBody initialTab="timing" />);
+    const group = within(screen.getByRole("region", { name: "Hover dialogs" }));
     for (const [label, key] of [
       ["Race control history dialog", "timingRaceControlHistoryEnabled"],
       ["Pit stop history dialog", "timingPitHistoryEnabled"],
       ["Driver event history dialog", "timingDriverHistoryEnabled"],
+      ["Gap and interval history dialog", "timingGapHistoryEnabled"],
     ]) {
-      const row = screen.getByText(label).parentElement!.parentElement!;
+      const row = group.getByText(label).parentElement!.parentElement!;
       const toggle = within(row).getByRole("switch");
       expect(toggle).toHaveAttribute("aria-checked", "true");
       fireEvent.click(toggle);

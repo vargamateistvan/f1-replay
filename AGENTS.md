@@ -1,6 +1,6 @@
 # F1 Replay — Agent Documentation
 
-> Last updated: 2026-11-30
+> Last updated: 2026-12-01
 > The single source of truth for agents. Provides concise, agent-readable architecture notes, conventions, and guardrails. `docs/` holds mostly historical plans — see Section 12 before trusting one.
 
 ---
@@ -75,6 +75,8 @@ The Commentary view starts with its feed tabs, without a session information str
 Focused-driver telemetry follows `mapShowDriverHud` on every viewport. Desktop 2D/3D uses a compact top-left map widget with the same translucent surface, border, team-colour accent and small header as other map widgets; labels use `text-tiny`, values `text-caption`, and prominent speed/gear `text-compact`. RPM and pedals sit beside the speed trace. `focusedTelemetryOverlay` stacks it with pit-rejoin panels in 2D/3D; ring view embeds it inside `RingCenter` on every viewport, below the focused driver's gaps/tyres, without repeating identity/header. Phones retain the panel below the 2D/3D Track tab map, not below the timing table. It replaces the smaller in-map HUD; comparison drivers remain stacked and overflow telemetry scrolls within its overlay.
 
 Settings → Timing includes independent race-control and pit/tyre history dialog toggles (`timingRaceControlHistoryEnabled` / `timingPitHistoryEnabled`), both persisted and on by default. Disabling race-control history preserves the ticker's seek action; disabling pit history restores plain timing cells.
+
+Timing settings and desktop/phone quick settings group all four history toggles under Hover dialogs, sharing `TIMING_HISTORY_SETTINGS` in `constants.ts`. `LiveTiming/DriverGapHistory.tsx` uses the shared popover for race gap/interval cells (`timingGapHistoryEnabled`, persisted, default on); `gapHistory.ts` samples reported intervals at each completed driver lap, newest first, never past the playhead. Rows show the leader/car ahead and signed changes only for consecutive numeric laps against the same car; missing samples stay empty and lap-deficit tokens remain visible. Practice/qualifying best-lap gaps retain plain cells rather than showing unrelated race intervals.
 
 The driver-column dialog uses `timingDriverHistoryEnabled` (Settings → Timing, default on). `LiveTiming/TimingHistoryPopover.tsx` shares portalled hover/focus/tap behavior between `DriverPitHistory` and `DriverEventHistory`; driver clicks still select the driver. `utils/driverEvents.ts` combines driver-specific race control, pits, overtakes, radio and completed personal/session-best laps at the playhead, excluding deleted laps and future events. Radio playback uses `RadioAudio` and stops on dismissal. `extractInvolvedDriverNumbers` is shared with timing penalty markers.
 

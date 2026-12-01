@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { Settings, X } from "lucide-react";
 import { Button } from "@/components/Button/Button";
 import { useSettings, type AppSettings, type MapViewMode } from "@/stores/settings";
-import { MAP_QUICK_SETTINGS_INSET } from "@/constants";
+import { MAP_QUICK_SETTINGS_INSET, TIMING_HISTORY_SETTINGS } from "@/constants";
 import { trackEvent } from "@/lib/analytics";
 
 type BooleanSetting = {
@@ -133,6 +133,10 @@ const VIEW_GROUPS: Record<MapViewMode, readonly OptionGroup[]> = {
   ],
 };
 
+const TIMING_HISTORY: OptionGroup = {
+  label: "Hover dialogs",
+  options: TIMING_HISTORY_SETTINGS.map(({ key, label }) => [key, label] as const),
+};
 const TIMING_DESKTOP: readonly OptionGroup[] = [
   { label: "Drivers & positions", options: [
     ["trackerTimingShowPosition", "Position"],
@@ -162,6 +166,7 @@ const TIMING_DESKTOP: readonly OptionGroup[] = [
     ["trackerTimingShowThrBrk", "Throttle / brake"],
     ["trackerTimingShowDrs", "DRS"],
   ] },
+  TIMING_HISTORY,
 ];
 const TIMING_MOBILE: readonly OptionGroup[] = [
   { label: "Drivers & positions", options: [
@@ -184,6 +189,7 @@ const TIMING_MOBILE: readonly OptionGroup[] = [
     ["timingMobileShowPitCount", "Pit stops"],
   ] },
   { label: "Telemetry", options: [["trackerTimingMobileCarData", "Mobile telemetry"]] },
+  TIMING_HISTORY,
 ];
 
 export function QuickTrackSettings({

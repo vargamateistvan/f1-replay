@@ -23,6 +23,7 @@ export function TimingHistoryPopover({
   onActivate,
   content,
   alignStart = false,
+  alignEnd = false,
   children,
 }: {
   enabled: boolean;
@@ -34,6 +35,7 @@ export function TimingHistoryPopover({
   onActivate?: () => void;
   content: ReactNode;
   alignStart?: boolean;
+  alignEnd?: boolean;
   children: ReactNode;
 }) {
   const [requestedOpen, setOpen] = useState(false);
@@ -142,7 +144,7 @@ export function TimingHistoryPopover({
           onActivate?.();
           show();
         }}
-        className={`flex w-full items-center rounded-sm hover:bg-fg/5 ${alignStart ? "justify-start text-left" : "justify-center"}`}
+        className={`flex w-full items-center rounded-sm hover:bg-fg/5 ${alignStart ? "justify-start text-left" : alignEnd ? "justify-end text-right" : "justify-center"}`}
       >
         {children}
       </button>
