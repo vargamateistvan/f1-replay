@@ -136,6 +136,55 @@ describe("LiveTiming", () => {
     expect(screen.queryByRole("button", { name: "Gap for LEC: show lap history" })).not.toBeInTheDocument();
   });
 
+  it("adds a gap/interval trend with elapsed pit and safety-car annotations above the table", () => {
+    const sessionStartMs = Date.parse("2024-01-01T00:00:00Z");
+    const date = (seconds: number) => new Date(sessionStartMs + seconds * 1000).toISOString();
+    const props = {
+      drivers, positions: [],
+      intervals: [50, 110, 170].map((seconds, index) => ({
+        date: date(seconds), driver_number: 16, gap_to_leader: 4 - index,
+        interval: 2 - index / 2, meeting_key: 1, session_key: 1,
+      })),
+      laps: [1, 2, 3].map((number) => ({
+        ...historyLap(number, (number - 1) * 60, 16), lap_duration: 60,
+      })),
+      pits: [90, 140, 170].map((seconds) => ({
+        date: date(seconds), driver_number: 16, lap_number: 2, stop_duration: 2,
+        lane_duration: 22, pit_duration: null, meeting_key: 1, session_key: 1,
+      })),
+      raceControl: [{
+        date: date(75), message: "SAFETY CAR DEPLOYED", category: "SafetyCar",
+        flag: null, driver_number: null, scope: "Track", sector: null,
+        lap_number: 2, qualifying_phase: null, meeting_key: 1, session_key: 1,
+      }],
+      sessionStartMs, sessionTimeMs: 150_000, showIntervalColumn: true,
+    };
+    const { rerender } = render(<LiveTiming {...props} />);
+    fireEvent.mouseEnter(screen.getByRole("button", { name: "Gap for LEC: show lap history" }));
+    const dialog = screen.getByRole("dialog", { name: "Gap history for LEC" });
+    const chart = within(dialog).getByRole("img", { name: "Gap trend by lap" });
+    expect(chart.querySelectorAll("circle")).toHaveLength(2);
+    expect(within(chart).getByText("Lap 2: 3.000 seconds", { selector: "title" })).toBeInTheDocument();
+    expect(within(chart).getAllByText("Pit stop · lap 2", { selector: "title" })).toHaveLength(1);
+    expect(within(chart).getByText("Safety car during laps 2–2", { selector: "title" })).toBeInTheDocument();
+    expect(within(chart).queryByText("Lap 3: 2.000 seconds", { selector: "title" })).not.toBeInTheDocument();
+    expect(chart.compareDocumentPosition(within(dialog).getByRole("table")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.keyDown(document, { key: "Escape" });
+    fireEvent.click(screen.getByRole("button", { name: "Interval for LEC: show lap history" }));
+    expect(screen.getByRole("img", { name: "Interval trend by lap" })).toHaveTextContent("Lap 2: 1.500 seconds");
+    rerender(<LiveTiming {...props} sessionTimeMs={70_000} />);
+    const earlier = screen.getByRole("img", { name: "Interval trend by lap" });
+    expect(earlier.querySelectorAll("circle")).toHaveLength(1);
+    expect(earlier.querySelectorAll("rect")).toHaveLength(0);
+    expect(within(earlier).queryByText("Pit stop · lap 2", { selector: "title" })).not.toBeInTheDocument();
+    rerender(<LiveTiming {...props} intervals={props.intervals.map((entry) => ({
+      ...entry, gap_to_leader: "1 LAP", interval: "1 LAP",
+    }))} />);
+    expect(screen.queryByRole("img", { name: "Interval trend by lap" })).not.toBeInTheDocument();
+    expect(screen.getByText("No numeric values to chart.")).toBeInTheDocument();
+    expect(within(screen.getByRole("dialog", { name: "Interval history for LEC" })).getAllByText("1 LAP")).toHaveLength(2);
+  });
+
   it("shows position changes, passes and pits on hover/focus/tap without selecting the driver", () => {
     const sessionStartMs = Date.parse("2024-01-01T00:00:00Z");
     const date = (seconds: number) => new Date(sessionStartMs + seconds * 1000).toISOString();

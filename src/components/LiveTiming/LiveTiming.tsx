@@ -2378,6 +2378,9 @@ export function LiveTiming({
                         driverNumber={num}
                         drivers={drivers}
                         mode="gap"
+                        pits={pits}
+                        raceControl={raceControl}
+                        sessionStartMs={sessionStartMs}
                         laps={lapStartIndex.get(num)}
                         intervals={intervalIndex.get(num)}
                         positions={positionIndex}
@@ -2399,6 +2402,9 @@ export function LiveTiming({
                         driverNumber={num}
                         drivers={drivers}
                         mode="interval"
+                        pits={pits}
+                        raceControl={raceControl}
+                        sessionStartMs={sessionStartMs}
                         laps={lapStartIndex.get(num)}
                         intervals={intervalIndex.get(num)}
                         positions={positionIndex}

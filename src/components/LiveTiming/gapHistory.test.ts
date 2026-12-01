@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { Interval, Lap, Position } from "@/api/types";
+import type { Interval, Lap, Pit, Position, RaceControl } from "@/api/types";
 import { buildDriverTimeIndex } from "@/utils/driverTimeIndex";
-import { buildGapHistory } from "./gapHistory";
+import { buildGapHistory, buildGapHistoryChart, type GapHistoryRow } from "./gapHistory";
 
 const date = (seconds: number) => new Date(seconds * 1000).toISOString();
 const lap = (number: number, duration: number | null = 60): Lap => ({
@@ -38,6 +38,81 @@ describe("buildGapHistory", () => {
     ]);
     expect(history(laps, intervals, 59_999)).toEqual([]);
     expect(history(laps, intervals, 60_000)).toHaveLength(1);
+  });
+
+  describe("buildGapHistoryChart", () => {
+    const start = Date.parse("2024-01-01T00:00:00Z");
+    const at = (seconds: number) => new Date(start + seconds * 1000).toISOString();
+    const laps = buildDriverTimeIndex([1, 2, 3].map((number) => ({
+      ...lap(number), date_start: at((number - 1) * 60),
+    })), (lap) => Date.parse(lap.date_start!)).get(16);
+    const row = (lap: number, value: GapHistoryRow["value"], reference = 1): GapHistoryRow =>
+      ({ lap, value, reference, change: null });
+    const options = {
+      rows: [row(3, 2), row(2, 3), row(1, 4)],
+      laps, driverNumber: 16, sessionStartMs: start, cutoffUtcMs: start + 180_000,
+      pits: [] as Pit[], raceControl: [] as RaceControl[],
+    };
+    const control = (seconds: number, message: string): RaceControl => ({
+      date: at(seconds), message, category: "SafetyCar", flag: null, driver_number: null,
+      scope: "Track", sector: null, lap_number: null, qualifying_phase: null,
+      meeting_key: 1, session_key: 1,
+    });
+    const pit = (seconds: number, driver_number = 16): Pit => ({
+      date: at(seconds), driver_number, lap_number: 2, lane_duration: 22,
+      stop_duration: 2, pit_duration: null, meeting_key: 1, session_key: 1,
+    });
+
+    it("orders numeric values and breaks lines at lap deficits, missing laps and reference changes", () => {
+      const { series } = buildGapHistoryChart({
+        ...options,
+        rows: [row(7, 8, 4), row(5, 6, 4), row(4, 7), row(3, "1 LAP"), row(2, "+3.5"), row(1, 4)],
+      });
+      expect(series).toEqual([
+        [{ lap: 1, seconds: 4 }, { lap: 2, seconds: 3.5 }],
+        [{ lap: 4, seconds: 7 }],
+        [{ lap: 5, seconds: 6 }],
+        [{ lap: 7, seconds: 8 }],
+      ]);
+      expect(buildGapHistoryChart({ ...options, rows: [row(1, null), row(2, "1 LAP")] }).series).toEqual([]);
+    });
+
+    it("places only this driver's elapsed pit markers within completed laps", () => {
+      const chart = buildGapHistoryChart({
+        ...options, cutoffUtcMs: start + 150_000,
+        rows: options.rows.slice(1), pits: [pit(90), pit(60), pit(100, 1), pit(140), pit(170)],
+      });
+      expect(chart.pitMarkers).toEqual([{ lap: 2, xLap: 1.5 }, { lap: 1, xLap: 1 }]);
+    });
+
+    it("clips active SC/VSC periods at the last completed lap, not a future ending or the current lap", () => {
+      const chart = buildGapHistoryChart({
+        ...options, cutoffUtcMs: start + 150_000, rows: options.rows.slice(1),
+        raceControl: [
+          control(30, "VIRTUAL SAFETY CAR DEPLOYED"),
+          control(45, "VSC ENDING"),
+          control(50, "TRACK CLEAR"),
+          control(75, "SAFETY CAR DEPLOYED"),
+          control(180, "SAFETY CAR IN THIS LAP"),
+        ],
+      });
+      expect(chart.safetyCarPeriods).toEqual([
+        { from: 0.5, to: 50 / 60, label: "VSC" },
+        { from: 1.25, to: 2, label: "SC" },
+      ]);
+      const earlier = buildGapHistoryChart({
+        ...options, cutoffUtcMs: start + 60_000, rows: [row(1, 4)],
+        raceControl: [control(75, "SAFETY CAR DEPLOYED")],
+      });
+      expect(earlier.safetyCarPeriods).toEqual([]);
+    });
+
+    it("merges a continuous safety-car period across lap boundaries", () => {
+      const chart = buildGapHistoryChart({
+        ...options, raceControl: [control(0, "SAFETY CAR DEPLOYED"), control(80, "SAFETY CAR DEPLOYED")],
+      });
+      expect(chart.safetyCarPeriods).toEqual([{ from: 0, to: 3, label: "SC" }]);
+    });
   });
 
   it("preserves lap deficits and missing samples without carrying old values into later laps", () => {

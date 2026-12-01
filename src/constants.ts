@@ -858,6 +858,17 @@ export const RC_TICKER_FRESH_MS = 30_000;
 /** Grace period when moving from a timing cell into its history panel. */
 export const TIMING_HISTORY_CLOSE_DELAY_MS = 150;
 export const TIMING_HISTORY_VIEWPORT_PAD = 12;
+export const TIMING_GAP_TREND = {
+  width: 360,
+  height: 128,
+  left: 46,
+  right: 12,
+  top: 12,
+  bottom: 24,
+  pointRadius: 2,
+  axisLabelGap: 6,
+  minRangeSeconds: 1,
+} as const;
 export const TIMING_HISTORY_SETTINGS = [
   {
     key: "timingRaceControlHistoryEnabled",

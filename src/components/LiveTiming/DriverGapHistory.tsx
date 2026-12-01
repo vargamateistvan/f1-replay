@@ -1,10 +1,11 @@
 import { useMemo, type ReactNode } from "react";
-import type { Driver, Interval, Lap, Position } from "@/api/types";
+import type { Driver, Interval, Lap, Pit, Position, RaceControl } from "@/api/types";
 import type { DriverTimeIndex, DriverTimeSeries } from "@/utils/driverTimeIndex";
 import { parseIntervalSeconds } from "@/utils/intervals";
 import { useSettings } from "@/stores/settings";
 import { buildGapHistory, type GapHistoryMode } from "./gapHistory";
 import { TimingHistoryPopover } from "./TimingHistoryPopover";
+import { GapHistoryChart } from "./GapHistoryChart";
 
 interface HistoryProps {
   driverNumber: number;
@@ -13,6 +14,9 @@ interface HistoryProps {
   laps: DriverTimeSeries<Lap> | undefined;
   intervals: DriverTimeSeries<Interval> | undefined;
   positions: DriverTimeIndex<Position>;
+  pits: readonly Pit[];
+  raceControl: readonly RaceControl[];
+  sessionStartMs: number;
   cutoffUtcMs: number;
 }
 
@@ -27,6 +31,16 @@ function HistoryTable(props: HistoryProps) {
   }
   return (
     <>
+      <GapHistoryChart
+        rows={rows}
+        laps={laps}
+        pits={props.pits}
+        raceControl={props.raceControl}
+        driverNumber={driverNumber}
+        sessionStartMs={props.sessionStartMs}
+        cutoffUtcMs={cutoffUtcMs}
+        mode={mode}
+      />
       <p className="px-3 pb-2 font-sans text-small text-muted">
         Latest reported value at each completed lap. Change compares consecutive laps against the same car.
       </p>
