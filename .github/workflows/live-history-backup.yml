@@ -1,0 +1,38 @@
+name: Start live event history backup
+
+on:
+  schedule:
+    - cron: "3-59/5 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: live-history-backup
+  cancel-in-progress: false
+
+jobs:
+  trigger:
+    name: Trigger Cloudflare live collector
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Trigger discovery
+        env:
+          LIVE_HISTORY_TRIGGER_SECRET: ${{ secrets.LIVE_HISTORY_TRIGGER_SECRET }}
+        run: |
+          node --input-type=module <<'NODE'
+          const secret = process.env.LIVE_HISTORY_TRIGGER_SECRET;
+          if (!secret) throw new Error("LIVE_HISTORY_TRIGGER_SECRET is not configured");
+          const response = await fetch("https://proxy.f1replay.app/live-history/trigger", {
+            method: "POST",
+            headers: { "X-Live-History-Secret": secret },
+            redirect: "error",
+            signal: AbortSignal.timeout(60000),
+          });
+          if (!response.ok) throw new Error(`Live history trigger failed: HTTP ${response.status}`);
+          console.log("Collector discovery triggered; this does not verify MQTT coverage.");
+          NODE

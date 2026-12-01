@@ -46,6 +46,30 @@ URLs; audio is not downloaded or stored.
    not available during implementation; authenticated upstream collection has
    **not** been production-verified.
 
+### GitHub Actions backup trigger
+
+The `live-history-backup.yml` workflow requests collector discovery every five
+minutes and can also be run manually. It supplements, rather than replaces,
+the Worker's minute cron; the Worker remains responsible for MQTT and storage.
+GitHub schedules can be delayed, so neither the backup nor this best-effort
+collector guarantees capturing every event from the session start.
+
+To enable the backup, create a separate strong random `LIVE_HISTORY_TRIGGER_SECRET`
+as both a Worker secret (`yarn wrangler secret put LIVE_HISTORY_TRIGGER_SECRET`)
+and a GitHub Actions repository secret of the same name. The existing live-history
+flag, OAuth credentials and discovery prerequisites above are still required.
+Deploy the Worker and add the workflow to the default branch. The workflow fails
+if the secret, configuration or calendar is unavailable. It reuses a fresh
+calendar and asks the existing discovery process to refresh a stale one; that
+refresh can still fail if OpenF1 access is unavailable.
+
+The authenticated POST `/live-history/trigger` accepts only the secret in the
+`X-Live-History-Secret` header and cannot configure arbitrary sessions. A
+successful trigger means discovery was accepted, **not** that MQTT connected or
+that coverage is complete. Consult Worker logs and the incomplete-history
+warning for coverage issues. The workflow does not use or change the finished
+session warmer and never requests GPS or car telemetry.
+
 The collector posts username/password to `https://api.openf1.org/token` and uses
 the access token as the MQTT password. Tokens stay in memory, are renewed before
 expiry and after reconnect, and are never returned by the API, stored in the

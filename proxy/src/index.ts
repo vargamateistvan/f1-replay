@@ -44,7 +44,7 @@ import { handleNotifications, cleanNotificationSubscriptions, type NotificationE
 import { discoverPushAlerts } from "./pushDiscovery";
 import { cleanPushAlerts, processPushAlerts } from "./pushDelivery";
 import { warmFinishedSessions } from "./cacheWarm";
-import { discoverLiveHistory, handleLiveHistory, type LiveHistoryEnv } from "./liveHistory";
+import { discoverLiveHistory, handleLiveHistory, handleLiveHistoryTrigger, type LiveHistoryEnv } from "./liveHistory";
 
 export interface Env extends NotificationEnv, LiveHistoryEnv {
   CACHE: KVNamespace;
@@ -377,6 +377,9 @@ export default {
 } satisfies ExportedHandler<Env>;
 
 async function handleProxy(request: Request, env: Env): Promise<Response> {
+    if (new URL(request.url).pathname === "/live-history/trigger") {
+      return handleLiveHistoryTrigger(request, env);
+    }
     if (new URL(request.url).pathname === "/live-history") {
       return handleLiveHistory(request, env);
     }

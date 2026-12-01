@@ -312,7 +312,7 @@ scripts/                — Node build/bake scripts: sitemap + route shells + SE
 public/                 — Static assets: sounds/, models/f1-car.glb, og-cover.png/svg, CNAME
                           manifest.webmanifest + app-icon-192.png/app-icon-512.png enable Home Screen installation; launch opens the replay Track tab with Latest selection. On iOS the translucent status bar overlays the red header's safe-area background, with controls below the inset. Startup migrates plain standalone launches at /home and its GitHub Pages redirect /home/; explicit links remain unchanged. sw.js handles push/click only (no fetch interception or forced activation)
 seo-routes.json         — Route list for sitemap, shells and <head> meta
-.github/workflows/      — ci (validate SEO, tsc, lint, test, build on PRs), deploy (same checks + GitHub Pages on main), deploy-proxy (Worker),
+.github/workflows/      — ci (validate SEO, tsc, lint, test, build on PRs), deploy (same checks + GitHub Pages on main), deploy-proxy (Worker), live-history-backup (authenticated fallback trigger for the live collector),
                           versioning (tags + release notes), warm-cache (hourly fallback/refresh on race weekends; Worker cron starts warming after the live buffer), update-circuits (weekly; commits to main + dispatches deploy),
                           update-highlights (every 2 h on race weekends; commits to main + dispatches deploy; manual backfill needs YOUTUBE_API_KEY)
 .husky/pre-commit       — runs `yarn lint && yarn test && yarn build` (slow; expect it on every commit)

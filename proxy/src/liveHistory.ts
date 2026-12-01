@@ -1,5 +1,6 @@
 /* global DurableObjectNamespace, DurableObjectStub */
 import type { Env } from "./index";
+import { discoverPushAlerts } from "./pushDiscovery";
 
 export const HISTORY = {
   retentionMs: 6 * 60 * 60_000,
@@ -29,6 +30,7 @@ export interface LiveHistoryEnv {
   LIVE_HISTORY?: DurableObjectNamespace;
   OPENF1_USERNAME?: string;
   OPENF1_PASSWORD?: string;
+  LIVE_HISTORY_TRIGGER_SECRET?: string;
 }
 
 export interface HistorySession {
@@ -100,6 +102,41 @@ export async function handleLiveHistory(request: Request, env: LiveHistoryEnv): 
     headers.set("Cache-Control", "no-store");
     return new Response(response.body, { status: response.status, headers });
   } catch {
+    return historyResponse({ error: "Live history unavailable" }, 503);
+  }
+}
+
+export async function handleLiveHistoryTrigger(request: Request, env: Env): Promise<Response> {
+  if (request.method !== "POST") return historyResponse({ error: "Method not allowed" }, 405);
+  if (!env.LIVE_HISTORY_TRIGGER_SECRET) return historyResponse({ error: "Live history trigger unavailable" }, 503);
+  const supplied = request.headers.get("X-Live-History-Secret");
+  if (!supplied) return historyResponse({ error: "Unauthorized" }, 401);
+  const encoder = new TextEncoder();
+  const [expectedHash, suppliedHash] = await Promise.all([
+    crypto.subtle.digest("SHA-256", encoder.encode(env.LIVE_HISTORY_TRIGGER_SECRET)),
+    crypto.subtle.digest("SHA-256", encoder.encode(supplied)),
+  ]);
+  const expected = new Uint8Array(expectedHash);
+  const actual = new Uint8Array(suppliedHash);
+  let difference = 0;
+  for (let i = 0; i < expected.length; i++) difference |= expected[i] ^ actual[i];
+  if (difference !== 0) return historyResponse({ error: "Unauthorized" }, 401);
+  if (!historyConfigured(env) || !env.NOTIFICATIONS ||
+      env.PUSH_DISCOVERY_ENABLED !== "true" || env.PUSH_PREFERENCES_ENABLED !== "true") {
+    return historyResponse({ error: "Live history unavailable" }, 503);
+  }
+  try {
+    const now = Date.now();
+    const calendar = await env.NOTIFICATIONS.prepare(
+      "SELECT updated_at FROM push_alert_state WHERE key = 'calendar'",
+    ).first<{ updated_at: number }>();
+    if (!calendar || calendar.updated_at > now || now - calendar.updated_at > HISTORY.calendarMaxAgeMs) {
+      await discoverPushAlerts(env);
+    }
+    await discoverLiveHistory(env);
+    return historyResponse({ configured: true });
+  } catch {
+    console.error("Live history backup trigger failed");
     return historyResponse({ error: "Live history unavailable" }, 503);
   }
 }
