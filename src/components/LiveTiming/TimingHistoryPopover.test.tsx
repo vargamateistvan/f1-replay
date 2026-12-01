@@ -94,7 +94,7 @@ describe("TimingHistoryPopover", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("pins clicked cells until X, ignores other cells and keeps in-dialog actions usable", () => {
+  it("switches pinned dialogs on another cell's click but not hover or focus", () => {
     vi.useFakeTimers();
     const onAction = vi.fn();
     render(<><History name="Gap" onAction={onAction} /><History name="Laps" /></>);
@@ -114,13 +114,29 @@ describe("TimingHistoryPopover", () => {
     act(() => vi.advanceTimersByTime(TIMING_HISTORY_CLOSE_DELAY_MS));
     fireEvent.mouseEnter(laps);
     fireEvent.focus(laps);
-    fireEvent.click(laps);
-    fireEvent.click(gap);
-    expect(screen.getAllByRole("dialog")).toHaveLength(1);
     expect(dialog).toBeInTheDocument();
-    fireEvent.click(within(dialog).getByRole("button", { name: "Chart action" }));
+    fireEvent.mouseLeave(gap);
+    fireEvent.pointerDown(laps);
+    fireEvent.click(laps);
+    const lapDialog = screen.getByRole("dialog", { name: "Laps" });
+    expect(dialog).not.toBeInTheDocument();
+    expect(within(lapDialog).getByRole("status")).toHaveTextContent("Pinned");
+    expect(gap).toHaveAttribute("aria-expanded", "false");
+    expect(laps).toHaveAttribute("aria-expanded", "true");
+    act(() => vi.advanceTimersByTime(TIMING_HISTORY_CLOSE_DELAY_MS));
+    fireEvent.mouseEnter(gap);
+    fireEvent.focus(gap);
+    expect(lapDialog).toBeInTheDocument();
+    fireEvent.click(laps);
+    expect(lapDialog).toBeInTheDocument();
+    fireEvent.click(gap);
+    const reopened = screen.getByRole("dialog", { name: "Gap" });
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    expect(lapDialog).not.toBeInTheDocument();
+    expect(within(reopened).getByRole("status")).toHaveTextContent("Pinned");
+    fireEvent.click(within(reopened).getByRole("button", { name: "Chart action" }));
     expect(onAction).toHaveBeenCalledOnce();
-    fireEvent.click(within(dialog).getByRole("button", { name: "Close Gap" }));
+    fireEvent.click(within(reopened).getByRole("button", { name: "Close Gap" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     fireEvent.mouseEnter(laps);
     expect(screen.getByRole("dialog", { name: "Laps" })).toBeInTheDocument();
@@ -140,7 +156,7 @@ describe("TimingHistoryPopover", () => {
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
-  it("blocks race-control history while pinned without disabling the ticker seek action", () => {
+  it("switches pins between timing and race control on click while preserving the ticker seek action", () => {
     const onJump = vi.fn();
     render(
       <>
@@ -164,14 +180,11 @@ describe("TimingHistoryPopover", () => {
     fireEvent.click(screen.getByRole("button", { name: "Open Gap" }));
     fireEvent.mouseEnter(ticker);
     fireEvent.focus(ticker);
+    expect(screen.getByRole("dialog", { name: "Gap" })).toBeInTheDocument();
     fireEvent.click(ticker);
     expect(onJump).toHaveBeenCalledWith(10_000);
     expect(screen.getAllByRole("dialog")).toHaveLength(1);
-    expect(screen.getByRole("dialog", { name: "Gap" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Close Gap" }));
-    fireEvent.mouseEnter(ticker);
-    expect(screen.getByRole("dialog", { name: "Recent race control messages" })).toBeInTheDocument();
-    fireEvent.click(ticker);
+    expect(screen.queryByRole("dialog", { name: "Gap" })).not.toBeInTheDocument();
     const history = screen.getByRole("dialog", { name: "Recent race control messages" });
     expect(within(history).getByRole("status")).toHaveTextContent("Pinned");
     fireEvent.mouseLeave(ticker);
@@ -179,10 +192,17 @@ describe("TimingHistoryPopover", () => {
     fireEvent.pointerDown(document.body);
     fireEvent.keyDown(document, { key: "Escape" });
     fireEvent.mouseEnter(screen.getByRole("button", { name: "Open Gap" }));
+    expect(history).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Open Gap" }));
     expect(screen.getAllByRole("dialog")).toHaveLength(1);
-    expect(history).toBeInTheDocument();
-    fireEvent.click(within(history).getByRole("button", { name: "Close recent messages" }));
+    expect(history).not.toBeInTheDocument();
+    expect(within(screen.getByRole("dialog", { name: "Gap" })).getByRole("status")).toHaveTextContent("Pinned");
+    fireEvent.mouseEnter(ticker);
+    expect(screen.getByRole("dialog", { name: "Gap" })).toBeInTheDocument();
+    fireEvent.click(ticker);
+    const reopened = screen.getByRole("dialog", { name: "Recent race control messages" });
+    expect(within(reopened).getByRole("status")).toHaveTextContent("Pinned");
+    fireEvent.click(within(reopened).getByRole("button", { name: "Close recent messages" }));
     fireEvent.mouseEnter(screen.getByRole("button", { name: "Open Gap" }));
     expect(screen.getByRole("dialog", { name: "Gap" })).toBeInTheDocument();
   });

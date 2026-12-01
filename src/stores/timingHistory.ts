@@ -12,7 +12,7 @@ export const useTimingHistory = create<TimingHistoryState>((set) => ({
   activeId: null,
   pinnedId: null,
   show: (id, pin = false) => set((state) =>
-    state.pinnedId !== null && state.pinnedId !== id ? state : {
+    !pin && state.pinnedId !== null && state.pinnedId !== id ? state : {
       activeId: id,
       pinnedId: pin ? id : state.pinnedId,
     }),
