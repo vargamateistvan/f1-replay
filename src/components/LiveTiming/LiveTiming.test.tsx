@@ -120,20 +120,21 @@ describe("LiveTiming", () => {
     expect(within(dialog).getByRole("button", { name: `S${sector}` })).toHaveAttribute("aria-pressed", "true");
     const table = within(dialog).getByRole("table");
     expect(within(table).getAllByRole("columnheader").map((cell) => cell.textContent))
-      .toEqual(["Lap", "S1", "S2", "S3", "Tyres"]);
-    const first = within(table).getAllByRole("row")[1]!;
+      .toEqual(["S1", "S2", "S3", "Tyres"]);
+    const first = within(within(table).getByRole("rowgroup", { name: "Lap 1" })).getAllByRole("row")[1]!;
     expect(within(first).getAllByRole("cell").slice(0, 3).map((cell) => cell.textContent))
       .toEqual(["20:000PBFastest", "—", "—"]);
     expect(within(table).queryByRole("rowheader", { name: "Lap 2" })).not.toBeInTheDocument();
     rerender(<LiveTiming {...props} sessionTimeMs={79_000} />);
-    const current = within(table).getAllByRole("row")[1]!;
-    expect(current).toHaveTextContent("Lap 2");
+    const currentGroup = within(table).getByRole("rowgroup", { name: "Lap 2" });
+    const current = within(currentGroup).getAllByRole("row")[1]!;
+    expect(within(currentGroup).getByRole("rowheader", { name: "Lap 2" })).toBeInTheDocument();
     expect(within(current).getAllByRole("cell").slice(0, 3).map((cell) => cell.textContent))
       .toEqual(["19:000PBFastest", "—", "—"]);
     rerender(<LiveTiming {...props} sessionTimeMs={117_000} />);
-    expect(within(table).getAllByRole("row")).toHaveLength(3);
+    expect(within(table).getAllByRole("rowgroup")).toHaveLength(3);
     expect(within(table).queryByRole("rowheader", { name: "Lap 3" })).not.toBeInTheDocument();
-    expect(within(table).getAllByRole("row")[1]!.querySelectorAll("td.bg-purple-tint")).toHaveLength(3);
+    expect(current.querySelectorAll("td.bg-purple-tint")).toHaveLength(3);
     expect(within(current).getByLabelText("SOFT, 1 lap old at lap start")).toBeInTheDocument();
     for (const selected of [1, 2, 3]) {
       fireEvent.click(within(dialog).getByRole("button", { name: `S${selected}` }));
@@ -198,21 +199,21 @@ describe("LiveTiming", () => {
     expect(within(chart).getByText("Lap 1: 1:00:000 · PB", { selector: "title" })).toBeInTheDocument();
     expect(within(chart).queryByText(/Lap [234]:/, { selector: "title" })).not.toBeInTheDocument();
     expect(chart.compareDocumentPosition(within(dialog).getByRole("table")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    const rows = within(dialog).getAllByRole("row");
-    expect(rows).toHaveLength(4);
-    expect(rows[1]).toHaveTextContent("Lap 359:000");
-    expect(rows[2]).toHaveTextContent("Deleted");
-    expect(within(rows[2]).getByText("58:000")).toHaveClass("line-through");
-    expect(within(rows[2]).getByLabelText("SOFT, 3 laps old at lap start")).toBeInTheDocument();
-    expect(within(rows[1]).getByLabelText("MEDIUM, 0 laps old at lap start")).toBeInTheDocument();
-    expect(rows[3]).toHaveClass("bg-green-tint");
+    const groups = within(dialog).getAllByRole("rowgroup").slice(1);
+    expect(groups).toHaveLength(3);
+    expect(groups[0]).toHaveTextContent("Lap 359:000");
+    expect(groups[1]).toHaveTextContent("Deleted");
+    expect(within(groups[1]).getByText("58:000")).toHaveClass("line-through");
+    expect(within(groups[1]).getByLabelText("SOFT, 3 laps old at lap start")).toBeInTheDocument();
+    expect(within(groups[0]).getByLabelText("MEDIUM, 0 laps old at lap start")).toBeInTheDocument();
+    expect(within(groups[2]).getAllByRole("row")[1]).toHaveClass("bg-green-tint");
     expect(within(dialog).queryByText("Lap 4")).not.toBeInTheDocument();
     rerender(<LiveTiming {...props} sessionTimeMs={210_000} />);
     expect(dialog).toHaveTextContent("Session PB 58:000 · Lap 2");
     expect(chart.querySelectorAll("circle")).toHaveLength(2);
     expect(within(chart).getByText("Lap 2: 58:000 · PB · Session fastest", { selector: "title" }).parentElement).toHaveClass("text-purple-fg");
     expect(within(chart).queryByText(/Lap [34]:/, { selector: "title" })).not.toBeInTheDocument();
-    const reinstated = within(dialog).getAllByRole("row")[2]!;
+    const reinstated = within(within(dialog).getByRole("rowgroup", { name: "Lap 2" })).getAllByRole("row")[1]!;
     expect(reinstated).toHaveClass("bg-purple-tint");
     expect(within(reinstated).getByText("Fastest · PB")).toHaveClass("text-purple-fg");
     expect(within(reinstated).getByText("58:000")).not.toHaveClass("line-through");
@@ -261,10 +262,10 @@ describe("LiveTiming", () => {
     expect(gap).toHaveClass("justify-end");
     fireEvent.mouseEnter(gap);
     const dialog = screen.getByRole("dialog", { name: "Gap history for LEC" });
-    const rows = within(dialog).getAllByRole("row");
-    expect(rows).toHaveLength(3);
-    expect(rows[1]).toHaveTextContent("Lap 2VER+3.000-1.000");
-    expect(rows[2]).toHaveTextContent("Lap 1VER+4.000");
+    const groups = within(dialog).getAllByRole("rowgroup").slice(1);
+    expect(groups).toHaveLength(2);
+    expect(groups[0]).toHaveTextContent("Lap 2VER+3.000-1.000");
+    expect(groups[1]).toHaveTextContent("Lap 1VER+4.000");
     expect(within(dialog).queryByText("Lap 3")).not.toBeInTheDocument();
     fireEvent.keyDown(document, { key: "Escape" });
     fireEvent.focus(screen.getByRole("button", { name: "Interval for LEC: show lap history" }));
@@ -368,13 +369,13 @@ describe("LiveTiming", () => {
     expect(dialog).toHaveTextContent("Started P5");
     expect(dialog).toHaveTextContent("Now P4");
     expect(dialog).toHaveTextContent("Net +1");
-    const rows = within(dialog).getAllByRole("row");
-    expect(rows).toHaveLength(3);
-    expect(rows[1]).toHaveTextContent("Lap 2P4-1+1Pit stopPassed by VER");
-    expect(rows[2]).toHaveTextContent("Lap 1P3+2+2Overtook VER");
+    const groups = within(dialog).getAllByRole("rowgroup").slice(1);
+    expect(groups).toHaveLength(2);
+    expect(groups[0]).toHaveTextContent("Lap 2P4-1+1Pit stopPassed by VER");
+    expect(groups[1]).toHaveTextContent("Lap 1P3+2+2Overtook VER");
     expect(within(dialog).queryByText("Lap 3")).not.toBeInTheDocument();
-    expect(within(rows[2]).getAllByRole("cell")[1].firstChild).toHaveClass("text-green-fg");
-    expect(within(rows[1]).getAllByRole("cell")[1].firstChild).toHaveClass("text-red-fg");
+    expect(within(groups[1]).getAllByRole("cell")[1].firstChild).toHaveClass("text-green-fg");
+    expect(within(groups[0]).getAllByRole("cell")[1].firstChild).toHaveClass("text-red-fg");
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     fireEvent.focus(trigger);
@@ -416,10 +417,10 @@ describe("LiveTiming", () => {
     const { rerender } = render(<LiveTiming {...props} />);
     fireEvent.click(screen.getByRole("button", { name: "Position change for LEC: show lap history" }));
     const dialog = screen.getByRole("dialog", { name: "Position history for LEC" });
-    const rows = within(dialog).getAllByRole("row");
-    expect(rows).toHaveLength(3);
-    expect(rows[1]).toHaveTextContent("Lap 3P6-2-1");
-    expect(rows[2]).toHaveTextContent("Lap 1P4+1+1");
+    const groups = within(dialog).getAllByRole("rowgroup").slice(1);
+    expect(groups).toHaveLength(2);
+    expect(groups[0]).toHaveTextContent("Lap 3P6-2-1");
+    expect(groups[1]).toHaveTextContent("Lap 1P4+1+1");
     for (const lap of ["Lap 2", "Lap 4", "Lap 5"]) {
       expect(within(dialog).queryByRole("rowheader", { name: lap })).not.toBeInTheDocument();
     }

@@ -7,6 +7,7 @@ import { buildDriverLapHistory, buildTimingHistorySeries } from "./lapHistory";
 import { CompoundRing } from "./TyreBadge";
 import { TimingHistoryChart } from "./TimingHistoryChart";
 import { TimingHistoryPopover } from "./TimingHistoryPopover";
+import { TimingHistoryLapGroup } from "./TimingHistoryLapGroup";
 
 type HistoryProps = Omit<Parameters<typeof buildDriverLapHistory>[0], "sector"> & { sector: 1 | 2 | 3 };
 const SECTORS = [1, 2, 3] as const;
@@ -56,27 +57,27 @@ function SectorHistoryTable({
         )}
       </div>
       <table className="w-full font-mono text-small font-normal tabular-nums text-fg">
-        <thead className="sticky top-0 bg-surface text-tiny uppercase text-muted">
+        <thead className="bg-surface text-tiny uppercase text-muted">
           <tr>
-            <th scope="col" className="px-1.5 py-2 text-left">Lap</th>
             {SECTORS.map((sector) => (
               <th key={sector} scope="col" className="px-1.5 py-2 text-right">S{sector}</th>
             ))}
             <th scope="col" className="px-1.5 py-2 text-left">Tyres</th>
           </tr>
         </thead>
-        <tbody>
-          {rows.map((row) => {
-            const tyreLabel = row.tyre
-              ? `${row.tyre.compound}, ${row.tyre.age} lap${row.tyre.age === 1 ? "" : "s"} old at lap start`
-              : undefined;
-            return (
-              <tr key={row.lap} className="border-t border-panel">
-                <th scope="row" className="whitespace-nowrap px-1.5 py-2 text-left font-normal">
-                  Lap {row.lap}
-                  {row.deleted ? <span className="block font-sans text-tiny text-red-fg">Deleted</span>
-                    : row.outLap && <span className="block font-sans text-tiny text-muted">Out lap</span>}
-                </th>
+        {rows.map((row) => {
+          const tyreLabel = row.tyre
+            ? `${row.tyre.compound}, ${row.tyre.age} lap${row.tyre.age === 1 ? "" : "s"} old at lap start`
+            : undefined;
+          return (
+            <TimingHistoryLapGroup
+              key={row.lap}
+              lap={row.lap}
+              columns={4}
+              detail={row.deleted ? <span className="text-red-fg">Deleted</span>
+                : row.outLap ? <span className="text-muted">Out lap</span> : undefined}
+            >
+              <tr className="border-t border-panel">
                 {rowMaps.map((byLap, index) => {
                   const split = byLap.get(row.lap);
                   return (
@@ -102,9 +103,9 @@ function SectorHistoryTable({
                   ) : <span className="text-muted">—</span>}
                 </td>
               </tr>
-            );
-          })}
-        </tbody>
+            </TimingHistoryLapGroup>
+          );
+        })}
       </table>
     </>
   );

@@ -6,6 +6,7 @@ import { useSettings } from "@/stores/settings";
 import { buildGapHistory, type GapHistoryMode } from "./gapHistory";
 import { TimingHistoryPopover } from "./TimingHistoryPopover";
 import { GapHistoryChart } from "./GapHistoryChart";
+import { TimingHistoryLapGroup } from "./TimingHistoryLapGroup";
 
 interface HistoryProps {
   driverNumber: number;
@@ -45,20 +46,18 @@ function HistoryTable(props: HistoryProps) {
         Latest reported value at each completed lap. Change compares consecutive laps against the same car.
       </p>
       <table className="w-full font-mono text-small tabular-nums text-fg">
-        <thead className="sticky top-0 bg-surface text-tiny uppercase text-muted">
+        <thead className="bg-surface text-tiny uppercase text-muted">
           <tr>
-            <th scope="col" className="px-3 py-2 text-left">Lap</th>
             <th scope="col" className="px-3 py-2 text-left">{mode === "gap" ? "Leader" : "Ahead"}</th>
             <th scope="col" className="px-3 py-2 text-right">{mode === "gap" ? "Gap" : "Interval"}</th>
             <th scope="col" className="px-3 py-2 text-right">Change</th>
           </tr>
         </thead>
-        <tbody>
-          {rows.map(({ lap, value, reference, change }) => {
-            const seconds = parseIntervalSeconds(value);
-            return (
-              <tr key={lap} className="border-t border-panel">
-                <th scope="row" className="px-3 py-2 text-left font-normal">Lap {lap}</th>
+        {rows.map(({ lap, value, reference, change }) => {
+          const seconds = parseIntervalSeconds(value);
+          return (
+            <TimingHistoryLapGroup key={lap} lap={lap} columns={3}>
+              <tr className="border-t border-panel">
                 <td className="px-3 py-2">
                   {drivers.find((driver) => driver.driver_number === reference)?.name_acronym ?? reference ?? "—"}
                 </td>
@@ -70,9 +69,9 @@ function HistoryTable(props: HistoryProps) {
                   {change === null ? "—" : `${change > 0 ? "+" : ""}${change.toFixed(3)}`}
                 </td>
               </tr>
-            );
-          })}
-        </tbody>
+            </TimingHistoryLapGroup>
+          );
+        })}
       </table>
     </>
   );

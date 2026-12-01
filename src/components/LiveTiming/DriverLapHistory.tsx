@@ -6,6 +6,7 @@ import { buildDriverLapHistory, buildTimingHistorySeries } from "./lapHistory";
 import { CompoundRing } from "./TyreBadge";
 import { TimingHistoryPopover } from "./TimingHistoryPopover";
 import { TimingHistoryChart } from "./TimingHistoryChart";
+import { TimingHistoryLapGroup } from "./TimingHistoryLapGroup";
 
 type HistoryProps = Omit<Parameters<typeof buildDriverLapHistory>[0], "sector">;
 
@@ -42,23 +43,21 @@ function LapHistoryTable({
         )}
       </div>
       <table className="w-full font-mono text-small font-normal tabular-nums text-fg">
-        <thead className="sticky top-0 bg-surface text-tiny uppercase text-muted">
+        <thead className="bg-surface text-tiny uppercase text-muted">
           <tr>
-            <th scope="col" className="px-2 py-2 text-left">Lap</th>
             <th scope="col" className="px-2 py-2 text-right">Time</th>
             <th scope="col" className="px-2 py-2 text-right">Δ PB</th>
             <th scope="col" className="px-2 py-2 text-left">Tyres</th>
             <th scope="col" className="px-2 py-2 text-left">Status</th>
           </tr>
         </thead>
-        <tbody>
-          {rows.map((row) => {
-            const tyreLabel = row.tyre
-              ? `${row.tyre.compound}, ${row.tyre.age} lap${row.tyre.age === 1 ? "" : "s"} old at lap start`
-              : undefined;
-            return (
-              <tr key={row.lap} className={`border-t border-panel ${row.sessionFastest ? "bg-purple-tint" : row.personalBest ? "bg-green-tint" : ""}`}>
-                <th scope="row" className="whitespace-nowrap px-2 py-2 text-left font-normal">Lap {row.lap}</th>
+        {rows.map((row) => {
+          const tyreLabel = row.tyre
+            ? `${row.tyre.compound}, ${row.tyre.age} lap${row.tyre.age === 1 ? "" : "s"} old at lap start`
+            : undefined;
+          return (
+            <TimingHistoryLapGroup key={row.lap} lap={row.lap} columns={4}>
+              <tr className={`border-t border-panel ${row.sessionFastest ? "bg-purple-tint" : row.personalBest ? "bg-green-tint" : ""}`}>
                 <td className={`whitespace-nowrap px-2 py-2 text-right ${row.deleted ? "text-muted line-through" : row.sessionFastest ? "text-purple-fg" : row.personalBest ? "text-green-fg" : ""}`}>
                   {formatTimeSeconds(row.seconds) ?? "—"}
                 </td>
@@ -80,9 +79,9 @@ function LapHistoryTable({
                     : row.personalBest ? <span className="font-bold text-green-fg">PB</span> : "—"}
                 </td>
               </tr>
-            );
-          })}
-        </tbody>
+            </TimingHistoryLapGroup>
+          );
+        })}
       </table>
     </>
   );
