@@ -58,7 +58,7 @@ describe("PlaybackBar marker interactions", () => {
     timelineState.setT.mockClear();
   });
 
-  it("keeps the countdown and marker toggle available while phone event shortcuts are collapsed", () => {
+  it("keeps the countdown and marker toggle but removes phone event shortcuts", () => {
     mobileViewport.mockReturnValue(true);
     const replayIncident = vi.fn();
     render(
@@ -70,24 +70,15 @@ describe("PlaybackBar marker interactions", () => {
         onReplayNextIncident={replayIncident}
       />,
     );
-    const toggle = screen.getByRole("button", { name: "Event shortcuts" });
     const markerToggle = screen.getByRole("button", { name: "Hide timeline markers" });
     const incident = { name: "Replay next incident window" };
     expect(screen.getByText("01:15")).toBeVisible();
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("button", { name: "Event shortcuts" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", incident)).not.toBeInTheDocument();
 
     fireEvent.click(markerToggle);
     expect(screen.getByRole("button", { name: "Show timeline markers" })).toBeVisible();
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
-
-    fireEvent.click(toggle);
-    expect(toggle).toHaveAttribute("aria-expanded", "true");
-    fireEvent.click(screen.getByRole("button", incident));
-    expect(replayIncident).toHaveBeenCalledOnce();
-
-    fireEvent.click(toggle);
-    expect(screen.queryByRole("button", incident)).not.toBeInTheDocument();
+    expect(replayIncident).not.toHaveBeenCalled();
   });
 
   it("paints the full timeline and keeps status visible when markers are hidden", () => {

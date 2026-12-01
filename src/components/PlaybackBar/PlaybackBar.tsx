@@ -2,7 +2,6 @@ import {
   memo,
   useCallback,
   useEffect,
-  useId,
   useRef,
   useState,
   type CSSProperties,
@@ -10,7 +9,6 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import {
-  ChevronDown,
   Eye,
   EyeOff,
   FastForward,
@@ -238,8 +236,6 @@ export function PlaybackBar({
   const setT = useTimeline((s) => s.setT);
   const setPlaying = useTimeline((s) => s.setPlaying);
   const [showMarkers, setShowMarkers] = useState(true);
-  const [showShortcuts, setShowShortcuts] = useState(false);
-  const shortcutsId = useId();
   const [timeInput, setTimeInput] = useState(() => fmtTime(t));
   const [isEditingTime, setIsEditingTime] = useState(false);
   const playPauseButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -817,31 +813,8 @@ export function PlaybackBar({
               </span>
             </span>
           )}
-          {isMobileNavViewport && (
-            <button
-              type="button"
-              className={`${CHIP_STRETCH} gap-1`}
-              aria-expanded={showShortcuts}
-              aria-controls={shortcutsId}
-              onClick={() => setShowShortcuts((open) => !open)}
-            >
-              Event shortcuts
-              <ChevronDown
-                size={12}
-                aria-hidden="true"
-                className={showShortcuts ? "rotate-180" : undefined}
-              />
-            </button>
-          )}
-          <div
-            id={shortcutsId}
-            className={
-              isMobileNavViewport
-                ? (showShortcuts ? "flex w-full flex-wrap gap-1" : undefined)
-                : "contents"
-            }
-            hidden={isMobileNavViewport && !showShortcuts}
-          >
+          {!isMobileNavViewport && (
+            <>
             {(q2StartMs !== null || q3StartMs !== null) && (
               <>
                 <button
@@ -954,7 +927,8 @@ export function PlaybackBar({
             >
               Radio ›
             </button>
-          </div>
+            </>
+          )}
         </div>
       )}
     </div>

@@ -502,7 +502,7 @@ export function SettingsBody({
               />
               <SettingRow
                 label="Forward event chips"
-                description="Show jump chips (incident, pit, flag, SC, pass, radio)"
+                description="Show desktop jump chips (incident, pit, flag, SC, pass, radio)"
                 checked={settings.showPlaybackEventChips}
                 onChange={toggle("showPlaybackEventChips")}
               />

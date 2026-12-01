@@ -169,6 +169,24 @@ describe("progressive replay startup", () => {
     unmount();
   });
 
+  it("pins the phone track above the timing tower and keeps the Timing tab usable", async () => {
+    vi.spyOn(media, "useMediaQuery").mockReturnValue(true);
+    useSettings.setState({ replayWelcomeSeen: true });
+    const { unmount } = renderReplay("/?year=2024&meeting=456&session=123&ttab=map");
+    const track = await screen.findByTestId("mobile-pinned-track");
+    const header = track.parentElement!;
+    const timing = screen.getByText("Timing panel");
+    expect(header).toHaveClass("sticky", "top-0");
+    expect(within(track).getByText("Track preview")).toBeInTheDocument();
+    expect(header.compareDocumentPosition(timing) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    const timingTab = within(header).getByRole("button", { name: "Timing" });
+    fireEvent.click(timingTab);
+    expect(screen.queryByTestId("mobile-pinned-track")).not.toBeInTheDocument();
+    expect(within(header.parentElement!).getByText("Timing panel")).toBeInTheDocument();
+    unmount();
+  });
+
   it.each([
     [true, "2d", "Track preview"],
     [true, "3d", "3D track preview"],
@@ -601,7 +619,13 @@ describe("progressive replay startup", () => {
     const mapViews = mode === "ring"
       ? screen.getAllByTestId("ring-lap-counter")
       : screen.getAllByText("Track preview");
-    expect(mapViews.some((map) => map.parentElement?.parentElement?.contains(hud))).toBe(true);
+    if (compact && mode === "2d") {
+      const track = screen.getByTestId("mobile-pinned-track");
+      expect(track.compareDocumentPosition(hud) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(hud.compareDocumentPosition(screen.getByText("Timing panel")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    } else {
+      expect(mapViews.some((map) => map.parentElement?.parentElement?.contains(hud))).toBe(true);
+    }
     expect(screen.queryByText("Map overlay telemetry")).not.toBeInTheDocument();
     act(() => useSettings.getState().setSetting("mapShowDriverHud", false));
     expect(screen.queryByTestId("focused-telemetry")).not.toBeInTheDocument();

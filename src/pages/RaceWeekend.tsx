@@ -1584,7 +1584,8 @@ export default function RaceWeekend() {
   const trackerTimingTelemetryEnabled =
     (trackerTimingDesktopTelemetryEnabled || trackerTimingMobileCarData) &&
     currentView === "tracker" &&
-    activeTrackerTab === "timing";
+    (activeTrackerTab === "timing" ||
+      (isCompactViewport && activeTrackerTab === "map"));
   const telemetryEnabled =
     (leaderboardTelemetry && currentView === "leaderboard") ||
     trackerTimingTelemetryEnabled;
@@ -2996,7 +2997,7 @@ export default function RaceWeekend() {
           >
             {/* Phone layout: tab-switched (md:hidden) */}
             <div className="md:hidden flex flex-col w-full">
-              {/* Pinned header: tab chips and Timing controls */}
+              {/* Pinned header: tabs and the phone track */}
               <div className="sticky top-0 z-20 flex flex-col bg-track/95 backdrop-blur">
                 <div
                   data-motion-tab-strip
@@ -3040,6 +3041,28 @@ export default function RaceWeekend() {
                     {trackerSettingsButton}
                   </div>
                 )}
+                {isCompactViewport && activeTrackerTab === "map" && (
+                  <div
+                    data-testid="mobile-pinned-track"
+                    className="flex h-[min(80vw,40dvh)] min-h-0 flex-col bg-sunken"
+                  >
+                    {mapRaceControlTicker}
+                    <div className="relative min-h-0 flex-1">
+                      {drivers.isError ? (
+                        <ErrorMessage message="Failed to load driver data" />
+                      ) : (
+                        <Suspense fallback={<PanelFallback />}>
+                          {trackMap}
+                        </Suspense>
+                      )}
+                      {(isLoadingSessionData || location.isPending) && (
+                        <span className="absolute top-2 right-2 text-f1red text-caption">
+                          Loading…
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Tab content */}
@@ -3061,31 +3084,19 @@ export default function RaceWeekend() {
                   </>
                 )}
 
-                {activeTrackerTab === "map" && (
-                  <div
-                    data-motion-card
-                    className="min-h-[80vw] bg-sunken flex flex-col md:flex-1 md:min-w-0"
-                  >
-                    {isCompactViewport && mapRaceControlTicker}
-                    <div className="relative flex-1 min-h-[64vw]">
-                      {drivers.isError ? (
-                        <ErrorMessage message="Failed to load driver data" />
-                      ) : (
-                        <Suspense fallback={<PanelFallback />}>
-                          {isCompactViewport && trackMap}
-                        </Suspense>
-                      )}
-                      {(isLoadingSessionData || location.isPending) && (
-                        <span className="absolute top-2 right-2 text-f1red text-caption">
-                          Loading…
-                        </span>
-                      )}
-                    </div>
-                    {isCompactViewport &&
-                      mapViewMode !== "ring" &&
+                {isCompactViewport && activeTrackerTab === "map" && (
+                  <>
+                    {mapViewMode !== "ring" &&
                       mapShowDriverHud &&
                       focusedTelemetryPanel}
-                  </div>
+                    <div className="flex flex-col">
+                      {positions.isError ? (
+                        <ErrorMessage message="Failed to load timing data" />
+                      ) : (
+                        timingTower
+                      )}
+                    </div>
+                  </>
                 )}
 
                 {activeTrackerTab === "strategy" && (
