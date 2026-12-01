@@ -2,6 +2,7 @@ import {
   memo,
   useCallback,
   useEffect,
+  useId,
   useRef,
   useState,
   type CSSProperties,
@@ -9,6 +10,8 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import {
+  ChevronDown,
+  ChevronUp,
   Eye,
   EyeOff,
   FastForward,
@@ -75,6 +78,7 @@ interface Props {
   mobileInline?: boolean;
   showSpeedControls?: boolean;
   showEventChips?: boolean;
+  forceExpanded?: boolean;
 }
 
 const NO_RESTARTS: readonly number[] = [];
@@ -227,6 +231,7 @@ export function PlaybackBar({
   mobileInline = false,
   showSpeedControls = true,
   showEventChips = true,
+  forceExpanded = false,
 }: Props) {
   // Subscribe to t at ~30 fps — smooth enough for a scrubber without forcing
   // a full re-render on every 60-fps RAF tick.
@@ -236,10 +241,13 @@ export function PlaybackBar({
   const setT = useTimeline((s) => s.setT);
   const setPlaying = useTimeline((s) => s.setPlaying);
   const [showMarkers, setShowMarkers] = useState(true);
+  const [mobileCollapsed, setMobileCollapsed] = useState(false);
+  const controlsId = useId();
   const [timeInput, setTimeInput] = useState(() => fmtTime(t));
   const [isEditingTime, setIsEditingTime] = useState(false);
   const playPauseButtonRef = useRef<HTMLButtonElement | null>(null);
   const isMobileNavViewport = useMediaQuery("(max-width: 767px)");
+  const collapsed = isMobileNavViewport && mobileCollapsed && !forceExpanded;
   const hasClampedRef = useRef(false);
   const skipTimeCommitOnBlurRef = useRef(false);
   const tooltipBaseClass =
@@ -440,10 +448,12 @@ export function PlaybackBar({
   const playbackBar = (
     <div
       data-tour={TOUR_TARGET.playback}
-      className={`flex flex-col gap-1.5 py-2 sm:gap-2 sm:py-2.5 ${
+      className={`flex flex-col ${
+        collapsed ? "h-10 w-12" : "gap-1.5 py-2 sm:gap-2 sm:py-2.5"
+      } ${
         mobileInline
-          ? "border-t border-panel bg-track"
-          : "fixed inset-x-2 z-20 rounded-sm border border-panel bg-surface/95 shadow-2xl backdrop-blur-xl md:static md:inset-auto md:z-auto md:rounded-none md:border-x-0 md:border-b-0 md:border-t md:bg-track md:shadow-none md:backdrop-blur-none"
+          ? "relative border-t border-panel bg-track"
+          : `fixed ${collapsed ? "right-2" : "inset-x-2"} z-20 rounded-sm border border-panel bg-surface/95 shadow-2xl backdrop-blur-xl md:static md:inset-auto md:z-auto md:rounded-none md:border-x-0 md:border-b-0 md:border-t md:bg-track md:shadow-none md:backdrop-blur-none`
       }`}
       style={
         mobileInline
@@ -458,10 +468,24 @@ export function PlaybackBar({
             }
       }
     >
+      {isMobileNavViewport && !forceExpanded && (
+        <button
+          type="button"
+          onClick={() => setMobileCollapsed((value) => !value)}
+          aria-label={collapsed ? "Show playback controls" : "Hide playback controls"}
+          aria-expanded={!collapsed}
+          aria-controls={controlsId}
+          title={collapsed ? "Show playback controls" : "Hide playback controls"}
+          className="absolute right-2 top-1 flex h-8 w-8 items-center justify-center bg-panel text-muted transition-colors hover:bg-track hover:text-fg"
+        >
+          {collapsed ? <ChevronUp size={18} aria-hidden="true" /> : <ChevronDown size={18} aria-hidden="true" />}
+        </button>
+      )}
+      <div id={controlsId} hidden={collapsed} className={collapsed ? "hidden" : "flex flex-col gap-1.5 sm:gap-2"}>
       {/* ── Transport + scrubber row ─────────────────────────────── */}
       {/* Below sm the scrubber wraps onto its own full-width line so the
           timeline markers have room to be seen. */}
-      <div className="flex flex-wrap items-center gap-1.5 w-full sm:flex-nowrap sm:gap-2">
+      <div className={`flex flex-wrap items-center gap-1.5 w-full sm:flex-nowrap sm:gap-2 ${isMobileNavViewport && !forceExpanded ? "pr-10" : ""}`}>
         {/* Start */}
         <button
           onClick={(e) => {
@@ -931,6 +955,7 @@ export function PlaybackBar({
           )}
         </div>
       )}
+      </div>
     </div>
   );
 

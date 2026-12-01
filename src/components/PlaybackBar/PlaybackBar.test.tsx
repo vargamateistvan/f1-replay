@@ -56,6 +56,45 @@ describe("PlaybackBar marker interactions", () => {
     mobileViewport.mockReturnValue(false);
     timelineState.t = 0;
     timelineState.setT.mockClear();
+    timelineState.toggle.mockClear();
+  });
+
+  it("collapses and restores the phone controls without changing playback", () => {
+    mobileViewport.mockReturnValue(true);
+    render(<PlaybackBar durationMs={120_000} />);
+
+    const toggle = screen.getByRole("button", { name: "Hide playback controls" });
+    const controls = document.getElementById(toggle.getAttribute("aria-controls")!);
+    expect(controls).toBeVisible();
+    fireEvent.click(toggle);
+
+    expect(toggle).toHaveAccessibleName("Show playback controls");
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(controls).not.toBeVisible();
+    expect(timelineState.toggle).not.toHaveBeenCalled();
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAccessibleName("Hide playback controls");
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(controls).toBeVisible();
+    expect(screen.getByRole("slider", { name: "Seek" })).toBeVisible();
+  });
+
+  it("shows controls on desktop and during the tour even when collapsed on mobile", () => {
+    mobileViewport.mockReturnValue(true);
+    const { rerender } = render(<PlaybackBar durationMs={120_000} />);
+    fireEvent.click(screen.getByRole("button", { name: "Hide playback controls" }));
+
+    rerender(<PlaybackBar durationMs={120_000} forceExpanded />);
+    expect(screen.getByRole("slider", { name: "Seek" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Hide playback controls" })).not.toBeInTheDocument();
+
+    rerender(<PlaybackBar durationMs={120_000} />);
+    expect(screen.getByRole("button", { name: "Show playback controls" })).toBeVisible();
+    mobileViewport.mockReturnValue(false);
+    rerender(<PlaybackBar durationMs={120_000} />);
+    expect(screen.getByRole("slider", { name: "Seek" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: /playback controls/i })).not.toBeInTheDocument();
   });
 
   it("keeps the countdown and marker toggle but removes phone event shortcuts", () => {

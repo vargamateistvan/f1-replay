@@ -3589,6 +3589,7 @@ export default function RaceWeekend() {
         onSeek={prefetchPlaybackWindows}
         showSpeedControls={showPlaybackSpeedControls}
         showEventChips={showPlaybackEventChips}
+        forceExpanded={isTourOpen}
       />
 
       {isTourOpen && isTourReady && (
