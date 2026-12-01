@@ -52,6 +52,7 @@ vi.mock("@/stores/settings", () => ({
     timingPitHistoryEnabled: true,
     timingDriverHistoryEnabled: true,
     timingGapHistoryEnabled: true,
+    timingPositionHistoryEnabled: true,
     timingDriverHistoryDefaultFilters: ["race_control", "pit", "lap", "radio"],
     trackerTimingTelemetry: true,
     trackerTimingCompactColumn: false,
@@ -449,6 +450,7 @@ describe("SettingsControls", () => {
       ["Pit stop history dialog", "timingPitHistoryEnabled"],
       ["Driver event history dialog", "timingDriverHistoryEnabled"],
       ["Gap and interval history dialog", "timingGapHistoryEnabled"],
+      ["Position change history dialog", "timingPositionHistoryEnabled"],
     ]) {
       const row = group.getByText(label).parentElement!.parentElement!;
       const toggle = within(row).getByRole("switch");

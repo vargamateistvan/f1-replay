@@ -879,6 +879,11 @@ export const TIMING_HISTORY_SETTINGS = [
     label: "Gap and interval history dialog",
     description: "Show reported race gaps and changes for each completed lap from gap and interval cells",
   },
+  {
+    key: "timingPositionHistoryEnabled",
+    label: "Position change history dialog",
+    description: "Show lap-by-lap race positions, places gained or lost, passes and pit stops from position changes",
+  },
 ] as const;
 export const DRIVER_HISTORY_EVENT_FILTERS = [
   { kind: "race_control", label: "Race control", tone: "orange" },

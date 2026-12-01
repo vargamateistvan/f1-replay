@@ -3,6 +3,7 @@ import type { DriverTimeIndex, DriverTimeSeries } from "@/utils/driverTimeIndex"
 import { latestPerDriverAt } from "@/utils/driverTimeIndex";
 import { parseIntervalSeconds } from "@/utils/intervals";
 import { upperBoundByValue } from "@/utils/sortedTime";
+import { completedLapWindows } from "./lapHistory";
 
 export type GapHistoryMode = "gap" | "interval";
 
@@ -23,15 +24,7 @@ export function buildGapHistory(
 ): GapHistoryRow[] {
   if (!laps || !intervals) return [];
   const rows: GapHistoryRow[] = [];
-  for (let i = 0; i < laps.items.length; i++) {
-    const lap = laps.items[i]!;
-    const start = laps.ms[i]!;
-    const next = laps.items[i + 1];
-    const end = lap.lap_duration !== null && lap.lap_duration > 0
-      ? start + lap.lap_duration * 1000
-      : next?.lap_number === lap.lap_number + 1 ? laps.ms[i + 1] : undefined;
-    if (lap.lap_number < 1 || end === undefined || end > cutoffUtcMs) continue;
-
+  for (const { lap, start, end } of completedLapWindows(laps, cutoffUtcMs)) {
     const index = upperBoundByValue(intervals.ms, end, (ms) => ms) - 1;
     const sampleMs = intervals.ms[index];
     const sample = intervals.items[index];
@@ -45,10 +38,10 @@ export function buildGapHistory(
     const previous = rows.at(-1);
     const seconds = parseIntervalSeconds(value);
     const previousSeconds = parseIntervalSeconds(previous?.value ?? null);
-    const comparable = previous?.lap === lap.lap_number - 1 &&
+    const comparable = previous?.lap === lap - 1 &&
       reference !== null && reference === previous.reference;
     rows.push({
-      lap: lap.lap_number,
+      lap,
       value,
       reference,
       change: comparable && seconds !== null && previousSeconds !== null

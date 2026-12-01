@@ -46,6 +46,7 @@ describe("LiveTiming", () => {
       timingPitHistoryEnabled: true,
       timingDriverHistoryEnabled: true,
       timingGapHistoryEnabled: true,
+      timingPositionHistoryEnabled: true,
       timingDriverHistoryDefaultFilters: [...SETTINGS_DEFAULTS.timingDriverHistoryDefaultFilters],
     });
   });
@@ -133,6 +134,67 @@ describe("LiveTiming", () => {
     expect(screen.getByText("No completed lap history yet.")).toBeInTheDocument();
     rerender(<LiveTiming {...props} sessionName="Practice 1" />);
     expect(screen.queryByRole("button", { name: "Gap for LEC: show lap history" })).not.toBeInTheDocument();
+  });
+
+  it("shows position changes, passes and pits on hover/focus/tap without selecting the driver", () => {
+    const sessionStartMs = Date.parse("2024-01-01T00:00:00Z");
+    const date = (seconds: number) => new Date(sessionStartMs + seconds * 1000).toISOString();
+    const onSelectDriver = vi.fn();
+    const props = {
+      drivers, intervals: [],
+      grid: [{ driver_number: 16, position: 5, lap_duration: null, meeting_key: 1, session_key: 1 }],
+      positions: [
+        { date: date(0), driver_number: 16, position: 5, meeting_key: 1, session_key: 1 },
+        { date: date(50), driver_number: 16, position: 3, meeting_key: 1, session_key: 1 },
+        { date: date(110), driver_number: 16, position: 4, meeting_key: 1, session_key: 1 },
+        { date: date(170), driver_number: 16, position: 1, meeting_key: 1, session_key: 1 },
+      ],
+      laps: [1, 2, 3].map((number) => ({
+        ...historyLap(number, (number - 1) * 60, 16), lap_duration: 60,
+      })),
+      overtakes: [
+        { date: date(40), overtaking_driver_number: 16, overtaken_driver_number: 1,
+          position: 3, meeting_key: 1, session_key: 1 },
+        { date: date(100), overtaking_driver_number: 1, overtaken_driver_number: 16,
+          position: 3, meeting_key: 1, session_key: 1 },
+        { date: date(170), overtaking_driver_number: 16, overtaken_driver_number: 1,
+          position: 1, meeting_key: 1, session_key: 1 },
+      ],
+      pits: [{ date: date(90), driver_number: 16, lap_number: 2, stop_duration: 2,
+        lane_duration: 22, pit_duration: null, meeting_key: 1, session_key: 1 }],
+      sessionStartMs, sessionTimeMs: 120_000, onSelectDriver,
+    };
+    const { rerender } = render(<LiveTiming {...props} />);
+    const trigger = screen.getByRole("button", { name: "Position change for LEC: show lap history" });
+    fireEvent.mouseEnter(trigger);
+    const dialog = screen.getByRole("dialog", { name: "Position history for LEC" });
+    expect(dialog).toHaveTextContent("Started P5");
+    expect(dialog).toHaveTextContent("Now P4");
+    expect(dialog).toHaveTextContent("Net +1");
+    const rows = within(dialog).getAllByRole("row");
+    expect(rows).toHaveLength(3);
+    expect(rows[1]).toHaveTextContent("Lap 2P4-1+1Pit stopPassed by VER");
+    expect(rows[2]).toHaveTextContent("Lap 1P3+2+2Overtook VER");
+    expect(within(dialog).queryByText("Lap 3")).not.toBeInTheDocument();
+    expect(within(rows[2]).getAllByRole("cell")[1].firstChild).toHaveClass("text-green-fg");
+    expect(within(rows[1]).getAllByRole("cell")[1].firstChild).toHaveClass("text-red-fg");
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    fireEvent.focus(trigger);
+    expect(screen.getByRole("dialog", { name: "Position history for LEC" })).toBeInTheDocument();
+    fireEvent.pointerDown(document.body);
+    fireEvent.click(trigger);
+    expect(screen.getByRole("dialog", { name: "Position history for LEC" })).toBeInTheDocument();
+    expect(onSelectDriver).not.toHaveBeenCalled();
+    act(() => useSettings.getState().setSetting("timingPositionHistoryEnabled", false));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Position change for LEC: show lap history" })).not.toBeInTheDocument();
+    act(() => useSettings.getState().setSetting("timingPositionHistoryEnabled", true));
+    rerender(<LiveTiming {...props} sessionTimeMs={30_000} />);
+    fireEvent.click(screen.getByRole("button", { name: "Position change for LEC: show lap history" }));
+    expect(screen.getByText("No completed lap history yet.")).toBeInTheDocument();
+    rerender(<LiveTiming {...props} sessionName="Qualifying" />);
+    expect(screen.queryByRole("button", { name: "Position change for LEC: show lap history" })).not.toBeInTheDocument();
   });
 
   it("shows elapsed driver events on hover and preserves click selection", () => {

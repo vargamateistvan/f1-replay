@@ -54,6 +54,7 @@ import { TyreBadge } from "./TyreBadge";
 import { DriverPitHistory } from "./DriverPitHistory";
 import { DriverEventHistory } from "./DriverEventHistory";
 import { DriverGapHistory } from "./DriverGapHistory";
+import { DriverPositionHistory } from "./DriverPositionHistory";
 import { extractInvolvedDriverNumbers } from "@/utils/driverEvents";
 import { DriverHeadshot } from "@/components/DriverHeadshot";
 import { TOKEN_HEX } from "@/designTokens";
@@ -2480,7 +2481,19 @@ export function LiveTiming({
                           : "Starting position unavailable"
                       }
                     >
-                      {gainedContent}
+                      <DriverPositionHistory
+                        enabled={!isTimedSession(sessionName ?? "")}
+                        driverNumber={num}
+                        drivers={drivers}
+                        laps={lapStartIndex.get(num)}
+                        positions={positionIndex.get(num)}
+                        gridPosition={gridMap.get(num) ?? null}
+                        pits={pits}
+                        overtakes={overtakes}
+                        cutoffUtcMs={currentT}
+                      >
+                        {gainedContent}
+                      </DriverPositionHistory>
                     </td>
                   )}
 
