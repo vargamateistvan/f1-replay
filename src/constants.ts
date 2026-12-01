@@ -887,6 +887,11 @@ export const RACE_CONTROL_FILTER_GROUPS: readonly {
 ];
 export const TIMING_HISTORY_SETTINGS = [
   {
+    key: "timingHoverDialogsEnabled",
+    label: "Enable hover dialogs",
+    description: "Temporarily disable all timing and race-control dialogs without changing your individual choices",
+  },
+  {
     key: "timingDriverHistoryEnabled",
     label: "Driver event history dialog",
     description: "Show race control, pits, overtakes, radio and best laps from driver names",

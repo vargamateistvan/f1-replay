@@ -677,9 +677,10 @@ export function SettingsBody({
                     description={description}
                     checked={settings[key]}
                     onChange={toggle(key)}
+                    disabled={key !== "timingHoverDialogsEnabled" && !settings.timingHoverDialogsEnabled}
                   />
                 ))}
-                {settings.timingDriverHistoryEnabled && (
+                {settings.timingHoverDialogsEnabled && settings.timingDriverHistoryEnabled && (
                   <ChipField
                     label="Default driver events"
                     description="Event types selected when opening a driver's history"

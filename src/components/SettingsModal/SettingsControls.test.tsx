@@ -13,6 +13,7 @@ const state = vi.hoisted(() => ({
   showKerbs: false,
   showRingPitOutcomes: true,
   mobile: true,
+  hoverDialogsEnabled: true,
   previewRequests: vi.fn(),
 }));
 
@@ -48,6 +49,7 @@ vi.mock("@/stores/settings", () => ({
     toastFastestLap: true,
     leaderboardTelemetry: true,
     timingShowMinisectors: true,
+    timingHoverDialogsEnabled: state.hoverDialogsEnabled,
     timingRaceControlHistoryEnabled: true,
     timingPitHistoryEnabled: true,
     timingDriverHistoryEnabled: true,
@@ -300,6 +302,7 @@ describe("SettingsControls", () => {
     state.showPitLaneStatus = false;
     state.showRingPitOutcomes = true;
     state.mobile = true;
+    state.hoverDialogsEnabled = true;
     state.previewRequests.mockClear();
   });
 
@@ -467,6 +470,34 @@ describe("SettingsControls", () => {
       fireEvent.click(toggle);
       expect(state.setSetting).toHaveBeenCalledWith(key, false);
     }
+  });
+
+  it("disables individual hover settings with the master switch without overwriting them", () => {
+    const { rerender } = render(<SettingsBody initialTab="timing" />);
+    const group = within(screen.getByRole("region", { name: "Hover dialogs" }));
+    const master = group.getByRole("switch", { name: "Enable hover dialogs" });
+    expect(group.getAllByRole("switch")[0]).toBe(master);
+    fireEvent.click(master);
+    expect(state.setSetting).toHaveBeenCalledExactlyOnceWith("timingHoverDialogsEnabled", false);
+    state.hoverDialogsEnabled = false;
+    rerender(<SettingsBody initialTab="timing" />);
+    expect(master).toHaveAttribute("aria-checked", "false");
+    for (const toggle of group.getAllByRole("switch").slice(1)) {
+      expect(toggle).toBeDisabled();
+      expect(toggle).toHaveAttribute("aria-checked", "true");
+      fireEvent.click(toggle);
+    }
+    expect(screen.queryByText("Default driver events")).not.toBeInTheDocument();
+    expect(state.setSetting).toHaveBeenCalledTimes(1);
+    fireEvent.click(master);
+    expect(state.setSetting).toHaveBeenLastCalledWith("timingHoverDialogsEnabled", true);
+    state.hoverDialogsEnabled = true;
+    rerender(<SettingsBody initialTab="timing" />);
+    for (const toggle of group.getAllByRole("switch")) {
+      expect(toggle).toBeEnabled();
+      expect(toggle).toHaveAttribute("aria-checked", "true");
+    }
+    expect(screen.getByText("Default driver events")).toBeInTheDocument();
   });
 
   it("offers the requested driver-event defaults and lets users change them", () => {

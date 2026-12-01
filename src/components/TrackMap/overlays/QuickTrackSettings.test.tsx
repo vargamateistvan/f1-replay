@@ -92,7 +92,7 @@ describe("QuickTrackSettings", () => {
   it.each([false, true])("groups timing controls by purpose (mobile: %s)", (mobileTiming) => {
     render(<QuickTrackSettings view="timing" buttonClass="test-button" mobileTiming={mobileTiming} />);
     fireEvent.click(screen.getByRole("button", { name: "Quick timing settings" }));
-    expect(screen.getAllByRole("switch")).toHaveLength(mobileTiming ? 21 : 27);
+    expect(screen.getAllByRole("switch")).toHaveLength(mobileTiming ? 22 : 28);
     expect(within(screen.getByRole("region", { name: "Drivers & positions" }))
       .getByRole("switch", { name: "Position" })).toBeInTheDocument();
     expect(within(screen.getByRole("region", { name: "Laps & gaps" }))
@@ -119,6 +119,34 @@ describe("QuickTrackSettings", () => {
       fireEvent.click(histories.getByRole("switch", { name: label }));
       expect(useSettings.getState()[key]).toBe(false);
     }
+  });
+
+  it.each([false, true])("preserves individual hover choices with the master switch (mobile: %s)", (mobileTiming) => {
+    useSettings.getState().setSetting("timingGapHistoryEnabled", false);
+    render(<QuickTrackSettings view="timing" buttonClass="test-button" mobileTiming={mobileTiming} />);
+    fireEvent.click(screen.getByRole("button", { name: "Quick timing settings" }));
+    const group = within(screen.getByRole("region", { name: "Hover dialogs" }));
+    const master = group.getByRole("switch", { name: "Enable hover dialogs" });
+    expect(group.getAllByRole("switch")[0]).toBe(master);
+    fireEvent.click(master);
+    expect(master).toHaveAttribute("aria-checked", "false");
+    for (const toggle of group.getAllByRole("switch").slice(1)) {
+      expect(toggle).toBeDisabled();
+    }
+    const driver = group.getByRole("switch", { name: "Driver event history dialog" });
+    const gap = group.getByRole("switch", { name: "Gap and interval history dialog" });
+    fireEvent.click(driver);
+    expect(useSettings.getState().timingDriverHistoryEnabled).toBe(true);
+    expect(useSettings.getState().timingGapHistoryEnabled).toBe(false);
+    expect(driver).toHaveAttribute("aria-checked", "true");
+    expect(gap).toHaveAttribute("aria-checked", "false");
+    expect(screen.getByRole("switch", { name: "Position" })).toBeEnabled();
+    fireEvent.click(master);
+    expect(master).toHaveAttribute("aria-checked", "true");
+    expect(driver).toBeEnabled();
+    expect(driver).toHaveAttribute("aria-checked", "true");
+    expect(gap).toBeEnabled();
+    expect(gap).toHaveAttribute("aria-checked", "false");
   });
 
   it("toggles sector markers on the 2D map only, enabled by default", () => {

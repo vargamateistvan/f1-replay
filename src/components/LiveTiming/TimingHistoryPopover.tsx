@@ -9,13 +9,14 @@ import {
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { useTimingHistory } from "@/stores/timingHistory";
+import { useSettings } from "@/stores/settings";
 import {
   TIMING_HISTORY_CLOSE_DELAY_MS,
   TIMING_HISTORY_VIEWPORT_PAD,
 } from "@/constants";
 
 export function TimingHistoryPopover({
-  enabled,
+  enabled: dialogEnabled,
   title,
   identity,
   triggerLabel,
@@ -39,6 +40,8 @@ export function TimingHistoryPopover({
   alignEnd?: boolean;
   children: ReactNode;
 }) {
+  const masterEnabled = useSettings((state) => state.timingHoverDialogsEnabled);
+  const enabled = masterEnabled && dialogEnabled;
   const [position, setPosition] = useState({ top: 0, left: 0 });
   const anchorRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);

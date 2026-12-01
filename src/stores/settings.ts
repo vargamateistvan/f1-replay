@@ -91,6 +91,7 @@ export interface AppSettings {
   // Leaderboard
   leaderboardTelemetry: boolean;
   timingShowMinisectors: boolean;
+  timingHoverDialogsEnabled: boolean;
   timingRaceControlHistoryEnabled: boolean;
   timingPitHistoryEnabled: boolean;
   timingDriverHistoryEnabled: boolean;
@@ -265,6 +266,7 @@ export const SETTINGS_DEFAULTS: AppSettings = {
   mapView3dBattleGaps: false,
   leaderboardTelemetry: true,
   timingShowMinisectors: true,
+  timingHoverDialogsEnabled: true,
   timingRaceControlHistoryEnabled: true,
   timingPitHistoryEnabled: true,
   timingDriverHistoryEnabled: true,

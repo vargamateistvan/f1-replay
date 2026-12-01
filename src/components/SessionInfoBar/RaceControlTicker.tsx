@@ -54,7 +54,9 @@ export function RaceControlTicker({
   onJumpToSessionTime,
   className: extraClassName = "",
 }: Readonly<Props>) {
-  const historyEnabled = useSettings((s) => s.timingRaceControlHistoryEnabled);
+  const historyEnabled = useSettings(
+    (s) => s.timingHoverDialogsEnabled && s.timingRaceControlHistoryEnabled,
+  );
   const [isHovered, setIsHovered] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
   const panelId = useId();

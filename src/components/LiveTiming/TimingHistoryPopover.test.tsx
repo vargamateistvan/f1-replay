@@ -1,8 +1,10 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { TIMING_HISTORY_CLOSE_DELAY_MS } from "@/constants";
 import { SessionInfoBar } from "@/components/SessionInfoBar";
 import { TimingHistoryPopover } from "./TimingHistoryPopover";
+import { useSettings } from "@/stores/settings";
+import { useTimingHistory } from "@/stores/timingHistory";
 
 function History({ name, enabled = true, onAction = () => {} }: {
   name: string;
@@ -19,14 +21,59 @@ function History({ name, enabled = true, onAction = () => {} }: {
       closeLabel={`Close ${name}`}
       content={<button onClick={onAction}>Chart action</button>}
     >
-      {name}
+      <span>{name}</span>
     </TimingHistoryPopover>
   );
 }
 
 afterEach(() => vi.useRealTimers());
+beforeEach(() => useSettings.getState().reset());
 
 describe("TimingHistoryPopover", () => {
+  it.each(["timing", "race control"])("closes a pinned %s dialog with the master switch and blocks all histories", (owner) => {
+    const onJump = vi.fn();
+    render(
+      <>
+        <History name="Gap" />
+        <History name="Laps" enabled={false} />
+        <SessionInfoBar
+          laps={[]}
+          raceControl={[{
+            date: "2024-01-01T00:00:10Z", message: "GREEN FLAG", flag: "GREEN",
+            category: "Flag", driver_number: null, lap_number: 1, sector: null,
+            scope: "Track", qualifying_phase: null, session_key: 1, meeting_key: 1,
+          }]}
+          sessionStartMs={Date.parse("2024-01-01T00:00:00Z")}
+          sessionTimeMs={20_000}
+          onJumpToSessionTime={onJump}
+        />
+      </>,
+    );
+    const ticker = screen.getByRole("button", { name: "Replay from race control message: GREEN FLAG" });
+    fireEvent.click(owner === "timing" ? screen.getByRole("button", { name: "Open Gap" }) : ticker);
+    expect(within(screen.getByRole("dialog")).getByRole("status")).toHaveTextContent("Pinned");
+    onJump.mockClear();
+    act(() => useSettings.getState().setSetting("timingHoverDialogsEnabled", false));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(useTimingHistory.getState().pinnedId).toBeNull();
+    expect(useTimingHistory.getState().activeId).toBeNull();
+    expect(screen.queryByRole("button", { name: "Open Gap" })).not.toBeInTheDocument();
+    fireEvent.mouseEnter(screen.getByText("Gap"));
+    fireEvent.mouseEnter(ticker);
+    fireEvent.focus(ticker);
+    fireEvent.click(ticker);
+    expect(onJump).toHaveBeenCalledExactlyOnceWith(10_000);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    act(() => useSettings.getState().setSetting("timingHoverDialogsEnabled", true));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Open Laps" })).not.toBeInTheDocument();
+    fireEvent.mouseEnter(screen.getByRole("button", { name: "Open Gap" }));
+    expect(screen.getByRole("dialog", { name: "Gap" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Close Gap" }));
+    fireEvent.mouseEnter(ticker);
+    expect(screen.getByRole("dialog", { name: "Recent race control messages" })).toBeInTheDocument();
+  });
+
   it("keeps normal hover/focus previews dismissible and shows one preview at a time", () => {
     vi.useFakeTimers();
     render(<><History name="Gap" /><History name="Laps" /></>);

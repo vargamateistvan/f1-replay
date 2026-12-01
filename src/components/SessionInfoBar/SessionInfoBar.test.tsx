@@ -11,6 +11,7 @@ import type { Driver, Lap, RaceControl } from "@/api/types";
 
 const state = vi.hoisted(() => ({
   lightMode: false,
+  timingHoverDialogsEnabled: true,
   timingRaceControlHistoryEnabled: true,
 }));
 
@@ -25,6 +26,7 @@ vi.mock("@/stores/settings", () => ({
 describe("SessionInfoBar", () => {
   beforeEach(() => {
     state.lightMode = false;
+    state.timingHoverDialogsEnabled = true;
     state.timingRaceControlHistoryEnabled = true;
   });
 
@@ -606,8 +608,9 @@ describe("SessionInfoBar", () => {
     expect(within(dialog).queryByText("No messages match the selected filters")).not.toBeInTheDocument();
   });
 
-  it("disables race control history without disabling replay from the ticker", () => {
-    state.timingRaceControlHistoryEnabled = false;
+  it.each(["timingRaceControlHistoryEnabled", "timingHoverDialogsEnabled"] as const)(
+    "disables race control history without disabling replay when %s is off", (key) => {
+    state[key] = false;
     const onJumpToSessionTime = vi.fn();
     render(
       <SessionInfoBar

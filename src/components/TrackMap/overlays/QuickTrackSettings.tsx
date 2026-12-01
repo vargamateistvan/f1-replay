@@ -320,6 +320,7 @@ export function QuickTrackSettings({
                     role="switch"
                     aria-checked={checked}
                     disabled={
+                      (group === TIMING_HISTORY && key !== "timingHoverDialogsEnabled" && !settings.timingHoverDialogsEnabled) ||
                       (key === "trackerTimingCompactColumn" && !settings.trackerTimingTelemetry) ||
                       (key === "mapView3dFlagColors" && !settings.mapShowSectorFlags)
                     }
