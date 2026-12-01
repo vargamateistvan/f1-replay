@@ -24,6 +24,7 @@ function HistoryTable({
     drivers.find((driver) => driver.driver_number === number)?.name_acronym ?? String(number);
   const net = history.startPosition !== null && history.currentPosition !== null
     ? history.startPosition - history.currentPosition : null;
+  const changedRows = history.rows.filter((row) => row.change !== null && row.change !== 0);
   return (
     <>
       <div className="flex flex-wrap gap-x-4 gap-y-1 px-3 pb-2 font-mono text-small tabular-nums text-fg">
@@ -33,10 +34,12 @@ function HistoryTable({
       </div>
       {history.rows.length === 0 ? (
         <p className="px-3 pb-3 font-sans text-small text-muted">No completed lap history yet.</p>
+      ) : changedRows.length === 0 ? (
+        <p className="px-3 pb-3 font-sans text-small text-muted">No recorded position changes in completed laps.</p>
       ) : (
         <>
           <p className="px-3 pb-2 font-sans text-small text-muted">
-            Position at each completed lap. Positive changes mean places gained; events are reported passes and pit stops.
+            Only laps with a position gain or loss. Positive changes mean places gained; events are reported passes and pit stops.
           </p>
           <table className="w-full font-mono text-small tabular-nums text-fg">
             <thead className="sticky top-0 bg-surface text-tiny uppercase text-muted">
@@ -49,7 +52,7 @@ function HistoryTable({
               </tr>
             </thead>
             <tbody>
-              {history.rows.map((row) => (
+              {changedRows.map((row) => (
                 <tr key={row.lap} className="border-t border-panel">
                   <th scope="row" className="whitespace-nowrap px-2 py-2 text-left font-normal">Lap {row.lap}</th>
                   <td className="px-2 py-2 text-right">{row.position === null ? "—" : `P${row.position}`}</td>

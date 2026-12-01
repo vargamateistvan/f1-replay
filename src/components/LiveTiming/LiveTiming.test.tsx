@@ -394,6 +394,43 @@ describe("LiveTiming", () => {
     expect(screen.queryByRole("button", { name: "Position change for LEC: show lap history" })).not.toBeInTheDocument();
   });
 
+  it("hides unchanged position-history laps without altering later gains or losses", () => {
+    const sessionStartMs = Date.parse("2024-01-01T00:00:00Z");
+    const props = {
+      drivers, intervals: [], pits: [],
+      grid: [{ driver_number: 16, position: 5, lap_duration: null, meeting_key: 1, session_key: 1 }],
+      positions: [
+        { seconds: 0, position: 5 },
+        { seconds: 50, position: 4 },
+        { seconds: 170, position: 6 },
+        { seconds: 290, position: 1 },
+      ].map(({ seconds, position }) => ({
+        date: new Date(sessionStartMs + seconds * 1000).toISOString(),
+        driver_number: 16, position, meeting_key: 1, session_key: 1,
+      })),
+      laps: [1, 2, 3, 4, 5].map((number) => ({
+        ...historyLap(number, (number - 1) * 60, 16), lap_duration: 60,
+      })),
+      sessionStartMs, sessionTimeMs: 240_000,
+    };
+    const { rerender } = render(<LiveTiming {...props} />);
+    fireEvent.click(screen.getByRole("button", { name: "Position change for LEC: show lap history" }));
+    const dialog = screen.getByRole("dialog", { name: "Position history for LEC" });
+    const rows = within(dialog).getAllByRole("row");
+    expect(rows).toHaveLength(3);
+    expect(rows[1]).toHaveTextContent("Lap 3P6-2-1");
+    expect(rows[2]).toHaveTextContent("Lap 1P4+1+1");
+    for (const lap of ["Lap 2", "Lap 4", "Lap 5"]) {
+      expect(within(dialog).queryByRole("rowheader", { name: lap })).not.toBeInTheDocument();
+    }
+    expect(dialog).toHaveTextContent("Started P5Now P6Net -1");
+
+    rerender(<LiveTiming {...props} positions={[props.positions[0], props.positions[3]]} />);
+    expect(within(dialog).getByText("No recorded position changes in completed laps.")).toBeInTheDocument();
+    expect(within(dialog).queryByRole("table")).not.toBeInTheDocument();
+    expect(dialog).toHaveTextContent("Started P5Now P5Net 0");
+  });
+
   it("shows elapsed driver events on hover and preserves click selection", () => {
     const onSelectDriver = vi.fn();
     const date = "2024-01-01T00:01:00Z";
