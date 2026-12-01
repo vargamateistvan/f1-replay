@@ -285,6 +285,46 @@ describe("LiveTiming", () => {
     expect(screen.queryByRole("button", { name: "Gap for LEC: show lap history" })).not.toBeInTheDocument();
   });
 
+  it.each(["Gap", "Interval"] as const)("shows per-lap reference team-colour bars in %s history", (mode) => {
+    const sessionStartMs = Date.parse("2024-01-01T00:00:00Z");
+    const date = (seconds: number) => new Date(sessionStartMs + seconds * 1000).toISOString();
+    const referenceDriver: Driver = {
+      ...drivers[0]!, driver_number: 44, name_acronym: "HAM", team_colour: "#00D2BE",
+    };
+    const props = {
+      drivers: [...drivers, referenceDriver],
+      positions: [
+        { date: date(0), driver_number: 1, position: 1 },
+        { date: date(0), driver_number: 16, position: 2 },
+        { date: date(0), driver_number: 44, position: 3 },
+        { date: date(90), driver_number: 44, position: 1 },
+        { date: date(90), driver_number: 1, position: 3 },
+      ].map((row) => ({ ...row, meeting_key: 1, session_key: 1 })),
+      intervals: [50, 110].map((seconds) => ({
+        date: date(seconds), driver_number: 16, gap_to_leader: 4, interval: 2,
+        meeting_key: 1, session_key: 1,
+      })),
+      laps: [1, 2].map((number) => ({
+        ...historyLap(number, (number - 1) * 60, 16), lap_duration: 60,
+      })),
+      pits: [], sessionStartMs, sessionTimeMs: 120_000, showIntervalColumn: true,
+    };
+    const { rerender } = render(<LiveTiming {...props} />);
+    fireEvent.mouseEnter(screen.getByRole("button", { name: `${mode} for LEC: show lap history` }));
+    const dialog = screen.getByRole("dialog", { name: `${mode} history for LEC` });
+    const firstLap = within(dialog).getByRole("rowgroup", { name: "Lap 1" });
+    const secondLap = within(dialog).getByRole("rowgroup", { name: "Lap 2" });
+    expect(within(firstLap).getByText("VER").previousElementSibling).toHaveStyle({ background: "#3671C6" });
+    expect(within(secondLap).getByText("HAM").previousElementSibling).toHaveStyle({ background: "#00D2BE" });
+
+    rerender(<LiveTiming {...props} drivers={drivers} />);
+    expect(within(secondLap).getByText("44").previousElementSibling).toHaveStyle({ background: "#888888" });
+    rerender(<LiveTiming {...props} positions={[]} />);
+    const reference = within(secondLap).getAllByRole("cell")[0]!;
+    expect(reference).toHaveTextContent("—");
+    expect(reference.querySelector("[aria-hidden]")).not.toBeInTheDocument();
+  });
+
   it("adds a gap/interval trend with elapsed pit and safety-car annotations above the table", () => {
     const sessionStartMs = Date.parse("2024-01-01T00:00:00Z");
     const date = (seconds: number) => new Date(sessionStartMs + seconds * 1000).toISOString();

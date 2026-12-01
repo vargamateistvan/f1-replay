@@ -2,6 +2,7 @@ import { useMemo, type ReactNode } from "react";
 import type { Driver, Interval, Lap, Pit, Position, RaceControl } from "@/api/types";
 import type { DriverTimeIndex, DriverTimeSeries } from "@/utils/driverTimeIndex";
 import { parseIntervalSeconds } from "@/utils/intervals";
+import { teamColor } from "@/utils/color";
 import { useSettings } from "@/stores/settings";
 import { buildGapHistory, type GapHistoryMode } from "./gapHistory";
 import { TimingHistoryPopover } from "./TimingHistoryPopover";
@@ -55,11 +56,23 @@ function HistoryTable(props: HistoryProps) {
         </thead>
         {rows.map(({ lap, value, reference, change }) => {
           const seconds = parseIntervalSeconds(value);
+          const driver = drivers.find((driver) => driver.driver_number === reference);
           return (
             <TimingHistoryLapGroup key={lap} lap={lap} columns={3}>
               <tr className="border-t border-panel">
                 <td className="px-3 py-2">
-                  {drivers.find((driver) => driver.driver_number === reference)?.name_acronym ?? reference ?? "—"}
+                  <span className="inline-flex items-center gap-1">
+                    {reference !== null && (
+                      <span
+                        aria-hidden="true"
+                        className="h-3 w-[2px] shrink-0 rounded-sm"
+                        style={{ background: teamColor(driver?.team_colour) }}
+                      />
+                    )}
+                    <span className="font-sans font-bold uppercase tracking-wider">
+                      {driver?.name_acronym ?? reference ?? "—"}
+                    </span>
+                  </span>
                 </td>
                 <td className="px-3 py-2 text-right">
                   {seconds === null ? value ?? "—"
