@@ -2,6 +2,7 @@ import { buildPushPayload } from "@block65/webcrypto-web-push";
 import {
   DEFAULT_PUSH_PREFERENCES, isPushPreferences,
 } from "../../src/utils/pushPreferences";
+import { isLocalOrigin } from "./cors";
 
 export interface NotificationEnv {
   NOTIFICATIONS?: D1Database;
@@ -153,7 +154,7 @@ function configured(env: NotificationEnv): boolean {
 export async function handleNotifications(request: Request, env: NotificationEnv): Promise<Response> {
   const origin = request.headers.get("Origin") ?? "";
   const origins = (env.PUSH_ORIGINS ?? DEFAULT_ORIGIN).split(",").map((item) => item.trim());
-  const allowed = origins.includes(origin);
+  const allowed = origins.includes(origin) || isLocalOrigin(origin);
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
     "Cache-Control": "no-store",

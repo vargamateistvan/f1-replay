@@ -2,6 +2,18 @@
 
 A Cloudflare Worker that proxies the [OpenF1 REST API](https://openf1.org/) and caches JSON responses in **Cloudflare KV**, eliminating browser-side rate-limit pressure (3 req/s, 30 req/min) and making historical sessions load instantly for every user.
 
+## Browser origins
+
+Browser requests are allowed from `https://f1replay.app` and HTTP or HTTPS
+`localhost` and `127.0.0.1` origins on any port. Other `Origin` headers are
+rejected with 403. Responses vary by origin, including when served from cache.
+Requests without an `Origin` still work for the cache warmer and the
+secret-protected GitHub backup trigger.
+
+This is a browser restriction, not authentication: non-browser clients can
+omit or forge an `Origin` header. Use separate authentication or Cloudflare
+security rules if access must be restricted against direct requests.
+
 ## Shared live MQTT history (opt-in, disabled by default)
 
 `src/worker.ts` exports the existing proxy and `LiveHistoryCollector`, a single
@@ -120,7 +132,7 @@ a replacement for that access.
   session can return **410** until cleanup deletes its metadata, then **503**.
   Unsupported methods return **405**. No successful empty response is used to
   represent unavailable coverage.
-- Responses and errors have public `Access-Control-Allow-Origin: *` CORS and
+- Responses and errors use the browser origin policy above and
   `Cache-Control: no-store`; `OPTIONS` is supported when enabled. No OAuth or
   device credential is required to read. Traffic is public: restrict/rate-limit
   at Cloudflare if necessary to protect the shared free-plan request/read quota.
@@ -224,8 +236,8 @@ yarn push:keys
    under `[vars]`. Store only the private key as a secret:
    `yarn wrangler secret put VAPID_PRIVATE_KEY`. Never commit generated private keys.
 3. Configure `PUSH_ORIGINS` as a comma-separated exact origin allowlist.
-   The default is `https://f1replay.app`. Local development must explicitly add
-   its Vite origin, for example `http://localhost:5173`.
+   The default is `https://f1replay.app`; local development origins are also
+   allowed. This setting cannot expand the browser origin policy above.
 4. Apply the schema: `yarn push:migrate` (remote), or
    `yarn wrangler d1 migrations apply NOTIFICATIONS --local` for local tests.
 5. Configure the daily cron for 180-day inactive subscription retention and
@@ -323,8 +335,8 @@ portable settings and never exported. If local storage is lost while the
 browser subscription remains, disable it locally and enable again rather than
 trying to take ownership of an endpoint without its credential.
 
-Responses are `no-store` with notification-specific CORS; `/v1` public proxy
-CORS and caching are unchanged. Registration is limited to 10 attempts per
+Responses are `no-store` with notification-specific methods and headers; the
+browser origin policy applies across the proxy. Registration is limited to 10 attempts per
 minute per secret-salted network-address hash. Expired buckets are deleted by
 daily cleanup. Tests are atomically limited per device, with no automatic
 retry. Provider `404`/`410` removes the subscription; other provider/network

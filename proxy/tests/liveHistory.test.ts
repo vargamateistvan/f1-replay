@@ -73,12 +73,12 @@ describe("live history discovery and HTTP boundary", () => {
     expect(response.status).toBe(503);
   });
 
-  it("returns no-store CORS errors for failed collectors and supports preflight", async () => {
+  it("returns no-store errors for failed collectors and supports preflight", async () => {
     const { env, fetch } = setup();
     fetch.mockRejectedValue(new Error("Fixture transport failure"));
     const response = await handleLiveHistory(new Request("https://test/live-history?session_key=42"), env);
     expect(response.status).toBe(503);
-    expect(response.headers.get("Access-Control-Allow-Origin")).toBe("*");
+    expect(response.headers.get("Access-Control-Allow-Origin")).toBeNull();
     expect(await response.json()).toEqual({ error: "Live history unavailable" });
     const options = await handleLiveHistory(new Request("https://test/live-history", { method: "OPTIONS" }), env);
     expect(options.status).toBe(204);

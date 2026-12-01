@@ -36,8 +36,8 @@
  *
  * CORS
  * ────
- * The SPA is served from a different origin, so the worker adds
- * permissive CORS headers to every response.
+ * The worker permits the app origin and local development origins. Requests
+ * without an Origin remain available to server-side jobs.
  */
 
 import { handleNotifications, cleanNotificationSubscriptions, type NotificationEnv } from "./notifications";
@@ -45,6 +45,7 @@ import { discoverPushAlerts } from "./pushDiscovery";
 import { cleanPushAlerts, processPushAlerts } from "./pushDelivery";
 import { warmFinishedSessions } from "./cacheWarm";
 import { discoverLiveHistory, handleLiveHistory, handleLiveHistoryTrigger, type LiveHistoryEnv } from "./liveHistory";
+import { withOriginPolicy } from "./cors";
 
 export interface Env extends NotificationEnv, LiveHistoryEnv {
   CACHE: KVNamespace;
@@ -262,7 +263,6 @@ function makeCacheKey(pathname: string, search: string): string {
 // ── CORS ─────────────────────────────────────────────────────────────────────
 
 const CORS: Record<string, string> = {
-  "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, OPTIONS",
   "Access-Control-Allow-Headers": "Authorization, Content-Type",
   "Access-Control-Max-Age": "86400",
@@ -373,7 +373,8 @@ export default {
     }
   },
 
-  fetch: handleProxy,
+  fetch: (request: Request, env: Env) =>
+    withOriginPolicy(request, () => handleProxy(request, env)),
 } satisfies ExportedHandler<Env>;
 
 async function handleProxy(request: Request, env: Env): Promise<Response> {

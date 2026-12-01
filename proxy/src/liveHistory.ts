@@ -70,7 +70,6 @@ export function historyStub(env: LiveHistoryEnv): DurableObjectStub {
 
 export function historyResponse(body: unknown, status = 200): Response {
   return Response.json(body, { status, headers: {
-    "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET, OPTIONS",
     "Cache-Control": "no-store",
   } });
@@ -89,7 +88,7 @@ export function historyQuery(url: URL): { session: number; after: number } | nul
 export async function handleLiveHistory(request: Request, env: LiveHistoryEnv): Promise<Response> {
   if (env.LIVE_HISTORY_ENABLED !== "true") return historyResponse({ error: "Live history disabled" }, 404);
   if (request.method === "OPTIONS") return new Response(null, {
-    status: 204, headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, OPTIONS" },
+    status: 204, headers: { "Access-Control-Allow-Methods": "GET, OPTIONS" },
   });
   if (request.method !== "GET") return historyResponse({ error: "Method not allowed" }, 405);
   if (!historyQuery(new URL(request.url))) return historyResponse({ error: "Invalid session_key or after" }, 400);
@@ -97,7 +96,6 @@ export async function handleLiveHistory(request: Request, env: LiveHistoryEnv): 
   try {
     const response = await historyStub(env).fetch(request);
     const headers = new Headers(response.headers);
-    headers.set("Access-Control-Allow-Origin", "*");
     headers.set("Access-Control-Allow-Methods", "GET, OPTIONS");
     headers.set("Cache-Control", "no-store");
     return new Response(response.body, { status: response.status, headers });

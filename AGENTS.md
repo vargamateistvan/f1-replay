@@ -306,7 +306,7 @@ src/
 Outside `src/`:
 
 ```
-proxy/                  — Cloudflare Worker: OpenF1 proxy + KV cache and opt-in SQLite Durable Object live event history (own package.json, wrangler.toml; setup and TTLs in proxy/README.md)
+proxy/                  — Cloudflare Worker: OpenF1 proxy + KV cache and opt-in SQLite Durable Object live event history; browser origins are restricted to f1replay.app and loopback in `src/cors.ts` (own package.json, wrangler.toml; setup and TTLs in proxy/README.md)
 scripts/                — Node build/bake scripts: sitemap + route shells + SEO validation, circuit/georef/pit-lane bakes,
                           fetch-highlights.mjs (YouTube highlights), bake-world-map.mjs (schedule map land), warm-proxy-cache.mjs, resolve-release-version.mjs
 public/                 — Static assets: sounds/, models/f1-car.glb, og-cover.png/svg, CNAME

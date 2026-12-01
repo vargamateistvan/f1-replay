@@ -73,14 +73,16 @@ afterEach(() => {
 afterAll(async () => { await mf.dispose(); });
 
 describe("notification routes", () => {
-  it("is disabled without provisioning and does not change public proxy preflight", async () => {
+  it("is disabled without provisioning and permits app proxy preflight", async () => {
     const config = await handleNotifications(request("config"), {});
     expect(await config.json()).toEqual({ enabled: false });
     expect(config.headers.get("Cache-Control")).toBe("no-store");
-    const preflight = await worker.fetch(new Request("https://proxy.f1replay.app/v1/laps", { method: "OPTIONS" }), {
+    const preflight = await worker.fetch(new Request("https://proxy.f1replay.app/v1/laps", {
+      method: "OPTIONS", headers: { Origin: origin },
+    }), {
       CACHE: {} as KVNamespace,
     });
-    expect(preflight.headers.get("Access-Control-Allow-Origin")).toBe("*");
+    expect(preflight.headers.get("Access-Control-Allow-Origin")).toBe(origin);
     expect(preflight.headers.get("Access-Control-Allow-Methods")).toBe("GET, OPTIONS");
   });
 
@@ -92,6 +94,7 @@ describe("notification routes", () => {
     expect(response.headers.get("Cache-Control")).toBe("no-store");
     expect(await response.json()).toMatchObject({ enabled: true, publicKey, automaticAlerts: false });
     expect((await handleNotifications(request("config"), { PUSH_ENABLED: "true" })).status).toBe(503);
+    expect((await handleNotifications(request("config", "GET", undefined, credential, "http://localhost:5173"), env)).status).toBe(200);
   });
 
   it("registers idempotently and prevents another credential taking ownership", async () => {

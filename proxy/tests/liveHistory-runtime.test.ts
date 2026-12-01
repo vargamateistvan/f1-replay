@@ -125,7 +125,7 @@ describe("shared live history in workerd SQLite with real MQTT.js framing", () =
     if (statePath) await rm(statePath, { recursive: true, force: true });
   });
 
-  it("distinguishes disabled, unconfigured, unknown coverage and invalid cursors with CORS", async () => {
+  it("distinguishes disabled, unconfigured, unknown coverage and invalid cursors", async () => {
     for (const [path, status] of [
       ["/__disabled", 404], ["/__unconfigured", 503],
       ["/live-history?session_key=42&after=0", 503],
@@ -134,7 +134,7 @@ describe("shared live history in workerd SQLite with real MQTT.js framing", () =
     ] as const) {
       const response = await call(path);
       expect(response.status).toBe(status);
-      expect(response.headers.get("Access-Control-Allow-Origin")).toBe("*");
+      expect(response.headers.get("Access-Control-Allow-Origin")).toBeNull();
       expect(response.headers.get("Cache-Control")).toBe("no-store");
     }
     expect(authCalls).toBe(0);
