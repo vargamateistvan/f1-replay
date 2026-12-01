@@ -48,6 +48,7 @@ describe("LiveTiming", () => {
       timingGapHistoryEnabled: true,
       timingPositionHistoryEnabled: true,
       timingLapHistoryEnabled: true,
+      timingSectorHistoryEnabled: true,
       timingDriverHistoryDefaultFilters: [...SETTINGS_DEFAULTS.timingDriverHistoryDefaultFilters],
     });
   });
@@ -88,6 +89,70 @@ describe("LiveTiming", () => {
 
     expect(screen.getAllByText("VER").length).toBeGreaterThan(0);
     expect(screen.getAllByText("LEC").length).toBeGreaterThan(0);
+  });
+
+  it.each([1, 2, 3])("opens all three sector histories from S%s with a chart initially on that sector", (sector) => {
+    const sessionStartMs = Date.parse("2024-01-01T00:00:00Z");
+    const onSelectDriver = vi.fn();
+    const props = {
+      drivers, positions: [], intervals: [], pits: [], onSelectDriver,
+      laps: [
+        { ...historyLap(1, 0, 16), lap_duration: 60,
+          duration_sector_1: 20, duration_sector_2: 20, duration_sector_3: 20 },
+        { ...historyLap(2, 60, 16),
+          duration_sector_1: 19, duration_sector_2: 19, duration_sector_3: 19 },
+        { ...historyLap(3, 120, 16),
+          duration_sector_1: 18, duration_sector_2: 18, duration_sector_3: 18 },
+      ],
+      stints: [{
+        driver_number: 16, compound: "SOFT", lap_start: 1, lap_end: 3,
+        tyre_age_at_start: 0, stint_number: 1, meeting_key: 1, session_key: 1,
+      }] satisfies Stint[],
+      sessionStartMs, sessionTimeMs: 19_999, sessionName: "Practice 1",
+    };
+    const { rerender } = render(<LiveTiming {...props} />);
+    const trigger = screen.getByRole("button", { name: `S${sector} for LEC: show sector history` });
+    expect(trigger).toHaveClass("justify-center");
+    fireEvent.mouseEnter(trigger);
+    const dialog = screen.getByRole("dialog", { name: "Sector history for LEC" });
+    expect(dialog).toHaveTextContent("No completed sector history yet.");
+    rerender(<LiveTiming {...props} sessionTimeMs={20_000} />);
+    expect(within(dialog).getByRole("button", { name: `S${sector}` })).toHaveAttribute("aria-pressed", "true");
+    const table = within(dialog).getByRole("table");
+    expect(within(table).getAllByRole("columnheader").map((cell) => cell.textContent))
+      .toEqual(["Lap", "S1", "S2", "S3", "Tyres"]);
+    const first = within(table).getAllByRole("row")[1]!;
+    expect(within(first).getAllByRole("cell").slice(0, 3).map((cell) => cell.textContent))
+      .toEqual(["20:000PBFastest", "—", "—"]);
+    expect(within(table).queryByRole("rowheader", { name: "Lap 2" })).not.toBeInTheDocument();
+    rerender(<LiveTiming {...props} sessionTimeMs={79_000} />);
+    const current = within(table).getAllByRole("row")[1]!;
+    expect(current).toHaveTextContent("Lap 2");
+    expect(within(current).getAllByRole("cell").slice(0, 3).map((cell) => cell.textContent))
+      .toEqual(["19:000PBFastest", "—", "—"]);
+    rerender(<LiveTiming {...props} sessionTimeMs={117_000} />);
+    expect(within(table).getAllByRole("row")).toHaveLength(3);
+    expect(within(table).queryByRole("rowheader", { name: "Lap 3" })).not.toBeInTheDocument();
+    expect(within(table).getAllByRole("row")[1]!.querySelectorAll("td.bg-purple-tint")).toHaveLength(3);
+    expect(within(current).getByLabelText("SOFT, 1 lap old at lap start")).toBeInTheDocument();
+    for (const selected of [1, 2, 3]) {
+      fireEvent.click(within(dialog).getByRole("button", { name: `S${selected}` }));
+      const chart = within(dialog).getByRole("img", { name: `S${selected} trend by lap` });
+      expect(chart.querySelectorAll("circle")).toHaveLength(2);
+      expect(chart.querySelectorAll("circle.text-purple-fg")).toHaveLength(2);
+      expect(dialog).toHaveTextContent(`S${selected} PB 19:000 · Lap 2`);
+    }
+    fireEvent.keyDown(document, { key: "Escape" });
+    fireEvent.focus(trigger);
+    expect(within(screen.getByRole("dialog", { name: "Sector history for LEC" }))
+      .getByRole("button", { name: `S${sector}` })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.pointerDown(document.body);
+    fireEvent.click(trigger);
+    expect(screen.getByRole("dialog", { name: "Sector history for LEC" })).toBeInTheDocument();
+    expect(onSelectDriver).not.toHaveBeenCalled();
+    act(() => useSettings.getState().setSetting("timingSectorHistoryEnabled", false));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /S[123] for LEC: show sector history/ })).not.toBeInTheDocument();
   });
 
   it.each(["Best lap", "Last lap"])("opens %s history with elapsed deletions, PB and tyre age", (label) => {

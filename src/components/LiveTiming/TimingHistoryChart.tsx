@@ -2,7 +2,7 @@ import { TIMING_HISTORY_TREND } from "@/constants";
 import { formatTimeSeconds } from "@/utils/time";
 
 interface Props {
-  label: "Gap" | "Interval" | "Lap time";
+  label: "Gap" | "Interval" | "Lap time" | "S1" | "S2" | "S3";
   series: readonly (readonly { lap: number; seconds: number }[])[];
   firstLap: number;
   lastLap: number;
@@ -16,11 +16,12 @@ export function TimingHistoryChart({
   label, series, firstLap, lastLap, bestLap, fastestLaps, pitMarkers = [], safetyCarPeriods = [],
 }: Props) {
   const points = series.flat();
-  const lapTimes = label === "Lap time";
+  const lapTimes = label !== "Gap" && label !== "Interval";
+  const timeKind = label === "Lap time" ? "lap" : "sector";
   if (points.length === 0) {
     return (
       <p className="px-3 pb-2 font-sans text-small text-muted">
-        {lapTimes ? "No valid lap times to chart." : "No numeric values to chart."}
+        {lapTimes ? `No valid ${timeKind} times to chart.` : "No numeric values to chart."}
       </p>
     );
   }
@@ -68,7 +69,7 @@ export function TimingHistoryChart({
       <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${label} trend by lap`} className="block w-full">
         <desc>
           {lapTimes
-            ? "Completed valid lap times. Green segments mean faster, red means slower, and neutral means unchanged. Purple points mark laps that set the session fastest at the time; the larger point marks the session PB. Deleted, out-lap and untimed entries break the line."
+            ? `Completed valid ${timeKind} times. Green segments mean faster, red means slower, and neutral means unchanged. Purple points mark ${timeKind}s that set the session fastest at the time; the larger point marks the session PB. Deleted, out-lap and untimed entries break the line.`
             : "Completed-lap values in seconds. Green segments mean a closing gap, red means a growing gap, and neutral means unchanged. Lines break at missing values or changed reference cars. Pit markers show reported pit-lane exits."}
           {" "}The table below has exact values.
         </desc>

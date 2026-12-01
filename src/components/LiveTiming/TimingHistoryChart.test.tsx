@@ -17,10 +17,10 @@ describe("TimingHistoryChart lap times", () => {
     expect(screen.getByText("Session fastest", { selector: "span" })).toHaveClass("text-purple-fg");
   });
 
-  it("fits lap times, colours faster/slower segments and highlights the PB", () => {
+  it.each(["Lap time", "S1", "S2", "S3"] as const)("fits %s times, colours faster/slower segments and highlights the PB", (label) => {
     render(
       <TimingHistoryChart
-        label="Lap time"
+        label={label}
         firstLap={1}
         lastLap={4}
         bestLap={2}
@@ -30,7 +30,7 @@ describe("TimingHistoryChart lap times", () => {
         ]]}
       />,
     );
-    const chart = screen.getByRole("img", { name: "Lap time trend by lap" });
+    const chart = screen.getByRole("img", { name: `${label} trend by lap` });
     const faster = chart.querySelectorAll("line.text-green-fg");
     const slower = chart.querySelectorAll("line.text-red-fg");
     expect(faster).toHaveLength(1);

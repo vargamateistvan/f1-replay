@@ -7,7 +7,7 @@ import { CompoundRing } from "./TyreBadge";
 import { TimingHistoryPopover } from "./TimingHistoryPopover";
 import { TimingHistoryChart } from "./TimingHistoryChart";
 
-type HistoryProps = Parameters<typeof buildDriverLapHistory>[0];
+type HistoryProps = Omit<Parameters<typeof buildDriverLapHistory>[0], "sector">;
 
 function LapHistoryTable({
   driverNumber, laps, stints, deletedLaps, cutoffUtcMs, lapStartCutoffMs,

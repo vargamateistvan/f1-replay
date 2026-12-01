@@ -40,8 +40,12 @@ export function completedLapWindows(
   return windows;
 }
 
+function validDuration(seconds: number | null): seconds is number {
+  return seconds !== null && Number.isFinite(seconds) && seconds > 0;
+}
+
 export function buildDriverLapHistory({
-  driverNumber, laps, stints, deletedLaps, cutoffUtcMs, lapStartCutoffMs,
+  driverNumber, laps, stints, deletedLaps, cutoffUtcMs, lapStartCutoffMs, sector,
 }: {
   driverNumber: number;
   laps: DriverTimeIndex<Lap>;
@@ -49,43 +53,53 @@ export function buildDriverLapHistory({
   deletedLaps: ReadonlySet<string>;
   cutoffUtcMs: number;
   lapStartCutoffMs: number;
+  sector?: 1 | 2 | 3;
 }) {
-  const recordCandidates = [...laps.values()].flatMap((series) =>
-    series.items.flatMap((lap, index) => {
-      const seconds = lap.lap_duration;
+  const elapsed = [...laps.values()].flatMap((series) => {
+    const completed = new Map(
+      completedLapWindows(series, cutoffUtcMs).map((window) => [window.lap, window.end]),
+    );
+    return series.items.flatMap((lap, index) => {
+      const duration = sector === undefined ? lap.lap_duration : lap[`duration_sector_${sector}`];
       const start = series.ms[index]!;
-      if (lap.lap_number < 1 || seconds === null || !Number.isFinite(seconds) || seconds <= 0 ||
-        lap.is_pit_out_lap || deletedLaps.has(lapKey(lap)) || start >= lapStartCutoffMs) return [];
-      const end = start + seconds * 1000;
-      return end <= cutoffUtcMs ? [{ lap, seconds, end }] : [];
-    }),
-  ).sort((a, b) => a.end - b.end);
+      if (lap.lap_number < 1 || start >= lapStartCutoffMs) return [];
+      let end = completed.get(lap.lap_number);
+      if (sector !== undefined) {
+        const splits = [lap.duration_sector_1, lap.duration_sector_2, lap.duration_sector_3].slice(0, sector);
+        if (splits.every(validDuration)) {
+          end = start + splits.reduce((sum, seconds) => sum + seconds, 0) * 1000;
+        }
+      }
+      if (end === undefined || !Number.isFinite(end) || end > cutoffUtcMs) return [];
+      return [{
+        source: lap,
+        end,
+        seconds: validDuration(duration) ? duration : null,
+        deleted: deletedLaps.has(lapKey(lap)),
+      }];
+    });
+  });
+  const recordCandidates = elapsed
+    .filter((row) => row.seconds !== null && !row.deleted && !row.source.is_pit_out_lap)
+    .sort((a, b) => a.end - b.end);
   const fastestLaps = new Set<string>();
   let sessionBest = Infinity;
   for (const candidate of recordCandidates) {
-    if (candidate.seconds < sessionBest) {
+    if (candidate.seconds !== null && candidate.seconds < sessionBest) {
       sessionBest = candidate.seconds;
-      fastestLaps.add(lapKey(candidate.lap));
+      fastestLaps.add(lapKey(candidate.source));
     }
   }
-  const driverLaps = laps.get(driverNumber);
-  const completed = new Map(
-    completedLapWindows(driverLaps, cutoffUtcMs)
-      .filter((window) => window.start < lapStartCutoffMs)
-      .map((window) => [window.lap, window]),
-  );
-  const rows = (driverLaps?.items ?? []).flatMap((lap) => {
-    if (lap.driver_number !== driverNumber || !completed.has(lap.lap_number)) return [];
-    const duration = lap.lap_duration;
-    return [{
+  const rows = elapsed.flatMap(({ source: lap, seconds, deleted }) =>
+    lap.driver_number !== driverNumber ? [] : [{
       lap: lap.lap_number,
-      seconds: duration !== null && Number.isFinite(duration) && duration > 0 ? duration : null,
-      deleted: deletedLaps.has(lapKey(lap)),
+      seconds,
+      deleted,
       outLap: lap.is_pit_out_lap,
       sessionFastest: fastestLaps.has(lapKey(lap)),
       tyre: tyreForLap(stints, driverNumber, lap.lap_number),
-    }];
-  });
+    }],
+  );
   const best = rows.reduce<(typeof rows)[number] | undefined>((best, row) => {
     if (row.seconds === null || row.deleted || row.outLap) return best;
     return !best || best.seconds === null || row.seconds < best.seconds ? row : best;

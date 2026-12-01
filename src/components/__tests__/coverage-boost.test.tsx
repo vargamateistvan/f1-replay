@@ -875,7 +875,7 @@ describe("component coverage boost", () => {
       />,
     );
 
-    expect(container.querySelector("div.w-10")).toBeInTheDocument();
+    expect(container.querySelector(".w-10")).toBeInTheDocument();
   });
 
   it("covers TyreBadge no-active and changed-compound branches", () => {

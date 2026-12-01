@@ -92,7 +92,7 @@ describe("QuickTrackSettings", () => {
   it.each([false, true])("groups timing controls by purpose (mobile: %s)", (mobileTiming) => {
     render(<QuickTrackSettings view="timing" buttonClass="test-button" mobileTiming={mobileTiming} />);
     fireEvent.click(screen.getByRole("button", { name: "Quick timing settings" }));
-    expect(screen.getAllByRole("switch")).toHaveLength(mobileTiming ? 20 : 26);
+    expect(screen.getAllByRole("switch")).toHaveLength(mobileTiming ? 21 : 27);
     expect(within(screen.getByRole("region", { name: "Drivers & positions" }))
       .getByRole("switch", { name: "Position" })).toBeInTheDocument();
     expect(within(screen.getByRole("region", { name: "Laps & gaps" }))
@@ -109,6 +109,7 @@ describe("QuickTrackSettings", () => {
       ["Gap and interval history dialog", "timingGapHistoryEnabled"],
       ["Position change history dialog", "timingPositionHistoryEnabled"],
       ["Lap time history dialog", "timingLapHistoryEnabled"],
+      ["Sector history dialog", "timingSectorHistoryEnabled"],
     ] as const) {
       fireEvent.click(histories.getByRole("switch", { name: label }));
       expect(useSettings.getState()[key]).toBe(false);

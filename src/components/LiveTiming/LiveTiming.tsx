@@ -56,6 +56,7 @@ import { DriverEventHistory } from "./DriverEventHistory";
 import { DriverGapHistory } from "./DriverGapHistory";
 import { DriverPositionHistory } from "./DriverPositionHistory";
 import { DriverLapHistory } from "./DriverLapHistory";
+import { DriverSectorHistory } from "./DriverSectorHistory";
 import { extractInvolvedDriverNumbers } from "@/utils/driverEvents";
 import { DriverHeadshot } from "@/components/DriverHeadshot";
 import { TOKEN_HEX } from "@/designTokens";
@@ -2443,60 +2444,93 @@ export function LiveTiming({
                     <td
                       className={`${mobileS1ColumnClass} align-middle ${sectorCellClass}`}
                     >
-                      <div className="flex flex-col items-center gap-1">
-                        <SectorBar
-                          tier={t1}
-                          segments={lastLap?.segments_sector_1}
-                          showMinisectors={showMinisectors}
-                          widthClass={sectorBarWidthClass}
-                          title={`S1: ${formatTimeSeconds(lastLap?.duration_sector_1 ?? null) ?? "—"}`}
-                        />
-                        {wideSectors && (
-                          <span className="text-tiny font-mono tabular-nums text-muted leading-none">
-                            {formatTimeSeconds(lastLap?.duration_sector_1 ?? null) ?? "—"}
-                          </span>
-                        )}
-                      </div>
+                      <DriverSectorHistory
+                        driver={driver}
+                        driverNumber={num}
+                        sector={1}
+                        laps={lapStartIndex}
+                        stints={stints ?? []}
+                        deletedLaps={deletedLaps}
+                        cutoffUtcMs={currentT}
+                        lapStartCutoffMs={untimedFromAbs}
+                      >
+                        <span className="flex flex-col items-center gap-1">
+                          <SectorBar
+                            tier={t1}
+                            segments={lastLap?.segments_sector_1}
+                            showMinisectors={showMinisectors}
+                            widthClass={sectorBarWidthClass}
+                            title={`S1: ${formatTimeSeconds(lastLap?.duration_sector_1 ?? null) ?? "—"}`}
+                          />
+                          {wideSectors && (
+                            <span className="text-tiny font-mono tabular-nums text-muted leading-none">
+                              {formatTimeSeconds(lastLap?.duration_sector_1 ?? null) ?? "—"}
+                            </span>
+                          )}
+                        </span>
+                      </DriverSectorHistory>
                     </td>
                   )}
                   {columns.s2 && (
                     <td
                       className={`${mobileS2ColumnClass} align-middle ${sectorCellClass}`}
                     >
-                      <div className="flex flex-col items-center gap-1">
-                        <SectorBar
-                          tier={t2}
-                          segments={lastLap?.segments_sector_2}
-                          showMinisectors={showMinisectors}
-                          widthClass={sectorBarWidthClass}
-                          title={`S2: ${formatTimeSeconds(lastLap?.duration_sector_2 ?? null) ?? "—"}`}
-                        />
-                        {wideSectors && (
-                          <span className="text-tiny font-mono tabular-nums text-muted leading-none">
-                            {formatTimeSeconds(lastLap?.duration_sector_2 ?? null) ?? "—"}
-                          </span>
-                        )}
-                      </div>
+                      <DriverSectorHistory
+                        driver={driver}
+                        driverNumber={num}
+                        sector={2}
+                        laps={lapStartIndex}
+                        stints={stints ?? []}
+                        deletedLaps={deletedLaps}
+                        cutoffUtcMs={currentT}
+                        lapStartCutoffMs={untimedFromAbs}
+                      >
+                        <span className="flex flex-col items-center gap-1">
+                          <SectorBar
+                            tier={t2}
+                            segments={lastLap?.segments_sector_2}
+                            showMinisectors={showMinisectors}
+                            widthClass={sectorBarWidthClass}
+                            title={`S2: ${formatTimeSeconds(lastLap?.duration_sector_2 ?? null) ?? "—"}`}
+                          />
+                          {wideSectors && (
+                            <span className="text-tiny font-mono tabular-nums text-muted leading-none">
+                              {formatTimeSeconds(lastLap?.duration_sector_2 ?? null) ?? "—"}
+                            </span>
+                          )}
+                        </span>
+                      </DriverSectorHistory>
                     </td>
                   )}
                   {columns.s3 && (
                     <td
                       className={`${mobileS3ColumnClass} align-middle ${sectorCellClass}`}
                     >
-                      <div className="flex flex-col items-center gap-1">
-                        <SectorBar
-                          tier={t3}
-                          segments={lastLap?.segments_sector_3}
-                          showMinisectors={showMinisectors}
-                          widthClass={sectorBarWidthClass}
-                          title={`S3: ${formatTimeSeconds(lastLap?.duration_sector_3 ?? null) ?? "—"}`}
-                        />
-                        {wideSectors && (
-                          <span className="text-tiny font-mono tabular-nums text-muted leading-none">
-                            {formatTimeSeconds(lastLap?.duration_sector_3 ?? null) ?? "—"}
-                          </span>
-                        )}
-                      </div>
+                      <DriverSectorHistory
+                        driver={driver}
+                        driverNumber={num}
+                        sector={3}
+                        laps={lapStartIndex}
+                        stints={stints ?? []}
+                        deletedLaps={deletedLaps}
+                        cutoffUtcMs={currentT}
+                        lapStartCutoffMs={untimedFromAbs}
+                      >
+                        <span className="flex flex-col items-center gap-1">
+                          <SectorBar
+                            tier={t3}
+                            segments={lastLap?.segments_sector_3}
+                            showMinisectors={showMinisectors}
+                            widthClass={sectorBarWidthClass}
+                            title={`S3: ${formatTimeSeconds(lastLap?.duration_sector_3 ?? null) ?? "—"}`}
+                          />
+                          {wideSectors && (
+                            <span className="text-tiny font-mono tabular-nums text-muted leading-none">
+                              {formatTimeSeconds(lastLap?.duration_sector_3 ?? null) ?? "—"}
+                            </span>
+                          )}
+                        </span>
+                      </DriverSectorHistory>
                     </td>
                   )}
 

@@ -903,6 +903,11 @@ export const TIMING_HISTORY_SETTINGS = [
     label: "Lap time history dialog",
     description: "Show completed lap times, personal best, deletions and tyres from best and last lap cells",
   },
+  {
+    key: "timingSectorHistoryEnabled",
+    label: "Sector history dialog",
+    description: "Show completed sector times, trends, personal bests and session-fastest splits from S1, S2 and S3",
+  },
 ] as const;
 export const DRIVER_HISTORY_EVENT_FILTERS = [
   { kind: "race_control", label: "Race control", tone: "orange" },

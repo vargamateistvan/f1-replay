@@ -31,7 +31,7 @@ export function SectorBar({
 }: Props) {
   if (showMinisectors && segments && segments.length > 0) {
     return (
-      <div
+      <span
         title={title}
         className={`${widthClass} shrink-0 flex flex-col gap-[2px]`}
       >
@@ -44,14 +44,14 @@ export function SectorBar({
             />
           ))}
         </span>
-      </div>
+      </span>
     );
   }
 
   return (
-    <div
+    <span
       title={title}
-      className={`${widthClass} h-[7px] shrink-0 ${TIER_CLASS[tier]}`}
+      className={`${widthClass} block h-[7px] shrink-0 ${TIER_CLASS[tier]}`}
     />
   );
 }

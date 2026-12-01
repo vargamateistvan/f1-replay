@@ -96,7 +96,7 @@ describe("timing history settings", () => {
     expect(useSettings.getState().timingDriverHistoryDefaultFilters).toEqual(defaults);
   });
 
-  it.each(["timingRaceControlHistoryEnabled", "timingPitHistoryEnabled", "timingDriverHistoryEnabled", "timingGapHistoryEnabled", "timingPositionHistoryEnabled", "timingLapHistoryEnabled"] as const)(
+  it.each(["timingRaceControlHistoryEnabled", "timingPitHistoryEnabled", "timingDriverHistoryEnabled", "timingGapHistoryEnabled", "timingPositionHistoryEnabled", "timingLapHistoryEnabled", "timingSectorHistoryEnabled"] as const)(
     "defaults %s on for existing users and preserves a saved opt-out",
     async (key) => {
       useSettings.getState().reset();

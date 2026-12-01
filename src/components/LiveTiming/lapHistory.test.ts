@@ -21,15 +21,69 @@ const stints: Stint[] = [{
   driver_number: 16, compound: "MEDIUM", lap_start: 3, lap_end: 4,
   tyre_age_at_start: 0, stint_number: 2, meeting_key: 1, session_key: 1,
 }];
-function history(laps: Lap[], deletedLaps = new Set<string>(), cutoffUtcMs = start + 180_000) {
+function history(laps: Lap[], deletedLaps = new Set<string>(), cutoffUtcMs = start + 180_000, sector?: 1 | 2 | 3) {
   return buildDriverLapHistory({
     driverNumber: 16,
     laps: buildDriverTimeIndex(laps, (lap) => Date.parse(lap.date_start!)),
-    stints, deletedLaps, cutoffUtcMs, lapStartCutoffMs: Infinity,
+    stints, deletedLaps, cutoffUtcMs, lapStartCutoffMs: Infinity, sector,
   });
 }
 
 describe("buildDriverLapHistory", () => {
+  it.each([[1, 79], [2, 98], [3, 117]] as const)(
+    "adds S%s immediately at its split, including an otherwise unfinished lap",
+    (sector, completionSeconds) => {
+      const laps = [
+        { ...lap(1, 60), duration_sector_1: 20, duration_sector_2: 20, duration_sector_3: 20 },
+        { ...lap(2, null), duration_sector_1: 19, duration_sector_2: 19, duration_sector_3: 19 },
+      ];
+      expect(history(laps, new Set(), start + completionSeconds * 1000 - 1, sector))
+        .toMatchObject([{ lap: 1, seconds: 20 }]);
+      expect(history(laps, new Set(), start + completionSeconds * 1000, sector))
+        .toMatchObject([
+          { lap: 2, seconds: 19, personalBest: true, sessionFastest: true, delta: 0 },
+          { lap: 1, seconds: 20, personalBest: false, sessionFastest: true, delta: 1 },
+        ]);
+    },
+  );
+
+  it("uses sector completion order across drivers for historical records rather than lap times", () => {
+    const rows = history([
+      { ...lap(1, 60), duration_sector_1: 20 },
+      { ...lap(1, 70), driver_number: 1, date_start: new Date(start + 10_000).toISOString(), duration_sector_1: 19 },
+      { ...lap(2, 50), duration_sector_1: 19.5 },
+      { ...lap(3, null), duration_sector_1: 18 },
+      { ...lap(4, null), duration_sector_1: 17 },
+    ], new Set(), start + 180_000, 1);
+    expect(rows).toMatchObject([
+      { lap: 3, seconds: 18, personalBest: true, sessionFastest: true },
+      { lap: 2, seconds: 19.5, personalBest: false, sessionFastest: false },
+      { lap: 1, seconds: 20, personalBest: false, sessionFastest: true },
+    ]);
+  });
+
+  it("keeps missing/deleted/out-lap sectors out of bests and waits for lap completion when earlier splits are missing", () => {
+    const laps = [
+      { ...lap(1, 60), duration_sector_1: 20, duration_sector_2: 20 },
+      { ...lap(2, 60), duration_sector_1: 19, duration_sector_2: 19 },
+      { ...lap(3, 60), duration_sector_1: 18, duration_sector_2: 18, is_pit_out_lap: true },
+      { ...lap(4, 60), duration_sector_2: 17 },
+      { ...lap(5, 60), duration_sector_1: 20 },
+    ];
+    const rows = history(laps, new Set(["16:2"]), start + 240_000, 1);
+    expect(rows).toMatchObject([
+      { lap: 4, seconds: null, personalBest: false, sessionFastest: false },
+      { lap: 3, outLap: true, personalBest: false, sessionFastest: false },
+      { lap: 2, deleted: true, personalBest: false, sessionFastest: false },
+      { lap: 1, personalBest: true, sessionFastest: true },
+    ]);
+    expect(history(laps, new Set(), start + 150_000, 1)[1])
+      .toMatchObject({ lap: 2, personalBest: true, sessionFastest: true });
+    expect(history(laps, new Set(), start + 239_999, 2).some((row) => row.lap === 4)).toBe(false);
+    expect(history(laps, new Set(), start + 240_000, 2)[0])
+      .toMatchObject({ lap: 4, seconds: 17, personalBest: true });
+  });
+
   it("retains historical session records and distinguishes a later personal best", () => {
     const rows = history([
       lap(3, 57), { ...lap(2, 56), driver_number: 1 },
@@ -104,15 +158,17 @@ describe("buildDriverLapHistory", () => {
     expect(history([lap(5, 60)], new Set(), start + 300_000)[0]?.tyre).toBeNull();
   });
 
-  it("counts a lap in progress at the flag but excludes laps started after it", () => {
+  it.each([undefined, 1, 2, 3] as const)("counts a lap in progress at the flag but excludes laps started after it (sector: %s)", (sector) => {
     const rows = buildDriverLapHistory({
       driverNumber: 16,
       laps: buildDriverTimeIndex([
-        lap(1, 60), lap(2, 59),
-        { ...lap(1, 1), driver_number: 1, date_start: new Date(start + 50_000).toISOString() },
+        { ...lap(1, 60), duration_sector_1: 20, duration_sector_2: 20, duration_sector_3: 20 },
+        { ...lap(2, 59), duration_sector_1: 19, duration_sector_2: 20, duration_sector_3: 20 },
+        { ...lap(1, 1), driver_number: 1, date_start: new Date(start + 50_000).toISOString(),
+          duration_sector_1: 0.2, duration_sector_2: 0.3, duration_sector_3: 0.5 },
       ], (lap) => Date.parse(lap.date_start!)),
       stints: [], deletedLaps: new Set(), cutoffUtcMs: start + 180_000,
-      lapStartCutoffMs: start + 50_000,
+      lapStartCutoffMs: start + 50_000, sector,
     });
     expect(rows).toMatchObject([{ lap: 1, personalBest: true, sessionFastest: true }]);
   });

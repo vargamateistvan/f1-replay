@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import Schedule from "./Schedule";
 import type { Meeting, Session } from "@/api/types";
@@ -469,7 +469,10 @@ describe("Schedule page", () => {
 
   it("switches to the world map layout on the latest finished round", async () => {
     setup();
-    fireEvent.click(screen.getByRole("radio", { name: "Map" }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("radio", { name: "Map" }));
+      await vi.dynamicImportSettled();
+    });
     expect(screen.getByRole("radio", { name: "Map" })).toHaveAttribute("aria-checked", "true");
     expect(mockTrackEvent).toHaveBeenCalledWith("schedule_view_changed", {
       view: "map",

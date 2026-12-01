@@ -10,9 +10,7 @@ describe("SectorBar", () => {
         segments={[2048, 2049, 2051, 2064, 2050, 2052, 2068, 0]}
       />,
     );
-    const minisectors = container.querySelectorAll(
-      "div > span:nth-child(2) > span",
-    );
+    const minisectors = container.firstElementChild!.children[1]!.children;
 
     expect(minisectors).toHaveLength(8);
     expect(minisectors[0]).toHaveClass("bg-yellow");
@@ -46,6 +44,6 @@ describe("SectorBar", () => {
       />,
     );
 
-    expect(container.querySelector("div.w-10")).toBeInTheDocument();
+    expect(container.querySelector(".w-10")).toBeInTheDocument();
   });
 });
