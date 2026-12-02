@@ -54,10 +54,10 @@ import { EventPicker } from "./EventPicker";
 
 export type MainView = "leaderboard" | "tracker" | "commentary";
 
-const VIEW_TABS: { id: MainView; label: string }[] = [
-  { id: "leaderboard", label: "Leaderboard" },
-  { id: "tracker", label: "Driver Tracker" },
-  { id: "commentary", label: "Commentary" },
+const VIEW_TABS: { id: MainView; label: string; compactLabel: string }[] = [
+  { id: "leaderboard", label: "Leaderboard", compactLabel: "Timing" },
+  { id: "tracker", label: "Driver Tracker", compactLabel: "Tracker" },
+  { id: "commentary", label: "Commentary", compactLabel: "Feeds" },
 ];
 const VALID_VIEWS = new Set<MainView>(["leaderboard", "tracker", "commentary"]);
 
@@ -759,21 +759,21 @@ export function Nav() {
             const search = searchParams.toString();
             navigate(search ? `${HOME_PATH}?${search}` : HOME_PATH);
           }}
-          className="flex items-center gap-1.5 mr-2 sm:mr-6 select-none shrink-0 text-white hover:opacity-80 transition-opacity"
+          className="flex items-center gap-1.5 mr-2 xl:mr-6 select-none shrink-0 text-white hover:opacity-80 transition-opacity"
           aria-label="F1 Replay home"
         >
           <AppLogo size={22} />
           {/* Phones give the event picker the room on replay routes. */}
           <span
             className={`font-black text-white text-compact sm:text-sm tracking-eyebrow sm:tracking-spaced uppercase leading-none ${
-              isMainRoute || isTelemetryRoute ? "hidden sm:inline" : ""
+              isMainRoute || isTelemetryRoute ? "hidden sm:max-md:inline xl:inline" : "md:hidden xl:inline"
             }`}
           >
             F1<span className="opacity-50 font-light mx-1">|</span>REPLAY
           </span>
         </button>
 
-        <div className="max-md:ml-auto md:mr-auto min-w-0 flex items-center gap-2">
+        <div className="max-md:ml-auto md:flex-1 min-w-0 flex items-center gap-2">
           {isMainRoute || isTelemetryRoute ? (
             <EventPicker
               year={year}
@@ -863,34 +863,37 @@ export function Nav() {
 
         <nav
           data-tour={TOUR_TARGET.viewTabs}
-          className="hidden md:flex items-center h-10"
+          className="hidden md:flex shrink-0 items-center h-10"
         >
-          {VIEW_TABS.map(({ id, label }) => (
+          {VIEW_TABS.map(({ id, label, compactLabel }) => (
             <button
               key={id}
+              aria-label={label}
+              title={label}
               onClick={() => {
                 trackEvent("nav_view_changed", { view: id, source: "desktop" });
                 navigate(viewHref(id));
               }}
-              className={`h-10 px-4 text-small font-bold uppercase tracking-widest border-b-2 transition-colors ${
+              className={`h-10 whitespace-nowrap px-1.5 xl:px-4 text-small font-bold uppercase tracking-wide xl:tracking-widest border-b-2 transition-colors ${
                 isMainRoute && currentView === id
                   ? "text-white border-white"
                   : "text-white/60 border-transparent hover:text-white/90 hover:border-white/40"
               }`}
             >
-              {label}
+              <span className="xl:hidden">{compactLabel}</span>
+              <span className="hidden xl:inline">{label}</span>
             </button>
           ))}
         </nav>
 
         <div
           data-tour={TOUR_TARGET.analysisLinks}
-          className="hidden md:flex items-center gap-0 ml-3 pl-3 border-l border-white/20"
+          className="hidden md:flex shrink-0 items-center gap-0 ml-1 pl-1 xl:ml-3 xl:pl-3 border-l border-white/20"
         >
           <NavLink
             to={`/telemetry?${searchParams}`}
             className={({ isActive }) =>
-              `h-10 flex items-center px-3 text-small font-bold uppercase tracking-widest border-b-2 transition-colors ${
+              `h-10 flex items-center whitespace-nowrap px-1.5 xl:px-3 text-small font-bold uppercase tracking-wide xl:tracking-widest border-b-2 transition-colors ${
                 isActive
                   ? "text-white border-white"
                   : "text-white/50 border-transparent hover:text-white/80"
@@ -902,7 +905,7 @@ export function Nav() {
           <NavLink
             to={`/schedule?${searchParams}`}
             className={({ isActive }) =>
-              `h-10 flex items-center px-3 text-small font-bold uppercase tracking-widest border-b-2 transition-colors ${
+              `h-10 flex items-center whitespace-nowrap px-1.5 xl:px-3 text-small font-bold uppercase tracking-wide xl:tracking-widest border-b-2 transition-colors ${
                 isActive
                   ? "text-white border-white"
                   : "text-white/50 border-transparent hover:text-white/80"
@@ -914,7 +917,7 @@ export function Nav() {
           <NavLink
             to={`/standings?${searchParams}`}
             className={({ isActive }) =>
-              `h-10 flex items-center px-3 text-small font-bold uppercase tracking-widest border-b-2 transition-colors ${
+              `h-10 flex items-center whitespace-nowrap px-1.5 xl:px-3 text-small font-bold uppercase tracking-wide xl:tracking-widest border-b-2 transition-colors ${
                 isActive
                   ? "text-white border-white"
                   : "text-white/50 border-transparent hover:text-white/80"
@@ -931,7 +934,7 @@ export function Nav() {
             trackEvent("nav_settings_opened", { source: "desktop" });
             openSettings();
           }}
-          className="hidden md:flex w-8 h-10 items-center justify-center text-white/70 hover:text-white hover:opacity-80 transition-opacity ml-1"
+          className="hidden md:flex shrink-0 w-7 xl:w-8 h-10 items-center justify-center text-white/70 hover:text-white hover:opacity-80 transition-opacity ml-1"
           aria-label="Settings"
           title="Settings"
         >
@@ -947,7 +950,7 @@ export function Nav() {
             });
             toggleFullscreen();
           }}
-          className="hidden md:flex w-8 h-10 items-center justify-center text-white/70 hover:text-white hover:opacity-80 transition-opacity ml-1"
+          className="hidden md:flex shrink-0 w-7 xl:w-8 h-10 items-center justify-center text-white/70 hover:text-white hover:opacity-80 transition-opacity ml-1"
           aria-label={isFullscreen ? "Exit full screen" : "Enter full screen"}
           title={isFullscreen ? "Exit full screen" : "Enter full screen"}
         >
@@ -965,7 +968,7 @@ export function Nav() {
             openHelp();
           }}
           data-tour={TOUR_TARGET.help}
-          className="hidden md:flex w-8 h-10 items-center justify-center text-white/70 hover:text-white hover:opacity-80 transition-opacity ml-1"
+          className="hidden md:flex shrink-0 w-7 xl:w-8 h-10 items-center justify-center text-white/70 hover:text-white hover:opacity-80 transition-opacity ml-1"
           aria-label="How it works"
           title="How it works"
         >

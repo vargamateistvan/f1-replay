@@ -104,15 +104,15 @@ export function EventPicker({
         aria-controls={open ? panelId : undefined}
         aria-label="Choose event and session"
         title="Choose event and session"
-        className={`group min-w-0 h-7 flex items-center gap-2 pl-2 pr-1 rounded-sm border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 ${
+        className={`group min-w-0 h-7 flex items-center gap-2 md:gap-1 xl:gap-2 pl-2 pr-1 rounded-sm border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 ${
           open
             ? "bg-black/15 border-white/25"
             : "bg-black/[0.06] border-white/10 hover:bg-black/15 hover:border-white/25"
         }`}
       >
         {live && (
-          <span className="flex items-center gap-1 bg-white text-f1red text-tiny font-black uppercase tracking-widest px-1.5 py-0.5 rounded-sm shrink-0">
-            <span className="w-1.5 h-1.5 rounded-full bg-f1red" />
+          <span className="flex items-center gap-1 bg-white text-f1red text-tiny font-black uppercase tracking-widest px-1.5 md:px-1 xl:px-1.5 py-0.5 rounded-sm shrink-0">
+            <span className="w-1.5 h-1.5 rounded-full bg-f1red md:hidden xl:block" />
             Live
           </span>
         )}
@@ -122,13 +122,13 @@ export function EventPicker({
               <img
                 src={countryFlagUrl}
                 alt=""
-                className="h-3.5 w-5 object-cover rounded-sm border border-white/30 shrink-0"
+                className="h-3.5 w-5 object-cover rounded-sm border border-white/30 shrink-0 md:hidden xl:block"
                 loading="lazy"
                 referrerPolicy="no-referrer"
               />
             )}
-            {/* Phones: event over session, so the event name isn't squeezed out. */}
-            <span className="sm:hidden min-w-0 flex flex-col items-start leading-none gap-0.5">
+            {/* Stack the event and session where the top bar has limited room. */}
+            <span className="sm:hidden md:flex xl:hidden min-w-0 flex flex-col items-start leading-none gap-0.5">
               <span className="max-w-full text-white text-caption font-bold uppercase tracking-wide truncate">
                 {shortMeetingName(selectedMeeting.meeting_name)}
               </span>
@@ -138,14 +138,14 @@ export function EventPicker({
                 </span>
               )}
             </span>
-            <span className="hidden sm:inline min-w-0 text-white text-small font-bold uppercase tracking-wide truncate sm:max-w-[160px] lg:max-w-[240px]">
+            <span className="hidden sm:inline md:hidden xl:inline min-w-0 text-white text-small font-bold uppercase tracking-wide truncate sm:max-w-[160px] xl:max-w-[240px]">
               {selectedMeeting.meeting_name}
             </span>
-            <span className="hidden sm:inline text-white/70 text-small font-bold uppercase tracking-widest shrink-0">
+            <span className="hidden sm:inline md:hidden xl:inline text-white/70 text-small font-bold uppercase tracking-widest shrink-0">
               {selectedMeeting.year}
             </span>
             {sessionLabel && (
-              <span className="hidden sm:inline text-white/70 text-small font-bold uppercase tracking-widest shrink-0">
+              <span className="hidden sm:inline md:hidden xl:inline min-w-0 truncate text-white/70 text-small font-bold uppercase tracking-widest">
                 · {sessionLabel}
               </span>
             )}

@@ -73,6 +73,8 @@ The replay tracker defaults to Track on phones and Timing on desktop when `ttab`
 
 On desktop, the tracker puts a compact lap counter or session countdown and its race-control ticker above the map, without the elapsed-time and weather strip; lap jumping and results/elimination actions remain available. On phones, all tracker tabs retain the full session strip, and Timing keeps its ticker beside quick settings.
 
+The top navigation uses compact view labels and a stacked event/session picker from `md` to below `xl`, keeping landscape phone and tablet navigation on one readable row; full labels return at `xl`.
+
 On phones, the timing table header follows page scrolling below the pinned tracker controls, stays aligned during horizontal scrolling, and stops at the table's end.
 
 The Commentary view starts with its feed tabs, without a session information strip; its lap status and Elapsed/All control remain below the tabs.
