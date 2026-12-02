@@ -122,6 +122,11 @@ interface Props {
   readonly chequeredMs?: number | null;
 }
 
+function responsiveColumnClass(mobile: boolean, desktop: boolean): string {
+  if (mobile) return desktop ? "" : "md:hidden";
+  return desktop ? "hidden md:table-cell" : "hidden";
+}
+
 interface SessionBestOwner {
   driverNumber: number;
   lapNumber: number;
@@ -1603,6 +1608,7 @@ export function LiveTiming({
   const pedalHeaderWidthClass = compactDriverColumn ? "w-[5rem]" : "w-[6rem]";
   const drsHeaderWidthClass = compactDriverColumn ? "w-[2.5rem]" : "w-[3rem]";
   const showCombinedDrs = showDrs && columns.drs;
+  const independentMobileTelemetry = dense && showDenseMobileTelemetry;
   // Sized to CombinedTelemetry's fixed-width parts (~9.6rem, ~11.75rem with
   // the DRS badge) so the badge sits right after the pedal bars.
   const combinedTelemetryWidthClass = showCombinedDrs
@@ -1630,41 +1636,33 @@ export function LiveTiming({
   const timingHeaderRowClass = "sticky top-0 z-10 border-b border-panel bg-track";
   const timingRowBaseClass = "border-b border-panel transition-colors";
   const mobilePositionColumnClass =
-    showMobilePositionColumn && columns.position ? "" : "hidden sm:table-cell";
+    responsiveColumnClass(showMobilePositionColumn, columns.position);
   const mobileDriverColumnClass =
-    showMobileDriverColumn && columns.driver ? "" : "hidden sm:table-cell";
+    responsiveColumnClass(showMobileDriverColumn, columns.driver);
   const mobileAlertsColumnClass =
-    showMobileAlertsColumn && columns.alerts ? "" : "hidden sm:table-cell";
+    responsiveColumnClass(showMobileAlertsColumn, columns.alerts);
   const mobileBestLapColumnClass =
-    showMobileBestLapColumn && columns.bestLap ? "" : "hidden sm:table-cell";
+    responsiveColumnClass(showMobileBestLapColumn, columns.bestLap);
   const mobileLastLapColumnClass =
-    showMobileLastLapColumn && columns.lastLap ? "" : "hidden sm:table-cell";
+    responsiveColumnClass(showMobileLastLapColumn, columns.lastLap);
   const mobileGapColumnClass =
-    showMobileGapColumn && columns.gap ? "" : "hidden sm:table-cell";
+    responsiveColumnClass(showMobileGapColumn, columns.gap);
   const mobilePosDeltaColumnClass =
-    showMobilePosDeltaColumn && columns.posDelta ? "" : "hidden sm:table-cell";
+    responsiveColumnClass(showMobilePosDeltaColumn, columns.posDelta);
   const mobileTyreColumnClass =
-    showMobileTyreColumn && columns.tyre ? "" : "hidden sm:table-cell";
+    responsiveColumnClass(showMobileTyreColumn, columns.tyre);
   const mobilePitCountColumnClass =
-    showMobilePitCountColumn && columns.pit ? "" : "hidden sm:table-cell";
+    responsiveColumnClass(showMobilePitCountColumn, columns.pit);
   const mobileIntervalColumnClass =
-    showMobileIntervalColumn && columns.interval ? "" : "hidden sm:table-cell";
+    responsiveColumnClass(showMobileIntervalColumn, showIntervalColumn && columns.interval);
   const mobileCurrentLapColumnClass =
-    showMobileCurrentLapColumn && columns.currentLap
-      ? "hidden sm:table-cell"
-      : "hidden";
+    responsiveColumnClass(showMobileCurrentLapColumn, columns.currentLap);
   const mobileS1ColumnClass =
-    showMobileSectorsColumns && showMobileS1Column && columns.s1
-      ? ""
-      : "hidden sm:table-cell";
+    responsiveColumnClass(showMobileSectorsColumns && showMobileS1Column, columns.s1);
   const mobileS2ColumnClass =
-    showMobileSectorsColumns && showMobileS2Column && columns.s2
-      ? ""
-      : "hidden sm:table-cell";
+    responsiveColumnClass(showMobileSectorsColumns && showMobileS2Column, columns.s2);
   const mobileS3ColumnClass =
-    showMobileSectorsColumns && showMobileS3Column && columns.s3
-      ? ""
-      : "hidden sm:table-cell";
+    responsiveColumnClass(showMobileSectorsColumns && showMobileS3Column, columns.s3);
 
   useEffect(() => {
     if (prevSelectedDriverRef.current === selectedDriver) return;
@@ -1797,19 +1795,19 @@ export function LiveTiming({
         >
           <thead className="md:h-0">
             <tr className={timingHeaderRowClass}>
-              {columns.position && (
+              {(columns.position || showMobilePositionColumn) && (
                 <th
                   className={`${mobilePositionColumnClass} ${headerCellClass} text-left w-8`}
                 >
                   P
                 </th>
               )}
-              {columns.driver && (
+              {(columns.driver || showMobileDriverColumn) && (
                 <th className={`${mobileDriverColumnClass} ${driverColClass}`}>
                   Driver
                 </th>
               )}
-              {columns.alerts && (
+              {(columns.alerts || showMobileAlertsColumn) && (
                 <th
                   aria-label={fullWidthTable ? undefined : "Alerts"}
                   title={fullWidthTable ? undefined : "Alerts"}
@@ -1818,77 +1816,77 @@ export function LiveTiming({
                   {fullWidthTable ? "Alerts" : "!"}
                 </th>
               )}
-              {columns.bestLap && (
+              {(columns.bestLap || showMobileBestLapColumn) && (
                 <th
                   className={`${mobileBestLapColumnClass} ${headerCellClass} text-right w-[4.25rem] min-[390px]:w-[4.75rem] sm:w-[5rem]`}
                 >
                   Best Lap
                 </th>
               )}
-              {columns.lastLap && (
+              {(columns.lastLap || showMobileLastLapColumn) && (
                 <th
                   className={`${mobileLastLapColumnClass} ${headerCellClass} text-right w-[4.25rem] min-[390px]:w-[4.75rem] sm:w-[5rem]`}
                 >
                   Last Lap
                 </th>
               )}
-              {columns.gap && (
+              {(columns.gap || showMobileGapColumn) && (
                 <th
                   className={`${mobileGapColumnClass} ${headerCellClass} text-right w-[4.25rem] min-[390px]:w-[4.75rem] sm:w-[5rem]`}
                 >
                   Gap
                 </th>
               )}
-              {showIntervalColumn && columns.interval && (
+              {((showIntervalColumn && columns.interval) || showMobileIntervalColumn) && (
                 <th
                   className={`${mobileIntervalColumnClass} ${headerCellClass} text-right w-[4.25rem] min-[390px]:w-[4.75rem] sm:w-[5rem]`}
                 >
                   Interval
                 </th>
               )}
-              {columns.s1 && (
+              {(columns.s1 || (showMobileSectorsColumns && showMobileS1Column)) && (
                 <th
                   className={`${mobileS1ColumnClass} ${headerCellClass} text-center ${sectorHeaderWidthClass}`}
                 >
                   S1
                 </th>
               )}
-              {columns.s2 && (
+              {(columns.s2 || (showMobileSectorsColumns && showMobileS2Column)) && (
                 <th
                   className={`${mobileS2ColumnClass} ${headerCellClass} text-center ${sectorHeaderWidthClass}`}
                 >
                   S2
                 </th>
               )}
-              {columns.s3 && (
+              {(columns.s3 || (showMobileSectorsColumns && showMobileS3Column)) && (
                 <th
                   className={`${mobileS3ColumnClass} ${headerCellClass} text-center ${sectorHeaderWidthClass}`}
                 >
                   S3
                 </th>
               )}
-              {columns.posDelta && (
+              {(columns.posDelta || showMobilePosDeltaColumn) && (
                 <th
                   className={`${mobilePosDeltaColumnClass} ${headerCellClass} text-left w-[2.75rem] min-[390px]:w-[2.25rem] sm:w-[2.5rem]`}
                 >
                   Pos
                 </th>
               )}
-              {columns.tyre && (
+              {(columns.tyre || showMobileTyreColumn) && (
                 <th
                   className={`${mobileTyreColumnClass} ${headerCellClass} text-left w-[2.25rem] lg:w-[2.5rem]`}
                 >
                   Tyre
                 </th>
               )}
-              {columns.pit && (
+              {(columns.pit || showMobilePitCountColumn) && (
                 <th
                   className={`${mobilePitCountColumnClass} ${headerCellClass} text-center w-[2.25rem] lg:w-[2.5rem]`}
                 >
                   Pit
                 </th>
               )}
-              {columns.currentLap && (
+              {(columns.currentLap || showMobileCurrentLapColumn) && (
                 <th
                   className={`${mobileCurrentLapColumnClass} ${headerCellClass} text-center w-16`}
                 >
@@ -1897,7 +1895,7 @@ export function LiveTiming({
               )}
               {showTelemetry && combinedTelemetryColumn && (
                 <th
-                  className={`${headerCellClass} hidden sm:table-cell text-left ${combinedTelemetryWidthClass}`}
+                  className={`${headerCellClass} hidden md:table-cell text-left ${combinedTelemetryWidthClass}`}
                 >
                   <span className="block leading-none">Telemetry</span>
                   <span className="block text-micro normal-case tracking-normal text-muted leading-none mt-0.5">
@@ -2190,7 +2188,7 @@ export function LiveTiming({
                   className={`${timingRowBaseClass} ${rowHeightClass} ${onSelectDriver ? "cursor-pointer" : ""} ${rowBg} ${lapFlashClass}`}
                 >
                   {/* Position */}
-                  {columns.position && (
+                  {(columns.position || showMobilePositionColumn) && (
                     <td
                       className={`${mobilePositionColumnClass} ${rowCellPad} align-middle px-1.5 font-black ${dense ? "text-xs" : "text-sm"} tabular-nums text-fg/90 sm:px-2`}
                     >
@@ -2199,7 +2197,7 @@ export function LiveTiming({
                   )}
 
                   {/* Driver */}
-                  {columns.driver && (
+                  {(columns.driver || showMobileDriverColumn) && (
                     <td
                       className={`${mobileDriverColumnClass} ${dense ? driverCellCompactClass : driverCellClass} align-middle`}
                     >
@@ -2252,9 +2250,9 @@ export function LiveTiming({
                           {showTelemetry &&
                             (!dense || showDenseMobileTelemetry) && (
                               <span
-                                className={`grid grid-cols-2 gap-x-1.5 gap-y-0.5 font-mono tabular-nums sm:hidden ${dense ? "mt-0.5 text-micro leading-3.5" : "mt-1 text-tiny leading-4"}`}
+                                className={`grid grid-cols-2 gap-x-1.5 gap-y-0.5 font-mono tabular-nums md:hidden ${dense ? "mt-0.5 text-micro leading-3.5" : "mt-1 text-tiny leading-4"}`}
                               >
-                                {columns.speed && (
+                                {(independentMobileTelemetry || columns.speed) && (
                                   <span className="inline-flex min-w-0 items-center gap-1 text-blue-fg">
                                     <span className="text-blue-fg/70">
                                       {speedUnitCompact}
@@ -2264,7 +2262,7 @@ export function LiveTiming({
                                     </span>
                                   </span>
                                 )}
-                                {columns.rpm && (
+                                {(independentMobileTelemetry || columns.rpm) && (
                                   <span className="inline-flex min-w-0 items-center gap-1 text-purple-fg">
                                     <span className="text-purple-fg/70">RPM</span>
                                     <span className="w-[5ch] text-right">
@@ -2272,7 +2270,7 @@ export function LiveTiming({
                                     </span>
                                   </span>
                                 )}
-                                {columns.gear && (
+                                {(independentMobileTelemetry || columns.gear) && (
                                   <span className="inline-flex min-w-0 items-center gap-1 text-yellow-fg">
                                     <span className="text-yellow-fg/70">G</span>
                                     <span className="w-[3ch] text-right">
@@ -2280,7 +2278,7 @@ export function LiveTiming({
                                     </span>
                                   </span>
                                 )}
-                                {showDrs && columns.drs && (
+                                {showDrs && (independentMobileTelemetry || columns.drs) && (
                                   <span className="inline-flex min-w-0 items-center gap-1">
                                     {car ? (
                                       <TelemetryDrsBadge
@@ -2292,7 +2290,7 @@ export function LiveTiming({
                                     )}
                                   </span>
                                 )}
-                                {columns.thrBrk && (
+                                {(independentMobileTelemetry || columns.thrBrk) && (
                                   <span className="col-span-2 grid min-w-0 grid-cols-2 gap-x-1.5">
                                     <MobilePedalMeter
                                       label="T"
@@ -2316,7 +2314,7 @@ export function LiveTiming({
                   )}
 
                   {/* Alerts: investigation/penalty markers + driver status */}
-                  {columns.alerts && (
+                  {(columns.alerts || showMobileAlertsColumn) && (
                     <td
                       className={`${mobileAlertsColumnClass} ${rowCellPad} align-middle ${fullWidthTable ? "px-0 text-center font-black sm:px-0.5" : "px-0 text-center font-black"} ${dense ? "text-micro" : "text-micro min-[390px]:text-tiny"} tabular-nums`}
                     >
@@ -2352,7 +2350,7 @@ export function LiveTiming({
                   )}
 
                   {/* Best lap time */}
-                  {columns.bestLap && (
+                  {(columns.bestLap || showMobileBestLapColumn) && (
                     <td
                       className={`${mobileBestLapColumnClass} ${rowCellPad} align-middle px-1 text-right font-mono transition-colors duration-300 ${dense ? "text-tiny min-[390px]:text-caption" : "text-caption min-[390px]:text-small"} tabular-nums sm:px-1.5 ${LAP_TIME_COLOUR[lapTier]} ${timingCellFlashClass(num, "bestLap")}`}
                     >
@@ -2371,7 +2369,7 @@ export function LiveTiming({
                     </td>
                   )}
 
-                  {columns.lastLap && (
+                  {(columns.lastLap || showMobileLastLapColumn) && (
                     <td
                       className={`${mobileLastLapColumnClass} ${rowCellPad} align-middle px-1 text-right font-mono transition-colors duration-300 ${dense ? "text-tiny min-[390px]:text-caption" : "text-caption min-[390px]:text-small"} tabular-nums sm:px-1.5 ${lastLapDeleted ? "text-muted line-through" : LAP_TIME_COLOUR[lapTimeTier(lastLap?.lap_duration ?? null, sessionBest.lap, bestLap?.lap_duration ?? null)]} ${timingCellFlashClass(num, "lastLap")}`}
                       title={lastLapDeleted ? "Lap time deleted" : undefined}
@@ -2392,7 +2390,7 @@ export function LiveTiming({
                   )}
 
                   {/* Gap to leader */}
-                  {columns.gap && (
+                  {(columns.gap || showMobileGapColumn) && (
                     <td
                       className={`${mobileGapColumnClass} ${rowCellPad} align-middle px-1 text-right font-mono transition-colors duration-300 ${dense ? "text-tiny min-[390px]:text-caption" : "text-caption min-[390px]:text-small"} tabular-nums text-muted sm:px-2 ${timingCellToneClass(num, "gap")}`}
                       style={timingCellToneStyle(num, "gap")}
@@ -2416,7 +2414,7 @@ export function LiveTiming({
                   )}
 
                   {/* Interval to car ahead */}
-                  {showIntervalColumn && columns.interval && (
+                  {((showIntervalColumn && columns.interval) || showMobileIntervalColumn) && (
                     <td
                       className={`${mobileIntervalColumnClass} ${rowCellPad} align-middle px-1 text-right font-mono transition-colors duration-300 ${dense ? "text-tiny min-[390px]:text-caption" : "text-caption min-[390px]:text-small"} tabular-nums text-muted sm:px-2 ${timingCellToneClass(num, "interval")}`}
                       style={timingCellToneStyle(num, "interval")}
@@ -2440,7 +2438,7 @@ export function LiveTiming({
                   )}
 
                   {/* Sector bars */}
-                  {columns.s1 && (
+                  {(columns.s1 || (showMobileSectorsColumns && showMobileS1Column)) && (
                     <td
                       className={`${mobileS1ColumnClass} align-middle ${sectorCellClass}`}
                     >
@@ -2471,7 +2469,7 @@ export function LiveTiming({
                       </DriverSectorHistory>
                     </td>
                   )}
-                  {columns.s2 && (
+                  {(columns.s2 || (showMobileSectorsColumns && showMobileS2Column)) && (
                     <td
                       className={`${mobileS2ColumnClass} align-middle ${sectorCellClass}`}
                     >
@@ -2502,7 +2500,7 @@ export function LiveTiming({
                       </DriverSectorHistory>
                     </td>
                   )}
-                  {columns.s3 && (
+                  {(columns.s3 || (showMobileSectorsColumns && showMobileS3Column)) && (
                     <td
                       className={`${mobileS3ColumnClass} align-middle ${sectorCellClass}`}
                     >
@@ -2535,7 +2533,7 @@ export function LiveTiming({
                   )}
 
                   {/* Position gain/loss from start */}
-                  {columns.posDelta && (
+                  {(columns.posDelta || showMobilePosDeltaColumn) && (
                     <td
                       className={`${mobilePosDeltaColumnClass} ${rowCellPad} align-middle px-1 text-left font-black ${dense ? "text-small" : "text-xs min-[390px]:text-sm"} tabular-nums sm:px-2`}
                       title={
@@ -2561,7 +2559,7 @@ export function LiveTiming({
                   )}
 
                   {/* Tyre: starting compound → current compound + age */}
-                  {columns.tyre && (
+                  {(columns.tyre || showMobileTyreColumn) && (
                     <td
                       className={`${mobileTyreColumnClass} ${rowCellPad} align-middle px-1 sm:px-1.5`}
                     >
@@ -2591,7 +2589,7 @@ export function LiveTiming({
                   )}
 
                   {/* Pit stops completed up to current playhead */}
-                  {columns.pit && (
+                  {(columns.pit || showMobilePitCountColumn) && (
                     <td
                       className={`${mobilePitCountColumnClass} ${rowCellPad} align-middle px-1 text-center font-mono ${dense ? "text-caption" : "text-small min-[390px]:text-compact"} tabular-nums text-muted sm:px-1.5`}
                     >
@@ -2612,7 +2610,7 @@ export function LiveTiming({
                   )}
 
                   {/* Current lap */}
-                  {columns.currentLap && (
+                  {(columns.currentLap || showMobileCurrentLapColumn) && (
                     <td
                       className={`${mobileCurrentLapColumnClass} ${rowCellPad} align-middle px-2 text-center font-mono ${dense ? "text-caption" : "text-small"} tabular-nums text-muted`}
                     >
@@ -2625,7 +2623,7 @@ export function LiveTiming({
                   {/* Live car telemetry — combined single column */}
                   {showTelemetry && combinedTelemetryColumn && (
                     <td
-                      className={`${rowCellPad} align-middle px-2 hidden sm:table-cell ${combinedTelemetryWidthClass}`}
+                      className={`${rowCellPad} align-middle px-2 hidden md:table-cell ${combinedTelemetryWidthClass}`}
                     >
                       {car ? (
                         <CombinedTelemetry

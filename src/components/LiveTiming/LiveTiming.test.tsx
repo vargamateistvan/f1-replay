@@ -91,6 +91,68 @@ describe("LiveTiming", () => {
     expect(screen.getAllByText("LEC").length).toBeGreaterThan(0);
   });
 
+  it("applies mobile and desktop column choices independently to headers and rows", () => {
+    const props = {
+      drivers, positions: [], intervals: [], pits: [], laps: [],
+      sessionTimeMs: 0, sessionStartMs: Date.parse("2024-01-01T00:00:00Z"),
+      dense: true,
+      showMobileGapColumn: true,
+      showMobileIntervalColumn: true,
+      showMobileCurrentLapColumn: true,
+      showMobileSectorsColumns: true,
+      showMobileS1Column: true,
+      showMobileBestLapColumn: false,
+      showIntervalColumn: false,
+      columnVisibility: { gap: false, interval: false, currentLap: false, s1: false, bestLap: true },
+    };
+    const { container, rerender } = render(<LiveTiming {...props} />);
+    const assertColumn = (label: string, classes: string[]) => {
+      const headers = Array.from(container.querySelectorAll("thead th"));
+      const index = headers.findIndex((header) => header.textContent?.trim() === label);
+      expect(index).toBeGreaterThanOrEqual(0);
+      expect(headers[index]).toHaveClass(...classes);
+      const cells = container.querySelectorAll("tbody tr")[0]!.querySelectorAll(":scope > td");
+      expect(cells[index]).toHaveClass(...classes);
+    };
+    for (const label of ["Gap", "Interval", "Lap", "S1"]) {
+      assertColumn(label, ["md:hidden"]);
+    }
+    assertColumn("Best Lap", ["hidden", "md:table-cell"]);
+
+    rerender(<LiveTiming {...props} showMobileIntervalColumn={false}
+      showMobileCurrentLapColumn={false} showMobileGapColumn={false}
+      showMobileS1Column={false} showMobileBestLapColumn />);
+    expect(screen.queryByText("Interval")).not.toBeInTheDocument();
+    expect(screen.queryByText("Lap")).not.toBeInTheDocument();
+    expect(screen.queryByText("Gap")).not.toBeInTheDocument();
+    expect(screen.queryByText("S1")).not.toBeInTheDocument();
+    expect(screen.getByText("Best Lap")).not.toHaveClass("hidden");
+    expect(screen.getByText("Best Lap")).not.toHaveClass("md:hidden");
+  });
+
+  it("shows mobile telemetry even when desktop telemetry columns are disabled", () => {
+    render(
+      <LiveTiming
+        drivers={drivers} positions={[]} intervals={[]} pits={[]} laps={[]}
+        sessionTimeMs={0} sessionStartMs={Date.parse("2024-01-01T00:00:00Z")}
+        dense showDenseMobileTelemetry
+        columnVisibility={{ speed: false, rpm: false, gear: false, thrBrk: false, drs: false }}
+        carData={new Map([[1, {
+          driver_number: 1, date: "2024-01-01T00:00:00Z", session_key: 1,
+          meeting_key: 1, speed: 300, rpm: 12000, n_gear: 8,
+          throttle: 98, brake: 0, drs: 12,
+        }]])}
+      />,
+    );
+    const row = screen.getByRole("button", { name: "Driver VER: show events" }).closest("tr")!;
+    expect(within(row).getByText("300")).toBeInTheDocument();
+    expect(within(row).getByText("12000")).toBeInTheDocument();
+    expect(within(row).getByText("8")).toBeInTheDocument();
+    expect(within(row).getByText("T")).toBeInTheDocument();
+    expect(within(row).getByText("B")).toBeInTheDocument();
+    expect(within(row).getByText("DRS")).toBeInTheDocument();
+  });
+
   it.each([1, 2, 3])("opens all three sector histories from S%s with a chart initially on that sector", (sector) => {
     const sessionStartMs = Date.parse("2024-01-01T00:00:00Z");
     const onSelectDriver = vi.fn();
