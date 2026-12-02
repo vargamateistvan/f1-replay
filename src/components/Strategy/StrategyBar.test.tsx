@@ -165,12 +165,19 @@ describe("StrategyBar", () => {
       sessionStartMs: 0,
     };
     const rowOrder = () =>
-      screen.getAllByText(/^(VER|LEC)$/).map((el) => el.textContent);
+      screen
+        .getAllByText(/^(VER|LEC)$/)
+        .filter((el) => !el.closest("[aria-hidden]"))
+        .map((el) => el.textContent);
 
     const { rerender } = render(<StrategyBar {...props} />);
     expect(rowOrder()).toEqual(["VER", "LEC"]);
-    expect(screen.getByText("VER").parentElement).toHaveClass("h-6", "md:min-h-6", "md:flex-1");
-    expect(screen.getByText("VER").parentElement?.parentElement).toHaveClass("md:min-h-full");
+    const verRow = screen
+      .getAllByText("VER")
+      .find((el) => !el.closest("[aria-hidden]"))
+      ?.closest(".border-b");
+    expect(verRow).toHaveClass("h-[30px]", "md:min-h-[30px]", "md:flex-1");
+    expect(verRow?.parentElement).toHaveClass("md:min-h-full");
 
     rerender(
       <StrategyBar
@@ -216,7 +223,7 @@ describe("StrategyBar", () => {
 
     const row = screen.getByRole("button", { name: "Unfocus VER" });
     expect(row).toHaveAttribute("aria-pressed", "true");
-    expect(row).toHaveClass("h-6", "md:min-h-6", "md:flex-1");
+    expect(row).toHaveClass("h-[30px]", "md:min-h-[30px]", "md:flex-1", "bg-panel");
     fireEvent.click(row);
     expect(selected).toEqual([1]);
   });

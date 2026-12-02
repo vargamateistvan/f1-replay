@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState, type RefObject } from "react";
 import type { Stint, Driver, Lap, Pit } from "@/api/types";
 import {
   COMPOUND_COLORS,
@@ -8,8 +8,16 @@ import {
 import { FOCUS_RING } from "@/components/Button/buttonClass";
 import { CompoundRing } from "@/components/LiveTiming/TyreBadge";
 import { LapRangeToggle } from "@/components/RaceChart/LapRangeToggle";
+import { TrackerDriverLabel } from "@/components/RaceChart/TrackerDriverLabel";
+import { TrackerEmptyState } from "@/components/RaceChart/TrackerEmptyState";
+import {
+  TRACKER_POSITION,
+  TRACKER_ROW,
+  TRACKER_TOOLBAR,
+  trackerRowBackground,
+} from "@/components/RaceChart/trackerTable";
+import { usePinnedMobileHeader } from "@/hooks/usePinnedMobileHeader";
 import { useSettings } from "@/stores/settings";
-import { teamColor } from "@/utils/color";
 import { formatPitDuration, pitStopTime } from "@/utils/pit";
 
 interface Props {
@@ -26,6 +34,8 @@ interface Props {
   readonly focusDriver?: number | null;
   /** Row click; rows are buttons only when given. */
   readonly onSelectDriver?: (driverNumber: number) => void;
+  /** Phone page element the header stays below while the page scrolls. */
+  readonly mobileStickyTopRef?: RefObject<HTMLElement>;
 }
 
 export function StrategyBar({
@@ -39,8 +49,11 @@ export function StrategyBar({
   positionByDriver = null,
   focusDriver = null,
   onSelectDriver,
+  mobileStickyTopRef,
 }: Props) {
   const [showAllLaps, setShowAllLaps] = useState(false);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const headerRef = useRef<HTMLDivElement | null>(null);
   const lightMode = useSettings((s) => s.lightMode);
   const currentT = sessionStartMs + sessionTimeMs;
 
@@ -141,42 +154,39 @@ export function StrategyBar({
     return ticks;
   }, [visibleMaxLap]);
 
+  usePinnedMobileHeader(containerRef, headerRef, mobileStickyTopRef, [
+    driverNumbers.length,
+  ]);
+
   const lapPct = (lap: number) => (lap / visibleMaxLap) * 100;
   const nowPct = lapPct(Math.min(Math.max(playbackLap, 0), visibleMaxLap));
 
   if (driverNumbers.length === 0) {
     return (
-      <div className="p-3 sm:p-4">
-        <div className="rounded-sm border border-panel bg-track px-3 py-3 sm:px-4">
-          <div className="text-caption font-black uppercase tracking-caps text-fg">
-            No strategy data
-          </div>
-          <div className="mt-1 text-xs text-muted">
-            Tyre stints will appear here once lap and compound data are
-            available.
-          </div>
-        </div>
-      </div>
+      <TrackerEmptyState
+        title="No strategy data"
+        description="Tyre stints will appear here once lap and compound data are available."
+      />
     );
   }
 
   return (
-    <div className="flex flex-col md:min-h-full">
-      <div className="sticky top-0 z-30 shrink-0 bg-surface">
+    <div ref={containerRef} className="flex flex-col md:min-h-full">
+      <div ref={headerRef} className="sticky top-0 z-30 shrink-0 bg-track">
         {/* Toolbar: legend + lap range */}
-        <div className="flex items-center gap-2 border-b border-panel bg-track px-2 py-1.5 sm:px-3">
+        <div className={TRACKER_TOOLBAR}>
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2.5 gap-y-1">
             {usedCompounds.map((c) => (
               <span
                 key={c}
-                className="flex items-center gap-1 text-tiny font-bold uppercase tracking-widest text-muted"
+                className="flex items-center gap-1 text-tiny font-bold uppercase tracking-caps text-muted"
               >
                 <CompoundRing compound={c} size="sm" />
                 <span className="hidden sm:inline">{COMPOUND_NAMES[c]}</span>
               </span>
             ))}
             <span
-              className="flex items-center gap-1 text-tiny font-bold uppercase tracking-widest text-muted"
+              className="flex items-center gap-1 text-tiny font-bold uppercase tracking-caps text-muted"
               title="Pit stop (end of the in-lap)"
             >
               <span className="inline-block h-3.5 w-px bg-fg/60" aria-hidden="true" />
@@ -192,7 +202,7 @@ export function StrategyBar({
 
         {/* Column header + lap axis */}
         <div
-          className={`flex h-6 items-center border-b border-panel ${HEADER_TEXT}`}
+          className={`flex h-7 items-center border-b border-panel ${HEADER_TEXT}`}
         >
           <span className={COL_POS}>P</span>
           <span className={COL_DRIVER}>Driver</span>
@@ -220,11 +230,10 @@ export function StrategyBar({
       </div>
 
       {/* Driver rows */}
-      {driverNumbers.map((num) => {
+      {driverNumbers.map((num, rowIndex) => {
         const driver = driverByNumber.get(num);
         const dStints = driverStints.get(num) ?? [];
         const dPits = pitsByDriver.get(num) ?? [];
-        const color = teamColor(driver?.team_colour);
         const activeStint = activeStintByDriver.get(num) ?? null;
         const position = positionByDriver?.get(num);
         const focused = focusDriver === num;
@@ -232,14 +241,11 @@ export function StrategyBar({
 
         const cells = (
           <>
-            <span className={`${COL_POS} font-mono text-caption font-bold text-muted tabular-nums`}>
+            <span className={`${COL_POS} ${TRACKER_POSITION}`}>
               {position ?? ""}
             </span>
-            <span
-              className={`${COL_DRIVER} truncate text-small font-black`}
-              style={{ color: focused ? color : undefined }}
-            >
-              {acronym}
+            <span className={COL_DRIVER}>
+              <TrackerDriverLabel driver={driver} driverNumber={num} />
             </span>
             <span
               className={`${COL_TYRE} flex items-center justify-center gap-1`}
@@ -339,10 +345,7 @@ export function StrategyBar({
           </>
         );
 
-        const rowClass = `flex h-6 w-full items-center border-b border-panel text-left transition-colors md:h-auto md:min-h-6 md:flex-1 ${
-          focused ? "bg-panel/60 text-fg" : "text-fg/80"
-        }`;
-        const rowStyle = { boxShadow: `inset ${focused ? 4 : 2}px 0 0 ${color}` };
+        const rowClass = `${TRACKER_ROW} ${trackerRowBackground(rowIndex, focused)} flex h-[30px] w-full items-center text-left text-fg md:h-auto md:min-h-[30px] md:flex-1`;
 
         return onSelectDriver ? (
           <button
@@ -351,13 +354,12 @@ export function StrategyBar({
             onClick={() => onSelectDriver(num)}
             aria-pressed={focused}
             aria-label={`${focused ? "Unfocus" : "Focus"} ${acronym}`}
-            className={`${rowClass} hover:bg-panel/40 ${FOCUS_RING}`}
-            style={rowStyle}
+            className={`${rowClass} ${FOCUS_RING}`}
           >
             {cells}
           </button>
         ) : (
-          <div key={num} className={rowClass} style={rowStyle}>
+          <div key={num} className={rowClass}>
             {cells}
           </div>
         );
@@ -378,11 +380,11 @@ const COMPOUND_NAMES: Record<Stint["compound"], string> = {
 };
 
 // Shared column widths keep the header and the rows aligned.
-const COL_POS = "w-6 shrink-0 pr-1 text-right";
-const COL_DRIVER = "w-10 shrink-0 pl-1.5";
+const COL_POS = "w-7 shrink-0 text-center";
+const COL_DRIVER = "w-[4.5rem] shrink-0 pl-1 min-[390px]:w-20";
 const COL_TYRE = "w-11 shrink-0";
 const COL_BAR = "relative ml-1.5 mr-2 flex-1 sm:mr-3";
-const HEADER_TEXT = "text-tiny font-bold uppercase tracking-widest text-muted";
+const HEADER_TEXT = "select-none text-tiny font-bold uppercase tracking-caps text-muted";
 
 function compoundColor(compound: Stint["compound"], lightMode: boolean): string {
   if (lightMode && compound === "HARD") return COMPOUND_HARD_LIGHT_COLOR;

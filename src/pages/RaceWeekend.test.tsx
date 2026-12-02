@@ -144,7 +144,7 @@ describe("progressive replay startup", () => {
     [true, "", "Track"],
     [false, "", "Timing"],
     [true, "&ttab=timing", "Timing"],
-    [true, "&ttab=chart", "Chart"],
+    [true, "&ttab=chart", "Laps"],
     [false, "&ttab=map", "Track"],
   ])("selects the appropriate tracker tab for compact=%s and URL %s", async (compact, tab, selected) => {
     vi.spyOn(media, "useMediaQuery").mockReturnValue(compact);
@@ -154,7 +154,7 @@ describe("progressive replay startup", () => {
       expect(screen.getAllByRole("button", { name: selected })
         .some((button) => button.getAttribute("aria-pressed") === "true")).toBe(true);
     });
-    if (selected === "Chart") {
+    if (selected === "Laps") {
       await screen.findAllByText("Lap chart panel");
     }
     unmount();

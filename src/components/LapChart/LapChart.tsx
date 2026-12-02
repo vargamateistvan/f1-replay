@@ -22,6 +22,8 @@ import {
 import { ChartTooltipCard } from "@/components/RaceChart/ChartTooltipCard";
 import { DriverEndLabels, type EndLabel } from "@/components/RaceChart/DriverEndLabels";
 import { LapRangeToggle } from "@/components/RaceChart/LapRangeToggle";
+import { TrackerEmptyState } from "@/components/RaceChart/TrackerEmptyState";
+import { TRACKER_TOOLBAR, TRACKER_TOOLBAR_LABEL } from "@/components/RaceChart/trackerTable";
 
 interface Props {
   readonly drivers: Driver[];
@@ -113,9 +115,7 @@ export function LapChart({
 
   if (rows.length === 0) {
     return (
-      <div className="flex min-h-[160px] flex-1 items-center justify-center px-4 text-center text-muted text-sm">
-        No position data for a lap chart yet
-      </div>
+      <TrackerEmptyState title="No lap chart data" description="No position data for a lap chart yet" />
     );
   }
 
@@ -129,8 +129,8 @@ export function LapChart({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex shrink-0 items-center gap-2 border-b border-panel bg-track px-2 py-1.5 sm:px-3">
-        <span className="min-w-0 flex-1 truncate text-caption text-muted">
+      <div className={TRACKER_TOOLBAR}>
+        <span className={TRACKER_TOOLBAR_LABEL}>
           Position at the start of each lap
           <span className="hidden sm:inline"> · pick a name to focus</span>
         </span>

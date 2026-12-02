@@ -87,7 +87,7 @@ describe("TyreDeg", () => {
     expect(table.getByText("+0.100")).toBeTruthy();
     expect(table.getByText("+0.050")).toBeTruthy();
     expect(screen.getAllByTestId("scatter")).toHaveLength(1);
-    expect(table.getByText("LEC").closest("tr")?.getAttribute("aria-selected")).toBe("true");
+    expect(driverLabel(table, "LEC").closest("tr")?.getAttribute("aria-selected")).toBe("true");
   });
 
   it("summarises the field per compound", () => {
@@ -124,7 +124,7 @@ describe("TyreDeg", () => {
   it("toggles drivers into the chart and applies fuel correction", () => {
     renderDeg(60 * 60_000);
     const table = within(screen.getByRole("table"));
-    fireEvent.click(table.getByText("LEC"));
+    fireEvent.click(driverLabel(table, "LEC"));
     expect(screen.getAllByTestId("scatter")).toHaveLength(2);
 
     fireEvent.click(screen.getByRole("button", { name: "Remove VER from chart" }));
@@ -135,3 +135,9 @@ describe("TyreDeg", () => {
     expect(table.getByText("+0.100")).toBeTruthy();
   });
 });
+
+function driverLabel(scope: ReturnType<typeof within>, acronym: string): HTMLElement {
+  const label = scope.getAllByText(acronym).find((el: HTMLElement) => !el.closest("[aria-hidden]"));
+  if (!label) throw new Error(`No ${acronym} label`);
+  return label;
+}

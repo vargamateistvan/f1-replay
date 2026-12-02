@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useMemo, useRef, useState, type RefObject } from "react";
 import {
   CartesianGrid,
   ReferenceLine,
@@ -11,6 +11,17 @@ import {
 } from "recharts";
 import type { Driver, Lap, Pit, Stint } from "@/api/types";
 import { CompoundRing } from "@/components/LiveTiming/TyreBadge";
+import { TrackerDriverLabel } from "@/components/RaceChart/TrackerDriverLabel";
+import { TrackerEmptyState } from "@/components/RaceChart/TrackerEmptyState";
+import {
+  TRACKER_HEADER_CELL,
+  TRACKER_HEADER_ROW,
+  TRACKER_POSITION,
+  TRACKER_ROW_HEIGHT,
+  TRACKER_TOOLBAR,
+  trackerRowBackground,
+} from "@/components/RaceChart/trackerTable";
+import { usePinnedMobileHeader } from "@/hooks/usePinnedMobileHeader";
 import {
   COMPOUND_COLORS,
   RACE_PACE_DEG_HIGH,
@@ -51,6 +62,8 @@ interface Props {
   readonly focusDriver?: number | null;
   /** Race position per driver at the playhead; rows follow it when given. */
   readonly positionByDriver?: ReadonlyMap<number, number> | null;
+  /** Phone page element the table header stays below while the page scrolls. */
+  readonly mobileStickyTopRef?: RefObject<HTMLElement>;
 }
 
 // Tyre degradation: lap time against tyre age for each stint, with a fitted
@@ -65,8 +78,11 @@ export function TyreDeg({
   sessionTimeMs,
   focusDriver = null,
   positionByDriver = null,
+  mobileStickyTopRef,
 }: Props) {
   const [fuelCorrected, setFuelCorrected] = useState(false);
+  const tableRef = useRef<HTMLTableElement | null>(null);
+  const headerRowRef = useRef<HTMLTableRowElement | null>(null);
   const [picked, setPicked] = useState<number[] | null>(null);
 
   const fits = useMemo(() => {
@@ -131,11 +147,14 @@ export function TyreDeg({
 
   const plotted = fits.filter((f) => selected.includes(f.driverNumber));
 
+  usePinnedMobileHeader(tableRef, headerRowRef, mobileStickyTopRef, [fits.length]);
+
   if (fits.length === 0) {
     return (
-      <div className="flex items-center justify-center h-full min-h-[120px] px-4 text-center text-muted text-sm">
-        Not enough clean green-flag laps yet to measure tyre degradation
-      </div>
+      <TrackerEmptyState
+        title="No degradation data"
+        description="Not enough clean green-flag laps yet to measure tyre degradation"
+      />
     );
   }
 
@@ -143,13 +162,16 @@ export function TyreDeg({
     <div className="flex h-full min-h-0 flex-col">
       {compounds.length > 0 && (
         <div
-          className="grid shrink-0 gap-px border-b border-panel bg-panel"
+          className="grid shrink-0 gap-1.5 border-b border-panel bg-surface/80 px-2 py-2"
           style={{
             gridTemplateColumns: `repeat(${Math.min(Math.max(compounds.length, 1), 3)}, minmax(0, 1fr))`,
           }}
         >
           {compounds.map((c) => (
-            <div key={c.compound} className="min-w-0 bg-track px-2 py-2 sm:px-3">
+            <div
+              key={c.compound}
+              className="min-w-0 rounded-sm border border-panel bg-track px-1.5 py-1 sm:px-2"
+            >
               <div className="flex items-center gap-1.5 text-tiny font-bold uppercase tracking-caps text-muted">
                 <CompoundRing compound={c.compound} size="sm" />
                 <span className="truncate">{compoundName(c.compound)}</span>
@@ -180,17 +202,19 @@ export function TyreDeg({
         </div>
       )}
 
-      <div className="flex shrink-0 items-center gap-1.5 border-b border-panel bg-track px-2 py-1.5">
+      <div className={TRACKER_TOOLBAR}>
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
           {selected.length === 0 && (
-            <span className="text-caption text-muted">Pick drivers below to plot them</span>
+            <span className="text-tiny font-bold uppercase tracking-caps text-muted">
+              Pick drivers below to plot them
+            </span>
           )}
           {selected.map((driverNumber, i) => (
             <button
               key={driverNumber}
               type="button"
               onClick={() => toggleDriver(driverNumber)}
-              className="flex h-5 items-center gap-1 border border-panel bg-surface px-1.5 text-caption font-black transition-colors hover:border-fg/30"
+              className="flex h-5 items-center gap-1 rounded-sm border border-panel bg-surface px-1.5 text-caption font-black transition-colors hover:border-fg/30"
               aria-label={`Remove ${acronymOf(driverNumber)} from chart`}
             >
               <svg width="16" height="6" aria-hidden="true">
@@ -215,7 +239,7 @@ export function TyreDeg({
           type="button"
           onClick={() => setFuelCorrected((v) => !v)}
           aria-pressed={fuelCorrected}
-          className={`h-5 shrink-0 px-2 text-tiny font-black uppercase tracking-widest border transition-colors ${
+          className={`h-5 shrink-0 rounded-sm px-2 text-tiny font-black uppercase tracking-widest border transition-colors ${
             fuelCorrected
               ? "border-f1red bg-f1red text-white"
               : "border-panel bg-track text-muted hover:text-fg"
@@ -280,20 +304,20 @@ export function TyreDeg({
       </div>
 
       <div className="min-h-0 overflow-y-auto md:panel-scroll">
-        <table className="w-full text-small tabular-nums">
-          <thead className="sticky top-0 z-10 bg-surface">
-            <tr className="border-b border-panel text-tiny uppercase tracking-widest text-muted">
-              <th className="px-2 py-1.5 pl-3 text-left font-bold">Driver</th>
-              <th className="px-2 py-1.5 text-left font-bold">Stint</th>
-              <th className="px-2 py-1.5 text-right font-bold">Laps</th>
-              <th className="px-2 py-1.5 text-right font-bold">Deg s/lap</th>
-              <th className="hidden px-2 py-1.5 text-right font-bold sm:table-cell">Base</th>
+        <table ref={tableRef} className="w-full text-small tabular-nums">
+          <thead>
+            <tr ref={headerRowRef} className={TRACKER_HEADER_ROW}>
+              <th className={`${TRACKER_HEADER_CELL} w-7 text-center`}>P</th>
+              <th className={`${TRACKER_HEADER_CELL} text-left`}>Driver</th>
+              <th className={`${TRACKER_HEADER_CELL} text-left`}>Stint</th>
+              <th className={`${TRACKER_HEADER_CELL} text-right`}>Laps</th>
+              <th className={`${TRACKER_HEADER_CELL} text-right`}>Deg s/lap</th>
+              <th className={`${TRACKER_HEADER_CELL} hidden text-right sm:table-cell`}>Base</th>
             </tr>
           </thead>
           <tbody>
-            {groups.map(({ driverNumber, fits: driverFits }) => {
+            {groups.map(({ driverNumber, fits: driverFits }, groupIndex) => {
               const isSelected = selected.includes(driverNumber);
-              const color = colorOf(driverNumber);
               const position = positionByDriver?.get(driverNumber);
               return (
                 <Fragment key={driverNumber}>
@@ -304,26 +328,22 @@ export function TyreDeg({
                         key={fit.stintNumber}
                         onClick={() => toggleDriver(driverNumber)}
                         aria-selected={isSelected}
-                        className={`cursor-pointer transition-colors ${
+                        className={`${TRACKER_ROW_HEIGHT} cursor-pointer text-fg transition-colors ${
                           i === driverFits.length - 1 ? "border-b border-panel" : ""
-                        } ${isSelected ? "bg-surface text-fg" : "text-fg/70 hover:bg-surface"}`}
-                        style={{ boxShadow: `inset ${isSelected ? 4 : 2}px 0 0 ${color}` }}
+                        } ${trackerRowBackground(groupIndex, isSelected)}`}
                       >
-                        <td className="px-2 py-1 pl-3 font-black">
+                        <td className={`px-1.5 text-center sm:px-2 ${TRACKER_POSITION}`}>
+                          {i === 0 ? position ?? "" : ""}
+                        </td>
+                        <td className="px-1.5 sm:px-2">
                           {i === 0 && (
-                            <span className="flex items-center gap-1.5">
-                              {position !== undefined && (
-                                <span className="w-4 font-mono text-caption text-muted">
-                                  {position}
-                                </span>
-                              )}
-                              <span style={{ color: isSelected ? color : undefined }}>
-                                {acronymOf(driverNumber)}
-                              </span>
-                            </span>
+                            <TrackerDriverLabel
+                              driver={driverByNumber.get(driverNumber)}
+                              driverNumber={driverNumber}
+                            />
                           )}
                         </td>
-                        <td className="px-2 py-1">
+                        <td className="px-1.5 sm:px-2">
                           <span className="flex items-center gap-1.5">
                             <CompoundRing compound={fit.compound} size="sm" />
                             <span className="font-mono text-caption text-muted">
@@ -331,8 +351,8 @@ export function TyreDeg({
                             </span>
                           </span>
                         </td>
-                        <td className="px-2 py-1 text-right font-mono">{fit.laps.length}</td>
-                        <td className="px-2 py-1 text-right">
+                        <td className="px-1.5 text-right font-mono sm:px-2">{fit.laps.length}</td>
+                        <td className="px-1.5 text-right sm:px-2">
                           <span
                             className={`inline-flex items-center justify-end gap-1.5 ${noisy ? "opacity-50" : ""}`}
                             title={noisy ? "Noisy fit: lap times barely follow tyre age" : undefined}
@@ -343,7 +363,7 @@ export function TyreDeg({
                             </span>
                           </span>
                         </td>
-                        <td className="hidden px-2 py-1 text-right font-mono text-muted sm:table-cell">
+                        <td className="hidden px-2 text-right font-mono text-muted sm:table-cell">
                           {fit.baseS.toFixed(2)}
                         </td>
                       </tr>

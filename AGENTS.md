@@ -1,6 +1,6 @@
 # F1 Replay — Agent Documentation
 
-> Last updated: 2026-12-02
+> Last updated: 2026-12-03
 > The single source of truth for agents. Provides concise, agent-readable architecture notes, conventions, and guardrails. `docs/` holds mostly historical plans — see Section 12 before trusting one.
 
 ---
@@ -75,7 +75,9 @@ On desktop, the tracker puts a compact lap counter or session countdown and its 
 
 The top navigation uses compact view labels and a stacked event/session picker from `md` to below `xl`, keeping landscape phone and tablet navigation on one readable row; full labels return at `xl`.
 
-On phones, the timing table header follows page scrolling below the pinned tracker controls, stays aligned during horizontal scrolling, and stops at the table's end.
+On phones, the Timing, Tyre Strategy and Tyre Deg table headers follow page scrolling below the pinned tracker controls (`hooks/usePinnedMobileHeader.ts`, via `mobileStickyTopRef`), stay aligned during horizontal scrolling, and stop at the table's end.
+
+Tracker tabs share the Timing look from `components/RaceChart/trackerTable.ts` (header cells, toolbar, 30px rows, zebra/selected `trackerRowBackground`, position style), `TrackerDriverLabel` (headshot, team bar, acronym) and `TrackerEmptyState`. Strategy, Deg, Laps and Gap render directly on the page without a duplicate panel title; the phone tab is labelled Laps like desktop.
 
 The Commentary view starts with its feed tabs, without a session information strip; its lap status and Elapsed/All control remain below the tabs.
 
@@ -207,6 +209,7 @@ src/
     useTimelineUrlSync.ts — Keeps ?t= query param in sync with playhead
     useStartLightsSound.ts — Race-start light beeps (public/sounds/start-light.mp3, synth fallback)
     useVerticalResize.ts — Drag-to-resize panels
+    usePinnedMobileHeader.ts — Phone-only transform pin of a table header below the sticky tracker controls (overflow containers defeat CSS sticky)
     useReplayWelcome.ts — Optional first-use replay prompt, never an auto-opened tour; skips live/playing sessions, returning visitors and shared moment/focus/camera links
     useCircuitGeometry.ts — Lazy-loads baked circuit geometry JSON (static asset, bypasses the query cache)
     useOpenF1LiveMqtt.ts — Live sessions: OpenF1 MQTT topics → `setQueryData` into the polling queries' cache
@@ -382,7 +385,7 @@ Pit rejoin projection (`mapShowPitRejoin`) controls on-track bands, ghosts and r
 | `GapChart`                                        | Tracker tab `gap`: gap to leader per lap (time axis fallback), leader at the top; Y axis fits the plotted gaps (`GAP_CHART_*`, capped), "Top 10" filter, retired cars dashed and ending in an × at their last sample (no end label), Elapsed/All (future laps veiled), focused/hovered line emphasised, `RaceChart` end labels + tooltip |
 | `CornerAnalysis`                                  | Telemetry page: per-corner speeds/brake/throttle + time gained/lost per lap segment      |
 | `LapChart`                                        | Tracker tab `chart`: position-by-lap chart, Elapsed/All (future laps veiled), focused/hovered line emphasised, `RaceChart` end labels (running order) + tooltip |
-| `RaceChart`                                       | Shared parts of the tracker's lap/gap/strategy charts: `LapRangeToggle` (Elapsed/All), `DriverEndLabels` (team-coloured acronyms at the right edge, spread with `spreadLabels`; hover highlights, click focuses), `ChartTooltipCard`. Chart geometry in `RACE_CHART_*` (`constants.ts`); Recharts 3 layers by `zIndex`, not JSX order |
+| `RaceChart`                                       | Shared parts of the tracker's lap/gap/strategy charts: `LapRangeToggle` (Elapsed/All), `DriverEndLabels` (team-coloured acronyms at the right edge, spread with `spreadLabels`; hover highlights, click focuses), `ChartTooltipCard`, plus the shared tracker table look (`trackerTable.ts`, `TrackerDriverLabel`, `TrackerEmptyState`) used by Timing, Strategy, Deg, Laps and Gap. Chart geometry in `RACE_CHART_*` (`constants.ts`); Recharts 3 layers by `zIndex`, not JSX order |
 | `Strategy`                                        | Tyre strategy chart (tracker tab `strategy`): rows in position order at the playhead (`positionByDriver`, any session type), filling available desktop height and scrolling when needed; current tyre age + `CompoundRing`, stint segments (letter + laps), pit ticks at the end of the in-lap (untimed lap-1 pre-race exits skipped), Elapsed/All (future laps dimmed); rows focus a driver (`focusDriver` / `onSelectDriver`) |
 | `TyreDeg`                                         | Tracker tab `deg`: per-compound field summary (`compoundPaceSummary`, noisy fits excluded), lap time vs tyre age scatter + fitted line per stint (dash style per selected driver), table grouped by driver in race order with deg bars; optional fuel correction (off by default) |
 | `FinalClassification`                             | Session classification (podium + table; Q1–Q3 for qualifying, points for races). Optional `year` / `sessionKey` enable driver and constructor profile links in the podium and table (team below driver on mobile). `FinalClassificationDialog` uses `DialogHeader` and takes `meta` / `subtitle` / `status` (loading · error · ready) / `footer`; opened by `RaceWeekend` at the session end and by the Schedule page's Result buttons |

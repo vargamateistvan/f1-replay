@@ -189,9 +189,6 @@ const VALID_COMMENTARY_TABS = new Set<CommentaryTab>([
   "weather",
 ]);
 
-const PANEL = "bg-surface border border-panel";
-const PANEL_TITLE =
-  "text-caption font-bold text-muted px-3 py-2 border-b border-panel uppercase tracking-caps border-l-2 border-l-f1red bg-track";
 const OVERTAKE_PULSE_MS = 4_000;
 const SAFETY_CAR_SIREN_LEAVING_MS = 45_000;
 const SAFETY_CAR_SIREN_RETURN_MS = 90_000;
@@ -2749,6 +2746,7 @@ export default function RaceWeekend() {
       sessionTimeMs={tSlow}
       focusDriver={focusDriver}
       positionByDriver={tyreDegPositions}
+      mobileStickyTopRef={isCompactViewport ? mobileTrackerHeaderRef : undefined}
     />
   );
 
@@ -3093,7 +3091,7 @@ export default function RaceWeekend() {
                       ["map", "Track"],
                       ["strategy", "Tyres"],
                       ["deg", "Deg"],
-                      ["chart", "Chart"],
+                      ["chart", "Laps"],
                       ["gap", "Gap"],
                     ] as [TrackerTab, string][]
                   ).map(([tab, label]) => (
@@ -3185,11 +3183,8 @@ export default function RaceWeekend() {
                 {activeTrackerTab === "strategy" && (
                   <div
                     data-motion-card
-                    className={`${PANEL} flex-1 flex flex-col overflow-hidden border-0`}
+                    className="flex-1 flex flex-col overflow-hidden"
                   >
-                    <div className={`${PANEL_TITLE} shrink-0`}>
-                      Tyre Strategy
-                    </div>
                     <div className="min-h-0 overflow-y-auto md:flex-1 md:panel-scroll [-webkit-overflow-scrolling:touch]">
                       <Suspense fallback={<PanelFallback />}>
                         <StrategyBar
@@ -3203,6 +3198,7 @@ export default function RaceWeekend() {
                           positionByDriver={strategyPositions}
                           focusDriver={focusDriver}
                           onSelectDriver={toggleFocus}
+                          mobileStickyTopRef={mobileTrackerHeaderRef}
                         />
                       </Suspense>
                     </div>
@@ -3212,11 +3208,8 @@ export default function RaceWeekend() {
                 {activeTrackerTab === "deg" && (
                   <div
                     data-motion-card
-                    className={`${PANEL} flex-1 flex flex-col overflow-hidden border-0`}
+                    className="flex-1 flex flex-col overflow-hidden"
                   >
-                    <div className={`${PANEL_TITLE} shrink-0`}>
-                      Tyre Degradation
-                    </div>
                     <div className="min-h-0 flex-1 flex flex-col">
                       <Suspense fallback={<PanelFallback />}>
                         {tyreDegPanel}
@@ -3228,9 +3221,8 @@ export default function RaceWeekend() {
                 {activeTrackerTab === "chart" && (
                   <div
                     data-motion-card
-                    className={`${PANEL} flex h-[60vh] min-h-[340px] flex-col overflow-hidden border-0`}
+                    className="flex h-[60vh] min-h-[340px] flex-col overflow-hidden"
                   >
-                    <div className={`${PANEL_TITLE} shrink-0`}>Lap Chart</div>
                     <Suspense fallback={<PanelFallback />}>
                       <LapChart
                         drivers={drivers.data ?? []}
@@ -3249,11 +3241,8 @@ export default function RaceWeekend() {
                 {activeTrackerTab === "gap" && (
                   <div
                     data-motion-card
-                    className={`${PANEL} flex h-[60vh] min-h-[340px] flex-col overflow-hidden border-0`}
+                    className="flex h-[60vh] min-h-[340px] flex-col overflow-hidden"
                   >
-                    <div className={`${PANEL_TITLE} shrink-0`}>
-                      Gap to Leader
-                    </div>
                     <Suspense fallback={<PanelFallback />}>
                       <GapChart
                         drivers={drivers.data ?? []}
@@ -3332,11 +3321,8 @@ export default function RaceWeekend() {
                     ))}
                   {activeTrackerTab === "strategy" && (
                     <div
-                      className={`${PANEL} flex-1 flex flex-col overflow-hidden border-0`}
+                      className="flex-1 flex flex-col overflow-hidden"
                     >
-                      <div className={`${PANEL_TITLE} shrink-0`}>
-                        Tyre Strategy
-                      </div>
                       <div className="min-h-0 overflow-y-auto md:flex-1 md:panel-scroll [-webkit-overflow-scrolling:touch]">
                         <Suspense fallback={<PanelFallback />}>
                           <StrategyBar
@@ -3357,11 +3343,8 @@ export default function RaceWeekend() {
                   )}
                   {activeTrackerTab === "deg" && (
                     <div
-                      className={`${PANEL} flex-1 flex flex-col overflow-hidden border-0`}
+                      className="flex-1 flex flex-col overflow-hidden"
                     >
-                      <div className={`${PANEL_TITLE} shrink-0`}>
-                        Tyre Degradation
-                      </div>
                       <div className="min-h-0 flex-1 flex flex-col">
                         <Suspense fallback={<PanelFallback />}>
                           {tyreDegPanel}
@@ -3371,9 +3354,8 @@ export default function RaceWeekend() {
                   )}
                   {activeTrackerTab === "chart" && (
                     <div
-                      className={`${PANEL} flex-1 flex flex-col overflow-hidden border-0`}
+                      className="flex-1 flex flex-col overflow-hidden"
                     >
-                      <div className={`${PANEL_TITLE} shrink-0`}>Lap Chart</div>
                       <div className="min-h-0 flex-1 flex flex-col">
                         <Suspense fallback={<PanelFallback />}>
                           <LapChart
@@ -3392,11 +3374,8 @@ export default function RaceWeekend() {
                   )}
                   {activeTrackerTab === "gap" && (
                     <div
-                      className={`${PANEL} flex-1 flex flex-col overflow-hidden border-0`}
+                      className="flex-1 flex flex-col overflow-hidden"
                     >
-                      <div className={`${PANEL_TITLE} shrink-0`}>
-                        Gap to Leader
-                      </div>
                       <div className="min-h-0 flex-1 flex flex-col">
                         <Suspense fallback={<PanelFallback />}>
                           <GapChart

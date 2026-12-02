@@ -60,6 +60,14 @@ import { DriverSectorHistory } from "./DriverSectorHistory";
 import { extractInvolvedDriverNumbers } from "@/utils/driverEvents";
 import { DriverHeadshot } from "@/components/DriverHeadshot";
 import { TOKEN_HEX } from "@/designTokens";
+import { usePinnedMobileHeader } from "@/hooks/usePinnedMobileHeader";
+import {
+  TRACKER_HEADER_CELL,
+  TRACKER_HEADER_CELL_COMPACT,
+  TRACKER_HEADER_ROW,
+  TRACKER_ROW,
+  trackerRowBackground,
+} from "@/components/RaceChart/trackerTable";
 import type { PitBattle } from "@/utils/undercut";
 import {
   TelemetryDrsBadge,
@@ -309,11 +317,8 @@ const LAP_TIME_COLOUR: Record<string, string> = {
   none: "text-muted",
 };
 
-const TH =
-  "py-1.5 px-1.5 text-tiny font-bold uppercase tracking-caps text-muted select-none sm:px-2";
-
-const TH_COMPACT =
-  "py-1 px-1.5 text-tiny font-bold uppercase tracking-widest text-muted select-none sm:px-2";
+const TH = TRACKER_HEADER_CELL;
+const TH_COMPACT = TRACKER_HEADER_CELL_COMPACT;
 
 const THROTTLE_COLOR = TOKEN_HEX.green;
 const BRAKE_COLOR = TOKEN_HEX.red;
@@ -1636,8 +1641,8 @@ export function LiveTiming({
   else if (dense) rowHeightClass = "h-[30px]";
 
   const timingStripClass = "border-b border-panel bg-surface/80";
-  const timingHeaderRowClass = "sticky top-0 z-10 border-b border-panel bg-track";
-  const timingRowBaseClass = "border-b border-panel transition-colors";
+  const timingHeaderRowClass = TRACKER_HEADER_ROW;
+  const timingRowBaseClass = TRACKER_ROW;
   const mobilePositionColumnClass =
     responsiveColumnClass(showMobilePositionColumn, columns.position);
   const mobileDriverColumnClass =
@@ -1667,35 +1672,10 @@ export function LiveTiming({
   const mobileS3ColumnClass =
     responsiveColumnClass(showMobileSectorsColumns && showMobileS3Column, columns.s3);
 
-  useEffect(() => {
-    const table = tableRef.current;
-    const header = headerRowRef.current;
-    if (!table || !header) return;
-
-    // The horizontal scroll container prevents CSS sticky from following the page.
-    const updateHeader = () => {
-      if (!window.matchMedia("(max-width: 767px)").matches) {
-        header.style.transform = "";
-        return;
-      }
-      const bounds = table.getBoundingClientRect();
-      const top = Math.max(0, mobileStickyTopRef?.current?.getBoundingClientRect().bottom ?? 0);
-      const offset = Math.max(0, Math.min(top - bounds.top, bounds.height - header.offsetHeight));
-      header.style.transform = offset > 0 ? `translateY(${offset}px)` : "";
-    };
-    const observer = new ResizeObserver(updateHeader);
-    observer.observe(table);
-    if (mobileStickyTopRef?.current) observer.observe(mobileStickyTopRef.current);
-    window.addEventListener("scroll", updateHeader, { passive: true });
-    window.addEventListener("resize", updateHeader);
-    updateHeader();
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("scroll", updateHeader);
-      window.removeEventListener("resize", updateHeader);
-      header.style.transform = "";
-    };
-  }, [isLoading, sorted.length, mobileStickyTopRef]);
+  usePinnedMobileHeader(tableRef, headerRowRef, mobileStickyTopRef, [
+    isLoading,
+    sorted.length,
+  ]);
 
   useEffect(() => {
     if (prevSelectedDriverRef.current === selectedDriver) return;
@@ -2121,13 +2101,10 @@ export function LiveTiming({
                 priorBestLap !== null &&
                 justSetLapDuration >= priorBestLap;
 
-              let rowBg = "hover:bg-fg/[0.06]";
-              if (selected) rowBg = "bg-panel";
-              else if (eliminated)
+              let rowBg = trackerRowBackground(idx, selected);
+              if (!selected && eliminated)
                 rowBg = "bg-purple-tint/70 grayscale opacity-60";
-              else if (retired) rowBg = "grayscale opacity-50";
-              else if (idx % 2 === 1)
-                rowBg = "bg-fg/[0.02] hover:bg-fg/[0.06]";
+              else if (!selected && retired) rowBg = "grayscale opacity-50";
 
               let lapFlashClass = "";
               if (justSetLap) {

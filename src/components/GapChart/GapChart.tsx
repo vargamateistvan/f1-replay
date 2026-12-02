@@ -28,6 +28,8 @@ import { FOCUS_RING } from "@/components/Button/buttonClass";
 import { ChartTooltipCard } from "@/components/RaceChart/ChartTooltipCard";
 import { DriverEndLabels, type EndLabel } from "@/components/RaceChart/DriverEndLabels";
 import { LapRangeToggle } from "@/components/RaceChart/LapRangeToggle";
+import { TrackerEmptyState } from "@/components/RaceChart/TrackerEmptyState";
+import { TRACKER_TOOLBAR, TRACKER_TOOLBAR_LABEL } from "@/components/RaceChart/trackerTable";
 
 interface Props {
   readonly drivers: Driver[];
@@ -209,9 +211,7 @@ export function GapChart({
 
   if (rows.length === 0) {
     return (
-      <div className="flex min-h-[160px] flex-1 items-center justify-center px-4 text-center text-muted text-sm">
-        No gap data available yet
-      </div>
+      <TrackerEmptyState title="No gap data" description="No gap data available yet" />
     );
   }
 
@@ -222,8 +222,8 @@ export function GapChart({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex shrink-0 items-center gap-2 border-b border-panel bg-track px-2 py-1.5 sm:px-3">
-        <span className="min-w-0 flex-1 truncate text-caption text-muted">
+      <div className={TRACKER_TOOLBAR}>
+        <span className={TRACKER_TOOLBAR_LABEL}>
           Gap to leader
           <span className="hidden sm:inline"> · pick a name to focus</span>
           {hasRetired && <span className="hidden sm:inline"> · × retired</span>}
