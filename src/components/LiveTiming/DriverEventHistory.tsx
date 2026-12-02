@@ -49,6 +49,7 @@ export function DriverEventHistory(props: Props) {
       alignStart
       title="Driver events"
       identity={identity}
+      driver={driver}
       triggerLabel={`Driver ${identity}: show events`}
       dialogLabel={`Events for ${identity}`}
       closeLabel="Close driver events"

@@ -7,6 +7,12 @@ import { CompoundRing } from "./TyreBadge";
 import { TimingHistoryPopover } from "./TimingHistoryPopover";
 import { TimingHistoryChart } from "./TimingHistoryChart";
 import { TimingHistoryLapGroup } from "./TimingHistoryLapGroup";
+import {
+  TRACKER_HISTORY_CELL,
+  TRACKER_HISTORY_HEAD,
+  TRACKER_HISTORY_HEAD_CELL,
+  TRACKER_HISTORY_ROW,
+} from "@/components/RaceChart/trackerTable";
 
 type HistoryProps = Omit<Parameters<typeof buildDriverLapHistory>[0], "sector">;
 
@@ -43,12 +49,12 @@ function LapHistoryTable({
         )}
       </div>
       <table className="w-full font-mono text-small font-normal tabular-nums text-fg">
-        <thead className="bg-surface text-tiny uppercase text-muted">
+        <thead className={TRACKER_HISTORY_HEAD}>
           <tr>
-            <th scope="col" className="px-2 py-2 text-right">Time</th>
-            <th scope="col" className="px-2 py-2 text-right">Δ PB</th>
-            <th scope="col" className="px-2 py-2 text-left">Tyres</th>
-            <th scope="col" className="px-2 py-2 text-left">Status</th>
+            <th scope="col" className={`${TRACKER_HISTORY_HEAD_CELL} text-right`}>Time</th>
+            <th scope="col" className={`${TRACKER_HISTORY_HEAD_CELL} text-right`}>Δ PB</th>
+            <th scope="col" className={`${TRACKER_HISTORY_HEAD_CELL} text-left`}>Tyres</th>
+            <th scope="col" className={`${TRACKER_HISTORY_HEAD_CELL} text-left`}>Status</th>
           </tr>
         </thead>
         {rows.map((row) => {
@@ -57,14 +63,14 @@ function LapHistoryTable({
             : undefined;
           return (
             <TimingHistoryLapGroup key={row.lap} lap={row.lap} columns={4}>
-              <tr className={`border-t border-panel ${row.sessionFastest ? "bg-purple-tint" : row.personalBest ? "bg-green-tint" : ""}`}>
-                <td className={`whitespace-nowrap px-2 py-2 text-right ${row.deleted ? "text-muted line-through" : row.sessionFastest ? "text-purple-fg" : row.personalBest ? "text-green-fg" : ""}`}>
+              <tr className={`${TRACKER_HISTORY_ROW} ${row.sessionFastest ? "bg-purple-tint" : row.personalBest ? "bg-green-tint" : ""}`}>
+                <td className={`${TRACKER_HISTORY_CELL} whitespace-nowrap text-right ${row.deleted ? "text-muted line-through" : row.sessionFastest ? "text-purple-fg" : row.personalBest ? "text-green-fg" : ""}`}>
                   {formatTimeSeconds(row.seconds) ?? "—"}
                 </td>
-                <td className="px-2 py-2 text-right text-muted">
+                <td className={`${TRACKER_HISTORY_CELL} text-right text-muted`}>
                   {row.delta === null ? "—" : row.delta === 0 ? "0.000" : `+${row.delta.toFixed(3)}`}
                 </td>
-                <td className="px-2 py-2">
+                <td className={TRACKER_HISTORY_CELL}>
                   {row.tyre ? (
                     <span className="inline-flex items-center gap-1" aria-label={tyreLabel} title={tyreLabel}>
                       <CompoundRing compound={row.tyre.compound} size="sm" />
@@ -72,7 +78,7 @@ function LapHistoryTable({
                     </span>
                   ) : <span className="text-muted">—</span>}
                 </td>
-                <td className="px-2 py-2 font-sans text-tiny">
+                <td className={`${TRACKER_HISTORY_CELL} font-sans text-tiny`}>
                   {row.deleted ? <span className="text-red-fg">Deleted</span>
                     : row.outLap ? <span className="text-muted">Out lap</span>
                     : row.sessionFastest ? <span className="font-bold text-purple-fg">Fastest{row.personalBest ? " · PB" : ""}</span>
@@ -99,6 +105,7 @@ export function DriverLapHistory({
       enabled={enabled}
       title="Lap history"
       identity={identity}
+      driver={driver}
       triggerLabel={`${label} for ${identity}: show lap history`}
       dialogLabel={`Lap history for ${identity}`}
       closeLabel="Close lap history"

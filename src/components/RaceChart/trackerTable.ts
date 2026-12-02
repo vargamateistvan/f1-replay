@@ -21,3 +21,10 @@ export function trackerRowBackground(index: number, selected: boolean): string {
   if (index % 2 === 1) return "bg-fg/[0.02] hover:bg-fg/[0.06]";
   return "hover:bg-fg/[0.06]";
 }
+
+/** Timing hover-dialog history tables (gap, lap, sector, position). */
+export const TRACKER_HISTORY_HEAD = "border-b border-panel bg-track";
+export const TRACKER_HISTORY_HEAD_CELL =
+  "px-2 py-1 text-tiny font-bold uppercase tracking-caps text-muted select-none";
+export const TRACKER_HISTORY_ROW = `${TRACKER_ROW} ${TRACKER_ROW_HEIGHT} hover:bg-fg/[0.06]`;
+export const TRACKER_HISTORY_CELL = "px-2 py-1";

@@ -320,6 +320,8 @@ describe("LiveTiming", () => {
     expect(within(reinstated).getByText("Fastest · PB")).toHaveClass("text-purple-fg");
     expect(within(reinstated).getByText("58:000")).not.toHaveClass("line-through");
     expect(within(dialog).queryByText("Lap 4")).not.toBeInTheDocument();
+    expect(within(dialog).getByText("Charles Leclerc")).toBeInTheDocument();
+    expect(within(dialog).getByText("#16")).toBeInTheDocument();
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     fireEvent.focus(trigger);
@@ -366,8 +368,8 @@ describe("LiveTiming", () => {
     const dialog = screen.getByRole("dialog", { name: "Gap history for LEC" });
     const groups = within(dialog).getAllByRole("rowgroup").slice(1);
     expect(groups).toHaveLength(2);
-    expect(groups[0]).toHaveTextContent("Lap 2VER+3.000-1.000");
-    expect(groups[1]).toHaveTextContent("Lap 1VER+4.000");
+    expect(groups[0]).toHaveTextContent("Lap 2VERVER+3.000-1.000");
+    expect(groups[1]).toHaveTextContent("Lap 1VERVER+4.000");
     expect(within(dialog).queryByText("Lap 3")).not.toBeInTheDocument();
     fireEvent.keyDown(document, { key: "Escape" });
     fireEvent.focus(screen.getByRole("button", { name: "Interval for LEC: show lap history" }));
@@ -416,11 +418,11 @@ describe("LiveTiming", () => {
     const dialog = screen.getByRole("dialog", { name: `${mode} history for LEC` });
     const firstLap = within(dialog).getByRole("rowgroup", { name: "Lap 1" });
     const secondLap = within(dialog).getByRole("rowgroup", { name: "Lap 2" });
-    expect(within(firstLap).getByText("VER").previousElementSibling).toHaveStyle({ background: "#3671C6" });
-    expect(within(secondLap).getByText("HAM").previousElementSibling).toHaveStyle({ background: "#00D2BE" });
+    expect(visibleText(firstLap, "VER").previousElementSibling).toHaveStyle({ background: "#3671C6" });
+    expect(visibleText(secondLap, "HAM").previousElementSibling).toHaveStyle({ background: "#00D2BE" });
 
     rerender(<LiveTiming {...props} drivers={drivers} />);
-    expect(within(secondLap).getByText("44").previousElementSibling).toHaveStyle({ background: "#888888" });
+    expect(visibleText(secondLap, "44").previousElementSibling).toHaveStyle({ background: "#888888" });
     rerender(<LiveTiming {...props} positions={[]} />);
     const reference = within(secondLap).getAllByRole("cell")[0]!;
     expect(reference).toHaveTextContent("—");
@@ -2733,3 +2735,9 @@ describe("LiveTiming", () => {
     expect(screen.queryByText("Gear")).not.toBeInTheDocument();
   });
 });
+
+function visibleText(scope: HTMLElement, text: string): HTMLElement {
+  const match = within(scope).getAllByText(text).find((el: HTMLElement) => !el.closest("[aria-hidden]"));
+  if (!match) throw new Error(`No visible ${text}`);
+  return match;
+}

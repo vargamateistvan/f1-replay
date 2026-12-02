@@ -4,6 +4,12 @@ import { useSettings } from "@/stores/settings";
 import { buildPositionHistory, type PositionHistoryOptions } from "./positionHistory";
 import { TimingHistoryPopover } from "./TimingHistoryPopover";
 import { TimingHistoryLapGroup } from "./TimingHistoryLapGroup";
+import {
+  TRACKER_HISTORY_CELL,
+  TRACKER_HISTORY_HEAD,
+  TRACKER_HISTORY_HEAD_CELL,
+  TRACKER_HISTORY_ROW,
+} from "@/components/RaceChart/trackerTable";
 
 type HistoryProps = PositionHistoryOptions & { drivers: Driver[] };
 
@@ -43,21 +49,21 @@ function HistoryTable({
             Only laps with a position gain or loss. Positive changes mean places gained; events are reported passes and pit stops.
           </p>
           <table className="w-full font-mono text-small tabular-nums text-fg">
-            <thead className="bg-surface text-tiny uppercase text-muted">
+            <thead className={TRACKER_HISTORY_HEAD}>
               <tr>
-                <th scope="col" className="px-2 py-2 text-right">Pos</th>
-                <th scope="col" className="px-2 py-2 text-right">Change</th>
-                <th scope="col" className="px-2 py-2 text-right">Net</th>
-                <th scope="col" className="px-2 py-2 text-left">Events</th>
+                <th scope="col" className={`${TRACKER_HISTORY_HEAD_CELL} text-right`}>Pos</th>
+                <th scope="col" className={`${TRACKER_HISTORY_HEAD_CELL} text-right`}>Change</th>
+                <th scope="col" className={`${TRACKER_HISTORY_HEAD_CELL} text-right`}>Net</th>
+                <th scope="col" className={`${TRACKER_HISTORY_HEAD_CELL} text-left`}>Events</th>
               </tr>
             </thead>
             {changedRows.map((row) => (
               <TimingHistoryLapGroup key={row.lap} lap={row.lap} columns={4}>
-                <tr className="border-t border-panel">
-                  <td className="px-2 py-2 text-right">{row.position === null ? "—" : `P${row.position}`}</td>
-                  <td className="px-2 py-2 text-right"><PlacesChange value={row.change} /></td>
-                  <td className="px-2 py-2 text-right"><PlacesChange value={row.net} /></td>
-                  <td className="px-2 py-2 font-sans text-tiny text-muted">
+                <tr className={TRACKER_HISTORY_ROW}>
+                  <td className={`${TRACKER_HISTORY_CELL} text-right`}>{row.position === null ? "—" : `P${row.position}`}</td>
+                  <td className={`${TRACKER_HISTORY_CELL} text-right`}><PlacesChange value={row.change} /></td>
+                  <td className={`${TRACKER_HISTORY_CELL} text-right`}><PlacesChange value={row.net} /></td>
+                  <td className={`${TRACKER_HISTORY_CELL} font-sans text-tiny text-muted`}>
                     {row.events.length === 0 ? "—" : row.events.map((event, index) => (
                       <div key={index}>
                         {event.kind === "pit" ? "Pit stop"
@@ -79,14 +85,15 @@ export function DriverPositionHistory({
   enabled, children, ...props
 }: HistoryProps & { enabled: boolean; children: ReactNode }) {
   const historyEnabled = useSettings((state) => state.timingPositionHistoryEnabled);
-  const identity = props.drivers.find((driver) => driver.driver_number === props.driverNumber)?.name_acronym
-    ?? String(props.driverNumber);
+  const driver = props.drivers.find((entry) => entry.driver_number === props.driverNumber);
+  const identity = driver?.name_acronym ?? String(props.driverNumber);
   return (
     <TimingHistoryPopover
       alignStart
       enabled={enabled && historyEnabled}
       title="Position history"
       identity={identity}
+      driver={driver}
       triggerLabel={`Position change for ${identity}: show lap history`}
       dialogLabel={`Position history for ${identity}`}
       closeLabel="Close position history"

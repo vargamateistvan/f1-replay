@@ -2,12 +2,18 @@ import { useMemo, type ReactNode } from "react";
 import type { Driver, Interval, Lap, Pit, Position, RaceControl } from "@/api/types";
 import type { DriverTimeIndex, DriverTimeSeries } from "@/utils/driverTimeIndex";
 import { parseIntervalSeconds } from "@/utils/intervals";
-import { teamColor } from "@/utils/color";
+import { TrackerDriverLabel } from "@/components/RaceChart/TrackerDriverLabel";
 import { useSettings } from "@/stores/settings";
 import { buildGapHistory, type GapHistoryMode } from "./gapHistory";
 import { TimingHistoryPopover } from "./TimingHistoryPopover";
 import { GapHistoryChart } from "./GapHistoryChart";
 import { TimingHistoryLapGroup } from "./TimingHistoryLapGroup";
+import {
+  TRACKER_HISTORY_CELL,
+  TRACKER_HISTORY_HEAD,
+  TRACKER_HISTORY_HEAD_CELL,
+  TRACKER_HISTORY_ROW,
+} from "@/components/RaceChart/trackerTable";
 
 interface HistoryProps {
   driverNumber: number;
@@ -47,11 +53,11 @@ function HistoryTable(props: HistoryProps) {
         Latest reported value at each completed lap. Change compares consecutive laps against the same car.
       </p>
       <table className="w-full font-mono text-small tabular-nums text-fg">
-        <thead className="bg-surface text-tiny uppercase text-muted">
+        <thead className={TRACKER_HISTORY_HEAD}>
           <tr>
-            <th scope="col" className="px-3 py-2 text-left">{mode === "gap" ? "Leader" : "Ahead"}</th>
-            <th scope="col" className="px-3 py-2 text-right">{mode === "gap" ? "Gap" : "Interval"}</th>
-            <th scope="col" className="px-3 py-2 text-right">Change</th>
+            <th scope="col" className={`${TRACKER_HISTORY_HEAD_CELL} text-left`}>{mode === "gap" ? "Leader" : "Ahead"}</th>
+            <th scope="col" className={`${TRACKER_HISTORY_HEAD_CELL} text-right`}>{mode === "gap" ? "Gap" : "Interval"}</th>
+            <th scope="col" className={`${TRACKER_HISTORY_HEAD_CELL} text-right`}>Change</th>
           </tr>
         </thead>
         {rows.map(({ lap, value, reference, change }) => {
@@ -59,26 +65,16 @@ function HistoryTable(props: HistoryProps) {
           const driver = drivers.find((driver) => driver.driver_number === reference);
           return (
             <TimingHistoryLapGroup key={lap} lap={lap} columns={3}>
-              <tr className="border-t border-panel">
-                <td className="px-3 py-2">
-                  <span className="inline-flex items-center gap-1">
-                    {reference !== null && (
-                      <span
-                        aria-hidden="true"
-                        className="h-3 w-[2px] shrink-0 rounded-sm"
-                        style={{ background: teamColor(driver?.team_colour) }}
-                      />
-                    )}
-                    <span className="font-sans font-bold uppercase tracking-wider">
-                      {driver?.name_acronym ?? reference ?? "—"}
-                    </span>
-                  </span>
+              <tr className={TRACKER_HISTORY_ROW}>
+                <td className={TRACKER_HISTORY_CELL}>
+                  {reference === null ? <span className="text-muted">—</span>
+                    : <TrackerDriverLabel driver={driver} driverNumber={reference} />}
                 </td>
-                <td className="px-3 py-2 text-right">
+                <td className={`${TRACKER_HISTORY_CELL} text-right`}>
                   {seconds === null ? value ?? "—"
                     : seconds === 0 && mode === "gap" ? "LEAD" : `+${seconds.toFixed(3)}`}
                 </td>
-                <td className={`px-3 py-2 text-right ${change === null || change === 0 ? "text-muted" : change < 0 ? "text-green-fg" : "text-red-fg"}`}>
+                <td className={`${TRACKER_HISTORY_CELL} text-right ${change === null || change === 0 ? "text-muted" : change < 0 ? "text-green-fg" : "text-red-fg"}`}>
                   {change === null ? "—" : `${change > 0 ? "+" : ""}${change.toFixed(3)}`}
                 </td>
               </tr>
@@ -96,8 +92,8 @@ export function DriverGapHistory({
   ...props
 }: HistoryProps & { enabled: boolean; children: ReactNode }) {
   const historyEnabled = useSettings((state) => state.timingGapHistoryEnabled);
-  const identity = props.drivers.find((driver) => driver.driver_number === props.driverNumber)?.name_acronym
-    ?? String(props.driverNumber);
+  const driver = props.drivers.find((entry) => entry.driver_number === props.driverNumber);
+  const identity = driver?.name_acronym ?? String(props.driverNumber);
   const label = props.mode === "gap" ? "Gap" : "Interval";
   return (
     <TimingHistoryPopover
@@ -105,6 +101,7 @@ export function DriverGapHistory({
       enabled={enabled && historyEnabled}
       title={`${label} history`}
       identity={identity}
+      driver={driver}
       triggerLabel={`${label} for ${identity}: show lap history`}
       dialogLabel={`${label} history for ${identity}`}
       closeLabel={`Close ${label.toLowerCase()} history`}

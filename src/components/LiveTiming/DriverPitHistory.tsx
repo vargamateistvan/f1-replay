@@ -35,6 +35,7 @@ export function DriverPitHistory({
       enabled={enabled}
       title="Pit stops"
       identity={identity}
+      driver={driver}
       triggerLabel={`${label} for ${identity}: show pit stops`}
       dialogLabel={`Pit stops for ${identity}`}
       closeLabel="Close pit stops"

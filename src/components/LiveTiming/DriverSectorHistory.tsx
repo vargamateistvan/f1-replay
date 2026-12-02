@@ -8,6 +8,12 @@ import { CompoundRing } from "./TyreBadge";
 import { TimingHistoryChart } from "./TimingHistoryChart";
 import { TimingHistoryPopover } from "./TimingHistoryPopover";
 import { TimingHistoryLapGroup } from "./TimingHistoryLapGroup";
+import {
+  TRACKER_HISTORY_CELL,
+  TRACKER_HISTORY_HEAD,
+  TRACKER_HISTORY_HEAD_CELL,
+  TRACKER_HISTORY_ROW,
+} from "@/components/RaceChart/trackerTable";
 
 type HistoryProps = Omit<Parameters<typeof buildDriverLapHistory>[0], "sector"> & { sector: 1 | 2 | 3 };
 const SECTORS = [1, 2, 3] as const;
@@ -57,12 +63,12 @@ function SectorHistoryTable({
         )}
       </div>
       <table className="w-full font-mono text-small font-normal tabular-nums text-fg">
-        <thead className="bg-surface text-tiny uppercase text-muted">
+        <thead className={TRACKER_HISTORY_HEAD}>
           <tr>
             {SECTORS.map((sector) => (
-              <th key={sector} scope="col" className="px-1.5 py-2 text-right">S{sector}</th>
+              <th key={sector} scope="col" className={`${TRACKER_HISTORY_HEAD_CELL} text-right`}>S{sector}</th>
             ))}
-            <th scope="col" className="px-1.5 py-2 text-left">Tyres</th>
+            <th scope="col" className={`${TRACKER_HISTORY_HEAD_CELL} text-left`}>Tyres</th>
           </tr>
         </thead>
         {rows.map((row) => {
@@ -77,11 +83,11 @@ function SectorHistoryTable({
               detail={row.deleted ? <span className="text-red-fg">Deleted</span>
                 : row.outLap ? <span className="text-muted">Out lap</span> : undefined}
             >
-              <tr className="border-t border-panel">
+              <tr className={TRACKER_HISTORY_ROW}>
                 {rowMaps.map((byLap, index) => {
                   const split = byLap.get(row.lap);
                   return (
-                    <td key={SECTORS[index]} className={`whitespace-nowrap px-1.5 py-2 text-right ${split?.sessionFastest ? "bg-purple-tint text-purple-fg" : split?.personalBest ? "bg-green-tint text-green-fg" : ""}`}>
+                    <td key={SECTORS[index]} className={`${TRACKER_HISTORY_CELL} whitespace-nowrap text-right ${split?.sessionFastest ? "bg-purple-tint text-purple-fg" : split?.personalBest ? "bg-green-tint text-green-fg" : ""}`}>
                       <span className={split?.deleted ? "text-muted line-through" : ""}>
                         {formatTimeSeconds(split?.seconds ?? null) ?? "—"}
                       </span>
@@ -94,7 +100,7 @@ function SectorHistoryTable({
                     </td>
                   );
                 })}
-                <td className="px-1.5 py-2">
+                <td className={TRACKER_HISTORY_CELL}>
                   {row.tyre ? (
                     <span className="inline-flex items-center gap-1" aria-label={tyreLabel} title={tyreLabel}>
                       <CompoundRing compound={row.tyre.compound} size="sm" />
@@ -121,6 +127,7 @@ export function DriverSectorHistory({
       enabled={enabled}
       title="Sector history"
       identity={identity}
+      driver={driver}
       triggerLabel={`S${props.sector} for ${identity}: show sector history`}
       dialogLabel={`Sector history for ${identity}`}
       closeLabel="Close sector history"

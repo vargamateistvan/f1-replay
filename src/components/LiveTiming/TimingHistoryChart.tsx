@@ -52,7 +52,7 @@ export function TimingHistoryChart({
   );
   return (
     <figure className="mx-3 mb-2 rounded-sm border border-panel bg-sunken p-2 font-mono font-normal">
-      <figcaption className="flex flex-wrap items-center gap-x-3 gap-y-1 text-tiny text-muted">
+      <figcaption className="flex flex-wrap items-center gap-x-3 gap-y-1 whitespace-nowrap text-tiny text-muted">
         <span className="font-bold uppercase tracking-caps text-fg">{label} trend</span>
         <span>{lapTimes ? "Faster is higher" : "Seconds · smaller is higher"}</span>
         <span className="text-green-fg">{lapTimes ? "Faster" : "Closing"}</span>
