@@ -3085,7 +3085,7 @@ export default function RaceWeekend() {
                 <div
                   data-motion-tab-strip
                   data-tour={TOUR_TARGET.mobileTrackerTabs}
-                  className="grid w-full shrink-0 grid-cols-6 border-b border-panel bg-track/90 px-2 pt-1.5"
+                  className="grid w-full shrink-0 grid-cols-6 border-b border-panel bg-track/90 px-2 pt-0.5"
                 >
                   {(
                     [
@@ -3108,7 +3108,7 @@ export default function RaceWeekend() {
                         setTrackerTab(tab);
                       }}
                       aria-pressed={activeTrackerTab === tab}
-                      className={`min-h-12 min-w-0 w-full border-b-2 px-0.5 text-tiny font-bold uppercase leading-tight tracking-wider transition-colors ${
+                      className={`min-h-11 min-w-0 w-full border-b-2 px-0.5 text-tiny font-bold uppercase leading-tight tracking-wider transition-colors ${
                         activeTrackerTab === tab
                           ? "border-f1red text-fg"
                           : "border-transparent text-muted hover:text-fg"
