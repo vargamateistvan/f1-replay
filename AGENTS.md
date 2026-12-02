@@ -1,6 +1,6 @@
 # F1 Replay — Agent Documentation
 
-> Last updated: 2026-12-01
+> Last updated: 2026-12-02
 > The single source of truth for agents. Provides concise, agent-readable architecture notes, conventions, and guardrails. `docs/` holds mostly historical plans — see Section 12 before trusting one.
 
 ---
@@ -72,6 +72,8 @@ Tests sit next to the module (`foo.ts` → `foo.test.ts`); broad smoke/coverage 
 The replay tracker defaults to Track on phones and Timing on desktop when `ttab` is absent; explicit tab selections stay in the URL across viewports. On phones the Track tab pins the map below the tab strip while the timing tower scrolls beneath it.
 
 On desktop, the tracker puts a compact lap counter or session countdown and its race-control ticker above the map, without the elapsed-time and weather strip; lap jumping and results/elimination actions remain available. On phones, all tracker tabs retain the full session strip, and Timing keeps its ticker beside quick settings.
+
+On phones, the timing table header follows page scrolling below the pinned tracker controls, stays aligned during horizontal scrolling, and stops at the table's end.
 
 The Commentary view starts with its feed tabs, without a session information strip; its lap status and Elapsed/All control remain below the tabs.
 

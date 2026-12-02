@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react";
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, ReactNode, RefObject } from "react";
 import { createPortal } from "react-dom";
 import type {
   Driver,
@@ -118,6 +118,7 @@ interface Props {
   readonly compareDriver?: number | null;
   readonly onSelectDriver?: (driverNumber: number) => void;
   readonly fullWidthTable?: boolean;
+  readonly mobileStickyTopRef?: RefObject<HTMLElement>;
   /** Race finish time (in ms relative to session start) — used to mark post-race outlaps. */
   readonly chequeredMs?: number | null;
 }
@@ -544,6 +545,7 @@ export function LiveTiming({
   selectedDriver,
   onSelectDriver,
   fullWidthTable = false,
+  mobileStickyTopRef,
   chequeredMs = null,
 }: Props) {
   const metricSystem = useSettings((s) => s.metricSystem);
@@ -561,6 +563,7 @@ export function LiveTiming({
   const seekPendingRef = useRef(false);
   const lastPlayheadRef = useRef({ t: sessionTimeMs, start: sessionStartMs });
   const tableRef = useRef<HTMLTableElement | null>(null);
+  const headerRowRef = useRef<HTMLTableRowElement | null>(null);
   const prevSelectedDriverRef = useRef(selectedDriver);
   const speedUnitShort = speedUnitLabel(metricSystem);
   const speedUnitCompact = speedUnitCompactLabel(metricSystem);
@@ -1665,6 +1668,36 @@ export function LiveTiming({
     responsiveColumnClass(showMobileSectorsColumns && showMobileS3Column, columns.s3);
 
   useEffect(() => {
+    const table = tableRef.current;
+    const header = headerRowRef.current;
+    if (!table || !header) return;
+
+    // The horizontal scroll container prevents CSS sticky from following the page.
+    const updateHeader = () => {
+      if (!window.matchMedia("(max-width: 767px)").matches) {
+        header.style.transform = "";
+        return;
+      }
+      const bounds = table.getBoundingClientRect();
+      const top = Math.max(0, mobileStickyTopRef?.current?.getBoundingClientRect().bottom ?? 0);
+      const offset = Math.max(0, Math.min(top - bounds.top, bounds.height - header.offsetHeight));
+      header.style.transform = offset > 0 ? `translateY(${offset}px)` : "";
+    };
+    const observer = new ResizeObserver(updateHeader);
+    observer.observe(table);
+    if (mobileStickyTopRef?.current) observer.observe(mobileStickyTopRef.current);
+    window.addEventListener("scroll", updateHeader, { passive: true });
+    window.addEventListener("resize", updateHeader);
+    updateHeader();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", updateHeader);
+      window.removeEventListener("resize", updateHeader);
+      header.style.transform = "";
+    };
+  }, [isLoading, sorted.length, mobileStickyTopRef]);
+
+  useEffect(() => {
     if (prevSelectedDriverRef.current === selectedDriver) return;
     prevSelectedDriverRef.current = selectedDriver;
     if (!motionEnabled()) return;
@@ -1794,7 +1827,7 @@ export function LiveTiming({
           className={`${fullWidthTable ? "w-full" : "w-max min-w-full"} ${tableMinWidthClass} border-collapse table-auto md:h-full`}
         >
           <thead className="md:h-0">
-            <tr className={timingHeaderRowClass}>
+            <tr ref={headerRowRef} className={timingHeaderRowClass}>
               {(columns.position || showMobilePositionColumn) && (
                 <th
                   className={`${mobilePositionColumnClass} ${headerCellClass} text-left w-8`}

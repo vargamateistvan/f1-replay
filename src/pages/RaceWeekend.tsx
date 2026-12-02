@@ -308,6 +308,7 @@ function PanelFallback() {
 export default function RaceWeekend() {
   const leaderboardViewRef = useRef<HTMLDivElement | null>(null);
   const trackerViewRef = useRef<HTMLDivElement | null>(null);
+  const mobileTrackerHeaderRef = useRef<HTMLDivElement | null>(null);
   const commentaryViewRef = useRef<HTMLDivElement | null>(null);
   const trackerDesktopSplitRef = useRef<HTMLDivElement | null>(null);
   const trackerDesktopDragRef = useRef<{
@@ -2483,6 +2484,7 @@ export default function RaceWeekend() {
       }}
       compactDriverColumn
       combinedTelemetryColumn={trackerTimingCompactColumn}
+      mobileStickyTopRef={isCompactViewport ? mobileTrackerHeaderRef : undefined}
       dense
       chequeredMs={chequeredMs}
     />
@@ -3079,7 +3081,7 @@ export default function RaceWeekend() {
             {/* Phone layout: tab-switched (md:hidden) */}
             <div className="md:hidden flex flex-col w-full">
               {/* Pinned header: tabs and the phone track */}
-              <div className="sticky top-0 z-20 flex flex-col bg-track/95 backdrop-blur">
+              <div ref={mobileTrackerHeaderRef} className="sticky top-0 z-20 flex flex-col bg-track/95 backdrop-blur">
                 <div
                   data-motion-tab-strip
                   data-tour={TOUR_TARGET.mobileTrackerTabs}

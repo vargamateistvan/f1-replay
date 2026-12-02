@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { createRef } from "react";
 import { LiveTiming } from "@/components/LiveTiming/LiveTiming";
 import { SETTINGS_DEFAULTS, useSettings } from "@/stores/settings";
 import type {
@@ -89,6 +90,45 @@ describe("LiveTiming", () => {
 
     expect(screen.getAllByText("VER").length).toBeGreaterThan(0);
     expect(screen.getAllByText("LEC").length).toBeGreaterThan(0);
+  });
+
+  it("pins the mobile header below the tracker controls and releases it at the table end", () => {
+    let mobile = true;
+    const media = vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
+      matches: mobile, media: query, onchange: null,
+      addEventListener: vi.fn(), removeEventListener: vi.fn(),
+      addListener: vi.fn(), removeListener: vi.fn(), dispatchEvent: vi.fn(),
+    }));
+    const stickyTop = createRef<HTMLDivElement>();
+    const props = {
+      drivers, positions: [], intervals: [], pits: [], laps: [],
+      sessionTimeMs: 0, sessionStartMs: Date.parse("2024-01-01T00:00:00Z"),
+      mobileStickyTopRef: stickyTop,
+    };
+    const { container, rerender } = render(<><div ref={stickyTop} /><LiveTiming {...props} /></>);
+    const table = container.querySelector("table")!;
+    const header = container.querySelector<HTMLTableRowElement>("thead tr")!;
+    let tableTop = 200;
+    vi.spyOn(table, "getBoundingClientRect").mockImplementation(() => new DOMRect(0, tableTop, 800, 500));
+    vi.spyOn(stickyTop.current!, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 390, 90));
+    vi.spyOn(header, "offsetHeight", "get").mockReturnValue(30);
+
+    fireEvent.scroll(window);
+    expect(header.style.transform).toBe("");
+    tableTop = -100;
+    fireEvent.scroll(window);
+    expect(header.style.transform).toBe("translateY(190px)");
+    tableTop = -500;
+    fireEvent.scroll(window);
+    expect(header.style.transform).toBe("translateY(470px)");
+    mobile = false;
+    fireEvent.resize(window);
+    expect(header.style.transform).toBe("");
+    mobile = true;
+    fireEvent.scroll(window);
+    rerender(<><div ref={stickyTop} /><LiveTiming {...props} isLoading /></>);
+    expect(header.style.transform).toBe("");
+    media.mockRestore();
   });
 
   it("applies mobile and desktop column choices independently to headers and rows", () => {
