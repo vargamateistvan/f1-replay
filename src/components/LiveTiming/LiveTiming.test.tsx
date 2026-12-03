@@ -435,6 +435,10 @@ describe("LiveTiming", () => {
     const behindHam = within(dialog).getByRole("rowgroup", { name: "HAM" });
     expect(behindVer).toHaveTextContent("Lap 1");
     expect(behindHam).toHaveTextContent("Lap 2");
+    const fullTrend = within(dialog).getByRole("img", { name: "Interval trend by lap" });
+    expect(fullTrend).toHaveTextContent("Lap 1: 2.000 seconds");
+    expect(fullTrend).toHaveTextContent("Lap 2: 2.000 seconds");
+    expect(fullTrend.compareDocumentPosition(within(dialog).getByRole("table")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(within(behindHam).getByRole("img", { name: "Interval trend behind HAM" })).toHaveTextContent("Lap 2: 2.000 seconds");
     expect(within(behindVer).getByRole("img", { name: "Interval trend behind VER" })).toHaveTextContent("Lap 1: 2.000 seconds");
     expect(within(dialog).queryByRole("rowgroup", { name: "Lap 1" })).not.toBeInTheDocument();
@@ -497,7 +501,7 @@ describe("LiveTiming", () => {
       ...entry, gap_to_leader: "1 LAP", interval: "1 LAP",
     }))} />);
     expect(screen.queryByRole("img", { name: "Interval trend by lap" })).not.toBeInTheDocument();
-    expect(screen.getByText("No numeric values to chart.")).toBeInTheDocument();
+    expect(screen.getAllByText("No numeric values to chart.")).toHaveLength(2);
     expect(within(screen.getByRole("dialog", { name: "Interval history for LEC" })).getAllByText("1 LAP")).toHaveLength(2);
   });
 

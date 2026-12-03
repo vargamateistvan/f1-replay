@@ -55,10 +55,10 @@ function HistoryTable(props: HistoryProps) {
   );
   return (
     <>
-      {mode === "gap" && chart(rows)}
+      {chart(rows)}
       <p className="px-3 pb-2 font-sans text-small text-muted">
         {mode === "interval"
-          ? "Laps are grouped by the car ahead. Change compares consecutive laps against that same car."
+          ? "Full interval trend above, then each stretch behind one car. Change compares consecutive laps against that same car."
           : "Latest reported value at each completed lap. Change compares consecutive laps against the same car."}
       </p>
       <table className="w-full font-mono text-small tabular-nums text-fg">
@@ -98,7 +98,7 @@ function HistoryTable(props: HistoryProps) {
                 </tr>
                 <tr>
                   <td colSpan={3} className="p-0 pt-2">
-                    {chart(group.rows, group.reference === null ? undefined : name)}
+                    {chart(group.rows, group.reference === null ? "unknown car" : name)}
                   </td>
                 </tr>
                 {group.rows.map((row) => gapRow(row, drivers, mode))}
