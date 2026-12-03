@@ -21,10 +21,7 @@ import {
   COMMENTARY_TOOLBAR_CLASS,
   commentaryGroupLabel,
 } from "@/components/CommentaryPanels/commentaryList";
-import {
-  CommentaryDriver,
-  CommentaryRow,
-} from "@/components/CommentaryPanels/CommentaryRow";
+import { CommentaryRow } from "@/components/CommentaryPanels/CommentaryRow";
 import { Chip } from "@/components/UI";
 import { DEFAULT_FLAG_CONFIG, FLAG_CONFIG } from "./flagConfig";
 import { raceControlEventAccent, raceControlEventBadge } from "./eventStyle";
@@ -350,20 +347,7 @@ export function RaceControlFeed({
                           ? "bg-red/[0.08] hover:bg-red/[0.12]"
                           : ""
                       }
-                      title={
-                        <>
-                          {e.driverNumber !== null && (
-                            <span className="mr-1.5">
-                              <CommentaryDriver
-                                driver={eventDriver ?? undefined}
-                                driverNumber={e.driverNumber}
-                                showProfile
-                              />
-                            </span>
-                          )}
-                          <span>{e.description}</span>
-                        </>
-                      }
+                      title={e.description}
                       jumpLabel={e.title || e.description}
                       onJump={onJump}
                     />

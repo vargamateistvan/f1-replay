@@ -310,7 +310,7 @@ describe("RaceControl", () => {
       color: "rgb(0, 0, 0)",
     });
     expect(badge).toHaveTextContent("BLUE");
-    expect(eventRow).toHaveTextContent("VER");
+    expect(eventRow).toHaveTextContent("WAVED BLUE FLAG FOR CAR 1 (VER)");
     expect(eventRow?.querySelector("[data-commentary-meta]")).toBeNull();
   });
 

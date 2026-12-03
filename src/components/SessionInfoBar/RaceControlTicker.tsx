@@ -2,7 +2,6 @@ import { Fragment, useEffect, useId, useState, type FocusEvent } from "react";
 import { RotateCcw, X } from "lucide-react";
 import type { Driver } from "@/api/types";
 import { RACE_CONTROL_FILTER_GROUPS, RC_TICKER_FRESH_MS } from "@/constants";
-import { teamColor } from "@/utils/color";
 import type { NormalizedRaceControlEvent } from "@/timeline/raceControl";
 import {
   COMMENTARY_BADGE_CLASS,
@@ -10,10 +9,7 @@ import {
   COMMENTARY_GROUP_HEADER_CLASS,
   commentaryGroupLabel,
 } from "@/components/CommentaryPanels/commentaryList";
-import {
-  CommentaryDriver,
-  CommentaryRow,
-} from "@/components/CommentaryPanels/CommentaryRow";
+import { CommentaryRow } from "@/components/CommentaryPanels/CommentaryRow";
 import {
   raceControlEventAccent,
   raceControlEventBadge,
@@ -71,7 +67,6 @@ export function RaceControlTicker({
   const accent = raceControlEventAccent(event, driver?.team_colour);
   const ageMs = sessionTimeMs - event.ms;
   const isFresh = ageMs < RC_TICKER_FRESH_MS;
-  const driverColour = driver ? teamColor(driver.team_colour) : null;
   const pulseColour =
     accent?.backgroundColor ?? badge.style?.backgroundColor ?? TOKEN_HEX.f1red;
 
@@ -146,17 +141,6 @@ export function RaceControlTicker({
         >
           {badge.label}
         </span>
-        {driver && driverColour && (
-          <span
-            className="shrink-0 rounded-sm px-1 py-0.5 font-black leading-none"
-            style={{
-              color: driverColour,
-              backgroundColor: `${driverColour}26`,
-            }}
-          >
-            {driver.name_acronym}
-          </span>
-        )}
         <span
           className={`truncate font-medium normal-case tracking-normal transition-colors ${
             isFresh ? "text-fg/90" : "text-fg/60"
@@ -325,19 +309,7 @@ function RaceControlHistory({
                 accent={recentAccent}
                 titleLines={2}
                 className={`normal-case tracking-normal ${recentEvent.kind === "penalty" ? "bg-red/[0.08] hover:bg-red/[0.12]" : ""}`}
-                title={
-                  <>
-                    {eventDriver && (
-                      <span className="mr-1.5">
-                        <CommentaryDriver
-                          driver={eventDriver}
-                          driverNumber={eventDriver.driver_number}
-                        />
-                      </span>
-                    )}
-                    <span>{recentEvent.description}</span>
-                  </>
-                }
+                title={recentEvent.description}
               />
             </Fragment>
           );

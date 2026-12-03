@@ -413,11 +413,11 @@ describe("SessionInfoBar", () => {
     expect(screen.queryByText("RED FLAG")).not.toBeInTheDocument();
     expect(screen.getByText("L4")).toBeInTheDocument();
     expect(screen.getByText("Penalty")).toHaveClass("bg-red-tint");
-    expect(screen.getByText("HAM")).toHaveStyle({ color: "#E8002D" });
+    expect(screen.queryByText("HAM")).not.toBeInTheDocument();
 
     fireEvent.mouseEnter(screen.getByText("5 SECOND TIME PENALTY FOR CAR 44 (HAM)"));
     const dialog = screen.getByRole("dialog", { name: "Recent race control messages" });
-    expect(within(dialog).getByText("HAM")).toHaveStyle({ color: "#E8002D" });
+    expect(within(dialog).queryByText("HAM")).not.toBeInTheDocument();
     expect(within(dialog).getByText("Penalty")).toHaveClass("bg-red-tint");
     const penaltyRow = within(dialog)
       .getByText("5 SECOND TIME PENALTY FOR CAR 44 (HAM)")
