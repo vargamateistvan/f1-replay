@@ -162,6 +162,7 @@ export function DriverGapHistory({
       triggerLabel={`${label} for ${identity}: show lap history`}
       dialogLabel={`${label} history for ${identity}`}
       closeLabel={`Close ${label.toLowerCase()} history`}
+      chartToggle
       content={<HistoryTable {...props} />}
     >
       {children}

@@ -9,6 +9,7 @@ import {
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import type { Driver } from "@/api/types";
+import { buttonClass } from "@/components/Button/buttonClass";
 import { DriverHeadshot } from "@/components/DriverHeadshot/DriverHeadshot";
 import { teamColor } from "@/utils/color";
 import { useTimingHistory } from "@/stores/timingHistory";
@@ -30,6 +31,7 @@ export function TimingHistoryPopover({
   content,
   alignStart = false,
   alignEnd = false,
+  chartToggle = false,
   children,
 }: {
   enabled: boolean;
@@ -43,9 +45,12 @@ export function TimingHistoryPopover({
   content: ReactNode;
   alignStart?: boolean;
   alignEnd?: boolean;
+  /** Driver-row control that shows or hides this dialog's charts. */
+  chartToggle?: boolean;
   children: ReactNode;
 }) {
   const masterEnabled = useSettings((state) => state.timingHoverDialogsEnabled);
+  const chartsVisible = useSettings((state) => state.timingHistoryChartsVisible);
   const enabled = masterEnabled && dialogEnabled;
   const [position, setPosition] = useState({ top: 0, left: 0 });
   const anchorRef = useRef<HTMLButtonElement>(null);
@@ -106,7 +111,7 @@ export function TimingHistoryPopover({
       window.removeEventListener("resize", updatePosition);
       window.removeEventListener("scroll", updatePosition, true);
     };
-  }, [open, content]);
+  }, [open, content, chartsVisible]);
 
   useEffect(() => {
     if (!open) return;
@@ -208,7 +213,7 @@ export function TimingHistoryPopover({
               <X size={12} aria-hidden="true" />
             </button>
           </div>
-          {driver && <DriverProfileStrip driver={driver} />}
+          {driver && <DriverProfileStrip driver={driver} chartToggle={chartToggle} chartsVisible={chartsVisible} />}
           <div className="max-h-[min(24rem,60dvh)] overflow-y-auto overscroll-contain pt-2">
             {content}
           </div>
@@ -220,7 +225,13 @@ export function TimingHistoryPopover({
 }
 
 /** Headshot, team bar, name and team, as in the Timing tower's driver column. */
-function DriverProfileStrip({ driver }: { driver: Driver }) {
+function DriverProfileStrip({
+  driver, chartToggle, chartsVisible,
+}: {
+  driver: Driver;
+  chartToggle: boolean;
+  chartsVisible: boolean;
+}) {
   const color = teamColor(driver.team_colour);
   return (
     <div className="flex items-center gap-2 border-b border-panel bg-track px-2 py-1.5">
@@ -234,6 +245,16 @@ function DriverProfileStrip({ driver }: { driver: Driver }) {
           {[driver.team_name, `#${driver.driver_number}`].filter(Boolean).join(" · ")}
         </span>
       </span>
+      {chartToggle && (
+        <button
+          type="button"
+          aria-pressed={chartsVisible}
+          onClick={() => useSettings.getState().setSetting("timingHistoryChartsVisible", !chartsVisible)}
+          className={buttonClass("quiet", "sm")}
+        >
+          {chartsVisible ? "Hide chart" : "Show chart"}
+        </button>
+      )}
     </div>
   );
 }

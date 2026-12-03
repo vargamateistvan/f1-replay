@@ -109,6 +109,7 @@ export function DriverLapHistory({
       triggerLabel={`${label} for ${identity}: show lap history`}
       dialogLabel={`Lap history for ${identity}`}
       closeLabel="Close lap history"
+      chartToggle
       content={<LapHistoryTable {...props} />}
     >
       {children}

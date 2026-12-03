@@ -124,7 +124,7 @@ describe("timing history settings", () => {
     expect(useSettings.getState().timingDriverHistoryDefaultFilters).toEqual(defaults);
   });
 
-  it.each(["timingHoverDialogsEnabled", "timingRaceControlHistoryEnabled", "timingPitHistoryEnabled", "timingDriverHistoryEnabled", "timingGapHistoryEnabled", "timingPositionHistoryEnabled", "timingLapHistoryEnabled", "timingSectorHistoryEnabled"] as const)(
+  it.each(["timingHoverDialogsEnabled", "timingRaceControlHistoryEnabled", "timingPitHistoryEnabled", "timingDriverHistoryEnabled", "timingGapHistoryEnabled", "timingPositionHistoryEnabled", "timingLapHistoryEnabled", "timingSectorHistoryEnabled", "timingHistoryChartsVisible"] as const)(
     "defaults %s on for existing users and preserves a saved opt-out",
     async (key) => {
       useSettings.getState().reset();

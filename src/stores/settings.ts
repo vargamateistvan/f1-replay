@@ -99,6 +99,8 @@ export interface AppSettings {
   timingPositionHistoryEnabled: boolean;
   timingLapHistoryEnabled: boolean;
   timingSectorHistoryEnabled: boolean;
+  /** Lap, sector, gap and interval hover dialogs draw their trend charts. */
+  timingHistoryChartsVisible: boolean;
   timingDriverHistoryDefaultFilters: DriverHistoryEventKind[];
   // Driver Tracker
   trackerTimingTelemetry: boolean;
@@ -274,6 +276,7 @@ export const SETTINGS_DEFAULTS: AppSettings = {
   timingPositionHistoryEnabled: true,
   timingLapHistoryEnabled: true,
   timingSectorHistoryEnabled: true,
+  timingHistoryChartsVisible: true,
   timingDriverHistoryDefaultFilters: ["race_control", "pit", "lap", "radio"],
   trackerTimingTelemetry: true,
   trackerTimingCompactColumn: true,

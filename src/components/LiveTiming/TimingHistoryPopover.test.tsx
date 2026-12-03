@@ -27,7 +27,9 @@ function History({ name, enabled = true, onAction = () => {} }: {
 }
 
 afterEach(() => vi.useRealTimers());
-beforeEach(() => useSettings.getState().reset());
+beforeEach(() => {
+  useSettings.getState().reset();
+});
 
 describe("TimingHistoryPopover", () => {
   it.each(["timing", "race control"])("closes a pinned %s dialog with the master switch and blocks all histories", (owner) => {

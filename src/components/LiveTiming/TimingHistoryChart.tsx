@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { TIMING_HISTORY_TREND } from "@/constants";
+import { useSettings } from "@/stores/settings";
 import { TooltipCard } from "@/components/TooltipCard/TooltipCard";
 import { formatTimeSeconds } from "@/utils/time";
 
@@ -37,7 +38,9 @@ interface Props {
 export function TimingHistoryChart({
   label, scope, series, firstLap, lastLap, bestLap, fastestLaps, previousBestLaps, pitMarkers = [], outLaps = [], safetyCarPeriods = [],
 }: Props) {
+  const chartsVisible = useSettings((state) => state.timingHistoryChartsVisible);
   const [hover, setHover] = useState<HoverPoint | null>(null);
+  if (!chartsVisible) return null;
   const points = series.flat();
   const lapTimes = label !== "Gap" && label !== "Interval";
   const timeKind = label === "Lap time" ? "lap" : "sector";

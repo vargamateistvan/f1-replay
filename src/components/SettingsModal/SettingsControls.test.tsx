@@ -57,6 +57,7 @@ vi.mock("@/stores/settings", () => ({
     timingPositionHistoryEnabled: true,
     timingLapHistoryEnabled: true,
     timingSectorHistoryEnabled: true,
+    timingHistoryChartsVisible: true,
     timingDriverHistoryDefaultFilters: ["race_control", "pit", "lap", "radio"],
     trackerTimingTelemetry: true,
     trackerTimingCompactColumn: false,

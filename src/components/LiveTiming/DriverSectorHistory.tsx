@@ -134,6 +134,7 @@ export function DriverSectorHistory({
       triggerLabel={`S${props.sector} for ${identity}: show sector history`}
       dialogLabel={`Sector history for ${identity}`}
       closeLabel="Close sector history"
+      chartToggle
       content={<SectorHistoryTable {...props} />}
     >
       {children}

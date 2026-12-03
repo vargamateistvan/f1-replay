@@ -931,6 +931,11 @@ export const TIMING_HISTORY_SETTINGS = [
     label: "Race control history dialog",
     description: "Show message history when hovering or focusing the race control row",
   },
+  {
+    key: "timingHistoryChartsVisible",
+    label: "History charts",
+    description: "Show the trend chart in lap, sector, gap and interval dialogs",
+  },
 ] as const;
 export const DRIVER_HISTORY_EVENT_FILTERS = [
   { kind: "race_control", label: "Race control", tone: "orange" },

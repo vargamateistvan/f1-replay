@@ -50,6 +50,7 @@ describe("LiveTiming", () => {
       timingPositionHistoryEnabled: true,
       timingLapHistoryEnabled: true,
       timingSectorHistoryEnabled: true,
+      timingHistoryChartsVisible: true,
       timingDriverHistoryDefaultFilters: [...SETTINGS_DEFAULTS.timingDriverHistoryDefaultFilters],
     });
   });
@@ -491,7 +492,13 @@ describe("LiveTiming", () => {
     expect(chart.compareDocumentPosition(within(dialog).getByRole("table")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.keyDown(document, { key: "Escape" });
     fireEvent.click(screen.getByRole("button", { name: "Interval for LEC: show lap history" }));
-    expect(screen.getByRole("img", { name: "Interval trend by lap" })).toHaveTextContent("Lap 2: 1.500 seconds");
+    const intervalDialog = screen.getByRole("dialog", { name: "Interval history for LEC" });
+    expect(within(intervalDialog).getByRole("img", { name: "Interval trend by lap" })).toHaveTextContent("Lap 2: 1.500 seconds");
+    fireEvent.click(within(intervalDialog).getByRole("button", { name: "Hide chart" }));
+    expect(within(intervalDialog).queryByRole("img")).not.toBeInTheDocument();
+    expect(intervalDialog).toHaveTextContent("1.500");
+    fireEvent.click(within(intervalDialog).getByRole("button", { name: "Show chart" }));
+    expect(within(intervalDialog).getByRole("img", { name: "Interval trend by lap" })).toBeInTheDocument();
     rerender(<LiveTiming {...props} sessionTimeMs={70_000} />);
     const earlier = screen.getByRole("img", { name: "Interval trend by lap" });
     expect(earlier.querySelectorAll("circle")).toHaveLength(1);
