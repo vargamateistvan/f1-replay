@@ -1,20 +1,43 @@
+import { useState } from "react";
 import { TIMING_HISTORY_TREND } from "@/constants";
+import { TooltipCard } from "@/components/TooltipCard/TooltipCard";
 import { formatTimeSeconds } from "@/utils/time";
+
+interface Point {
+  lap: number;
+  seconds: number;
+}
+
+interface OutLap {
+  lap: number;
+  seconds: number | null;
+}
+
+interface HoverPoint {
+  lap: number;
+  seconds: number | null;
+  outLap: boolean;
+}
 
 interface Props {
   label: "Gap" | "Interval" | "Lap time" | "S1" | "S2" | "S3";
-  series: readonly (readonly { lap: number; seconds: number }[])[];
+  /** Names the car this trend is measured against, when the chart covers one group. */
+  scope?: string;
+  series: readonly (readonly Point[])[];
   firstLap: number;
   lastLap: number;
   bestLap?: number;
   fastestLaps?: ReadonlySet<number>;
+  previousBestLaps?: ReadonlySet<number>;
   pitMarkers?: readonly { lap: number; xLap: number }[];
+  outLaps?: readonly OutLap[];
   safetyCarPeriods?: readonly { from: number; to: number; label: "SC" | "VSC" }[];
 }
 
 export function TimingHistoryChart({
-  label, series, firstLap, lastLap, bestLap, fastestLaps, pitMarkers = [], safetyCarPeriods = [],
+  label, scope, series, firstLap, lastLap, bestLap, fastestLaps, previousBestLaps, pitMarkers = [], outLaps = [], safetyCarPeriods = [],
 }: Props) {
+  const [hover, setHover] = useState<HoverPoint | null>(null);
   const points = series.flat();
   const lapTimes = label !== "Gap" && label !== "Interval";
   const timeKind = label === "Lap time" ? "lap" : "sector";
@@ -50,18 +73,46 @@ export function TimingHistoryChart({
     { length: timeTickCount },
     (_, index) => min + index * (max - min) / (timeTickCount - 1),
   );
+  const nearestPoint = (clientX: number, bounds: DOMRect) => {
+    const targets: HoverPoint[] = [
+      ...points.map((point) => ({ lap: point.lap, seconds: point.seconds, outLap: false })),
+      ...outLaps.map((point) => ({ lap: point.lap, seconds: point.seconds, outLap: true })),
+    ];
+    if (bounds.width <= 0 || targets.length === 0) return null;
+    const svgX = (clientX - bounds.left) * (width / bounds.width);
+    return targets.reduce((nearest, point) =>
+      Math.abs(x(point.lap) - svgX) < Math.abs(x(nearest.lap) - svgX) ? point : nearest,
+    );
+  };
+  const hoverNotes = [
+    hover?.outLap ? "Out lap" : null,
+    !hover?.outLap && hover?.lap === bestLap ? "PB" : null,
+    !hover?.outLap && hover && previousBestLaps?.has(hover.lap) ? "Previous PB" : null,
+    !hover?.outLap && hover && fastestLaps?.has(hover.lap) ? "Session fastest" : null,
+  ].filter((note) => note !== null);
+  const hoverTime = hover?.seconds == null ? null
+    : lapTimes ? formatTimeSeconds(hover.seconds) : `${hover.seconds.toFixed(3)} s`;
+  const hoverText = [hoverTime, ...hoverNotes].filter((part) => part !== null).join(" · ");
+  const hoverOnRight = hover !== null && x(hover.lap) > left + plotWidth * 0.62;
+  const hoverTop = hover?.outLap || hover?.seconds == null ? top + 12 : y(hover.seconds);
   return (
     <figure className="mx-3 mb-2 rounded-sm border border-panel bg-sunken p-2 font-mono font-normal">
       <figcaption className="flex flex-wrap items-center gap-x-3 gap-y-1 whitespace-nowrap text-tiny text-muted">
-        <span className="font-bold uppercase tracking-caps text-fg">{label} trend</span>
+        <span className="font-bold uppercase tracking-caps text-fg">{scope ? `${label} behind ${scope}` : `${label} trend`}</span>
         <span>{lapTimes ? "Faster is higher" : "Seconds · smaller is higher"}</span>
         <span className="text-green-fg">{lapTimes ? "Faster" : "Closing"}</span>
         <span className="text-red-fg">{lapTimes ? "Slower" : "Growing"}</span>
         {bestLap !== undefined && <span className="font-bold text-green-fg">PB</span>}
+        {previousBestLaps && previousBestLaps.size > 0 && <span className="font-bold text-green-fg">Previous PB</span>}
         {fastestLaps && fastestLaps.size > 0 && <span className="font-bold text-purple-fg">Session fastest</span>}
         {pitMarkers.length > 0 && (
           <span className="inline-flex items-center gap-1 text-blue-fg">
             <span className="h-2 border-l border-dashed border-current" aria-hidden="true" />Pit stop
+          </span>
+        )}
+        {outLaps.length > 0 && (
+          <span className="inline-flex items-center gap-1 text-muted">
+            <span className="font-bold">OL</span>Out lap
           </span>
         )}
         {safetyCarPeriods.some((period) => period.label === "SC") && (
@@ -75,10 +126,18 @@ export function TimingHistoryChart({
           </span>
         )}
       </figcaption>
-      <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${label} trend by lap`} className="block w-full">
+      <div className="relative">
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        role="img"
+        aria-label={scope ? `${label} trend behind ${scope}` : `${label} trend by lap`}
+        className="block w-full"
+        onPointerMove={(event) => setHover(nearestPoint(event.clientX, event.currentTarget.getBoundingClientRect()))}
+        onPointerLeave={() => setHover(null)}
+      >
         <desc>
           {lapTimes
-            ? `Completed valid ${timeKind} times. Green segments mean faster, red means slower, and neutral means unchanged. Purple points mark ${timeKind}s that set the session fastest at the time; the larger point marks the session PB. Deleted, out-lap and untimed entries break the line.`
+            ? `Completed valid ${timeKind} times. Green segments mean faster, red means slower, and neutral means unchanged. Purple points mark ${timeKind}s that set the session fastest at the time. The larger point marks the current personal best, and earlier personal bests are labelled Previous PB. Out laps are marked OL and stay off the pace line. Deleted and untimed entries break the line.`
             : "Completed-lap values in seconds. Green segments mean a closing gap, red means a growing gap, and neutral means unchanged. Lines break at missing values or changed reference cars. Pit markers show reported pit-lane exits."}
           {" "}The horizontal axis shows laps; the vertical axis shows {lapTimes ? "time" : "seconds"}, with smaller values higher. The table below has exact values.
         </desc>
@@ -97,6 +156,30 @@ export function TimingHistoryChart({
         {timeTicks.map((value) => (
           <g key={value} className="text-muted">
             <line x1={left} x2={width - right} y1={y(value)} y2={y(value)} stroke="currentColor" className="opacity-20" />
+          </g>
+        ))}
+        {hover && (
+          <line
+            x1={x(hover.lap)}
+            x2={x(hover.lap)}
+            y1={top}
+            y2={height - bottom}
+            stroke="currentColor"
+            className="text-fg/40"
+          />
+        )}
+        {outLaps.map((marker) => (
+          <g key={marker.lap} className="text-muted">
+            <line
+              x1={x(marker.lap)}
+              x2={x(marker.lap)}
+              y1={top}
+              y2={height - bottom}
+              stroke="currentColor"
+              strokeDasharray="2 3"
+            />
+            <text x={x(marker.lap)} y={top + 9} textAnchor="middle" className="text-tiny font-bold">OL</text>
+            <title>{`Out lap · Lap ${marker.lap}${marker.seconds === null ? "" : ` · ${formatTimeSeconds(marker.seconds)}`}`}</title>
           </g>
         ))}
         {pitMarkers.map((marker, index) => (
@@ -121,6 +204,7 @@ export function TimingHistoryChart({
                 ? "text-muted"
                 : point.seconds < previous.seconds ? "text-green-fg" : "text-red-fg";
               const personalBest = point.lap === bestLap;
+              const previousPersonalBest = previousBestLaps?.has(point.lap) ?? false;
               const sessionFastest = fastestLaps?.has(point.lap);
               return (
                 <g key={point.lap}>
@@ -141,9 +225,9 @@ export function TimingHistoryChart({
                     cy={y(point.seconds)}
                     r={personalBest ? bestPointRadius : pointRadius}
                     fill="currentColor"
-                    className={sessionFastest ? "text-purple-fg" : personalBest ? "text-green-fg" : tone}
+                    className={sessionFastest ? "text-purple-fg" : personalBest || previousPersonalBest ? "text-green-fg" : tone}
                   >
-                    <title>{`Lap ${point.lap}: ${lapTimes ? formatTimeSeconds(point.seconds) : `${point.seconds.toFixed(3)} seconds`}${personalBest ? " · PB" : ""}${sessionFastest ? " · Session fastest" : ""}`}</title>
+                    <title>{`Lap ${point.lap}: ${lapTimes ? formatTimeSeconds(point.seconds) : `${point.seconds.toFixed(3)} seconds`}${personalBest ? " · PB" : ""}${previousPersonalBest ? " · Previous PB" : ""}${sessionFastest ? " · Session fastest" : ""}`}</title>
                   </circle>
                 </g>
               );
@@ -182,6 +266,28 @@ export function TimingHistoryChart({
           <text x={left + plotWidth / 2} y={height - axisLabelGap} textAnchor="middle" className="text-tiny font-bold">Lap</text>
         </g>
       </svg>
+      {hover && hoverText && (
+        <span
+          className="pointer-events-none absolute z-10"
+          style={{
+            left: `${x(hover.lap) / width * 100}%`,
+            top: `${hoverTop / height * 100}%`,
+            transform: hoverOnRight ? "translate(-100%, -110%)" : "translate(8px, -110%)",
+          }}
+        >
+          <TooltipCard
+            title={hover.lap === 0 ? "Start" : `Lap ${hover.lap}`}
+            text={hoverText}
+            accentClassName={
+              hover.outLap ? "bg-muted"
+                : fastestLaps?.has(hover.lap) ? "bg-purple"
+                : hover.lap === bestLap || previousBestLaps?.has(hover.lap) ? "bg-green" : "bg-f1red"
+            }
+            className="relative block whitespace-nowrap"
+          />
+        </span>
+      )}
+      </div>
     </figure>
   );
 }

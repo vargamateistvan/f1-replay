@@ -30,6 +30,7 @@ function LapHistoryTable({
   }
   const best = rows.find((row) => row.personalBest);
   const fastestLaps = new Set(rows.filter((row) => row.sessionFastest).map((row) => row.lap));
+  const previousBestLaps = new Set(rows.filter((row) => row.previousPersonalBest).map((row) => row.lap));
   return (
     <>
       <TimingHistoryChart
@@ -39,9 +40,11 @@ function LapHistoryTable({
         lastLap={Math.max(...rows.map((row) => row.lap))}
         bestLap={best?.lap}
         fastestLaps={fastestLaps}
+        previousBestLaps={previousBestLaps}
+        outLaps={rows.filter((row) => row.outLap).map((row) => ({ lap: row.lap, seconds: row.seconds }))}
       />
       <div className="px-3 pb-2 font-sans text-small font-normal text-muted">
-        <p>Completed session laps. Purple marks laps that set the session fastest at the time. PB highlights the driver's fastest valid lap; tyre age is at lap start.</p>
+        <p>Completed session laps. Purple marks every lap that set the session fastest at the time. Green marks the current personal best and every earlier personal best. Out laps are marked OL and stay off the pace line. Tyre age is at lap start.</p>
         {best && (
           <p className={`mt-1 font-mono ${best.sessionFastest ? "text-purple-fg" : "text-green-fg"}`}>
             Session PB {formatTimeSeconds(best.seconds)} · Lap {best.lap}
@@ -63,8 +66,8 @@ function LapHistoryTable({
             : undefined;
           return (
             <TimingHistoryLapGroup key={row.lap} lap={row.lap} columns={4}>
-              <tr className={`${TRACKER_HISTORY_ROW} ${row.sessionFastest ? "bg-purple-tint" : row.personalBest ? "bg-green-tint" : ""}`}>
-                <td className={`${TRACKER_HISTORY_CELL} whitespace-nowrap text-right ${row.deleted ? "text-muted line-through" : row.sessionFastest ? "text-purple-fg" : row.personalBest ? "text-green-fg" : ""}`}>
+              <tr className={`${TRACKER_HISTORY_ROW} ${row.sessionFastest ? "bg-purple-tint" : row.personalBest || row.previousPersonalBest ? "bg-green-tint" : ""}`}>
+                <td className={`${TRACKER_HISTORY_CELL} whitespace-nowrap text-right ${row.deleted ? "text-muted line-through" : row.sessionFastest ? "text-purple-fg" : row.personalBest || row.previousPersonalBest ? "text-green-fg" : ""}`}>
                   {formatTimeSeconds(row.seconds) ?? "—"}
                 </td>
                 <td className={`${TRACKER_HISTORY_CELL} text-right text-muted`}>
@@ -79,10 +82,7 @@ function LapHistoryTable({
                   ) : <span className="text-muted">—</span>}
                 </td>
                 <td className={`${TRACKER_HISTORY_CELL} font-sans text-tiny`}>
-                  {row.deleted ? <span className="text-red-fg">Deleted</span>
-                    : row.outLap ? <span className="text-muted">Out lap</span>
-                    : row.sessionFastest ? <span className="font-bold text-purple-fg">Fastest{row.personalBest ? " · PB" : ""}</span>
-                    : row.personalBest ? <span className="font-bold text-green-fg">PB</span> : "—"}
+                  <LapStatus row={row} />
                 </td>
               </tr>
             </TimingHistoryLapGroup>
@@ -113,5 +113,19 @@ export function DriverLapHistory({
     >
       {children}
     </TimingHistoryPopover>
+  );
+}
+
+function LapStatus({ row }: { row: { deleted: boolean; outLap: boolean; sessionFastest: boolean; personalBest: boolean; previousPersonalBest: boolean } }) {
+  if (row.deleted) return <span className="text-red-fg">Deleted</span>;
+  if (row.outLap) return <span className="text-muted">Out lap</span>;
+  if (!row.sessionFastest && !row.personalBest && !row.previousPersonalBest) return "—";
+  return (
+    <span className="font-bold">
+      {row.sessionFastest && <span className="text-purple-fg">Fastest</span>}
+      {row.sessionFastest && (row.personalBest || row.previousPersonalBest) && <span className="text-purple-fg"> · </span>}
+      {row.personalBest && <span className="text-green-fg">PB</span>}
+      {row.previousPersonalBest && <span className="text-green-fg">Previous PB</span>}
+    </span>
   );
 }

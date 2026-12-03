@@ -83,13 +83,22 @@ export function buildDriverLapHistory({
     .filter((row) => row.seconds !== null && !row.deleted && !row.source.is_pit_out_lap)
     .sort((a, b) => a.end - b.end);
   const fastestLaps = new Set<string>();
+  const personalRecords: number[] = [];
   let sessionBest = Infinity;
+  let personalBest = Infinity;
   for (const candidate of recordCandidates) {
-    if (candidate.seconds !== null && candidate.seconds < sessionBest) {
+    if (candidate.seconds === null) continue;
+    if (candidate.seconds < sessionBest) {
       sessionBest = candidate.seconds;
       fastestLaps.add(lapKey(candidate.source));
     }
+    if (candidate.source.driver_number === driverNumber && candidate.seconds < personalBest) {
+      personalBest = candidate.seconds;
+      personalRecords.push(candidate.source.lap_number);
+    }
   }
+  const currentPersonalLap = personalRecords.at(-1);
+  const previousPersonalLaps = new Set(personalRecords.slice(0, -1));
   const rows = elapsed.flatMap(({ source: lap, seconds, deleted }) =>
     lap.driver_number !== driverNumber ? [] : [{
       lap: lap.lap_number,
@@ -100,14 +109,12 @@ export function buildDriverLapHistory({
       tyre: tyreForLap(stints, driverNumber, lap.lap_number),
     }],
   );
-  const best = rows.reduce<(typeof rows)[number] | undefined>((best, row) => {
-    if (row.seconds === null || row.deleted || row.outLap) return best;
-    return !best || best.seconds === null || row.seconds < best.seconds ? row : best;
-  }, undefined);
+  const bestSeconds = rows.find((row) => row.lap === currentPersonalLap)?.seconds ?? null;
   return rows.map((row) => ({
     ...row,
-    personalBest: row === best,
-    delta: row.seconds !== null && !row.deleted && !row.outLap && best && best.seconds !== null
-      ? row.seconds - best.seconds : null,
+    personalBest: row.lap === currentPersonalLap,
+    previousPersonalBest: previousPersonalLaps.has(row.lap),
+    delta: row.seconds !== null && !row.deleted && !row.outLap && bestSeconds !== null
+      ? row.seconds - bestSeconds : null,
   })).reverse();
 }

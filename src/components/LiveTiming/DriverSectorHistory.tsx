@@ -53,9 +53,11 @@ function SectorHistoryTable({
         lastLap={Math.max(...rows.map((row) => row.lap))}
         bestLap={best?.lap}
         fastestLaps={new Set(chartRows.filter((row) => row.sessionFastest).map((row) => row.lap))}
+        previousBestLaps={new Set(chartRows.filter((row) => row.previousPersonalBest).map((row) => row.lap))}
+        outLaps={chartRows.filter((row) => row.outLap).map((row) => ({ lap: row.lap, seconds: row.seconds }))}
       />
       <div className="px-3 pb-2 font-sans text-small font-normal text-muted">
-        <p>All session sectors, added as each split is reached. Purple marks session-fastest sectors at the time; green marks personal bests. Deltas are to each sector's PB. Deleted and out-lap times do not count for bests.</p>
+        <p>All session sectors, added as each split is reached. Purple marks sectors that set the session fastest at the time. Green marks the current personal best and every earlier personal best. Out laps are marked OL and stay off the pace line. Deltas are to the current PB. Deleted and out-lap times do not count for bests.</p>
         {best && (
           <p className={`mt-1 font-mono ${best.sessionFastest ? "text-purple-fg" : "text-green-fg"}`}>
             S{activeSector} PB {formatTimeSeconds(best.seconds)} · Lap {best.lap}
@@ -87,7 +89,7 @@ function SectorHistoryTable({
                 {rowMaps.map((byLap, index) => {
                   const split = byLap.get(row.lap);
                   return (
-                    <td key={SECTORS[index]} className={`${TRACKER_HISTORY_CELL} whitespace-nowrap text-right ${split?.sessionFastest ? "bg-purple-tint text-purple-fg" : split?.personalBest ? "bg-green-tint text-green-fg" : ""}`}>
+                    <td key={SECTORS[index]} className={`${TRACKER_HISTORY_CELL} whitespace-nowrap text-right ${split?.sessionFastest ? "bg-purple-tint text-purple-fg" : split?.personalBest || split?.previousPersonalBest ? "bg-green-tint text-green-fg" : ""}`}>
                       <span className={split?.deleted ? "text-muted line-through" : ""}>
                         {formatTimeSeconds(split?.seconds ?? null) ?? "—"}
                       </span>
@@ -96,6 +98,7 @@ function SectorHistoryTable({
                           {split.personalBest ? "PB" : `+${split.delta.toFixed(3)}`}
                         </span>
                       )}
+                      {split?.previousPersonalBest && <span className="block font-sans text-tiny font-bold text-green-fg">Previous PB</span>}
                       {split?.sessionFastest && <span className="block font-sans text-tiny font-bold">Fastest</span>}
                     </td>
                   );

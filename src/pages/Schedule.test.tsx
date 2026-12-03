@@ -160,7 +160,11 @@ describe("Schedule page", () => {
   it("groups races by month and updates the selected round in the URL", () => {
     setup();
     fireEvent.click(screen.getByRole("radio", { name: "Calendar" }));
-    const april = screen.getByRole("region", { name: "APRIL" });
+    const aprilLabel = new Intl.DateTimeFormat(undefined, {
+      month: "long",
+      timeZone: "UTC",
+    }).format(new Date(NOW)).toUpperCase();
+    const april = screen.getByRole("region", { name: aprilLabel });
     const bahrain = within(april).getByRole("button", {
       name: /Round 1 Bahrain Grand Prix/,
     });
@@ -331,7 +335,10 @@ describe("Schedule page", () => {
     const day = (d: Date) => new Intl.DateTimeFormat(undefined, { day: "2-digit" }).format(d);
     expect(card).toHaveTextContent(`${day(start)}–${day(end)}`);
     expect(card).toHaveTextContent(
-      new Intl.DateTimeFormat(undefined, { month: "short" }).format(start).toUpperCase(),
+      new Intl.DateTimeFormat(undefined, { month: "short" })
+        .format(start)
+        .replace(".", "")
+        .toUpperCase(),
     );
   });
 

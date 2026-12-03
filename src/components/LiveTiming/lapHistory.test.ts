@@ -41,13 +41,13 @@ describe("buildDriverLapHistory", () => {
         .toMatchObject([{ lap: 1, seconds: 20 }]);
       expect(history(laps, new Set(), start + completionSeconds * 1000, sector))
         .toMatchObject([
-          { lap: 2, seconds: 19, personalBest: true, sessionFastest: true, delta: 0 },
-          { lap: 1, seconds: 20, personalBest: false, sessionFastest: true, delta: 1 },
+          { lap: 2, seconds: 19, personalBest: true, previousPersonalBest: false, sessionFastest: true, delta: 0 },
+          { lap: 1, seconds: 20, personalBest: false, previousPersonalBest: true, sessionFastest: true, delta: 1 },
         ]);
     },
   );
 
-  it("uses sector completion order across drivers for historical records rather than lap times", () => {
+  it("keeps earlier personal bests and historical session records in completion order", () => {
     const rows = history([
       { ...lap(1, 60), duration_sector_1: 20 },
       { ...lap(1, 70), driver_number: 1, date_start: new Date(start + 10_000).toISOString(), duration_sector_1: 19 },
@@ -56,9 +56,9 @@ describe("buildDriverLapHistory", () => {
       { ...lap(4, null), duration_sector_1: 17 },
     ], new Set(), start + 180_000, 1);
     expect(rows).toMatchObject([
-      { lap: 3, seconds: 18, personalBest: true, sessionFastest: true },
-      { lap: 2, seconds: 19.5, personalBest: false, sessionFastest: false },
-      { lap: 1, seconds: 20, personalBest: false, sessionFastest: true },
+      { lap: 3, seconds: 18, personalBest: true, previousPersonalBest: false, sessionFastest: true },
+      { lap: 2, seconds: 19.5, personalBest: false, previousPersonalBest: true, sessionFastest: false },
+      { lap: 1, seconds: 20, personalBest: false, previousPersonalBest: true, sessionFastest: true },
     ]);
   });
 
@@ -84,15 +84,15 @@ describe("buildDriverLapHistory", () => {
       .toMatchObject({ lap: 4, seconds: 17, personalBest: true });
   });
 
-  it("retains historical session records and distinguishes a later personal best", () => {
+  it("retains historical session records and earlier personal bests", () => {
     const rows = history([
       lap(3, 57), { ...lap(2, 56), driver_number: 1 },
       lap(2, 58), lap(1, 60), lap(4, 50),
     ]);
     expect(rows).toMatchObject([
-      { lap: 3, personalBest: true, sessionFastest: false },
-      { lap: 2, personalBest: false, sessionFastest: false },
-      { lap: 1, personalBest: false, sessionFastest: true },
+      { lap: 3, personalBest: true, previousPersonalBest: false, sessionFastest: false },
+      { lap: 2, personalBest: false, previousPersonalBest: true, sessionFastest: false },
+      { lap: 1, personalBest: false, previousPersonalBest: true, sessionFastest: true },
     ]);
   });
 
@@ -105,10 +105,21 @@ describe("buildDriverLapHistory", () => {
       { ...lap(1, null), driver_number: 4 },
     ], new Set(["3:1"]));
     expect(rows).toMatchObject([
-      { lap: 3, sessionFastest: false },
-      { lap: 2, sessionFastest: false },
-      { lap: 1, sessionFastest: true },
+      { lap: 3, personalBest: true, previousPersonalBest: false, sessionFastest: false },
+      { lap: 2, personalBest: false, previousPersonalBest: false, sessionFastest: false },
+      { lap: 1, personalBest: false, previousPersonalBest: true, sessionFastest: true },
     ]);
+    expect(buildDriverLapHistory({
+      driverNumber: 1,
+      laps: buildDriverTimeIndex([
+        lap(1, 60), lap(2, 60), lap(3, 59),
+        { ...lap(1, 58), driver_number: 1, date_start: new Date(start + 10_000).toISOString() },
+        { ...lap(1, 40), driver_number: 2, is_pit_out_lap: true },
+        { ...lap(1, 41), driver_number: 3 },
+        { ...lap(1, null), driver_number: 4 },
+      ], (entry) => Date.parse(entry.date_start!)),
+      stints, deletedLaps: new Set(["3:1"]), cutoffUtcMs: start + 180_000, lapStartCutoffMs: Infinity,
+    })).toMatchObject([{ lap: 1, sessionFastest: true, personalBest: true }]);
   });
 
   it("charts only eligible lap times without bridging deletions, out-laps or untimed laps", () => {

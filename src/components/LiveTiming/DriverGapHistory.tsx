@@ -4,10 +4,13 @@ import type { DriverTimeIndex, DriverTimeSeries } from "@/utils/driverTimeIndex"
 import { parseIntervalSeconds } from "@/utils/intervals";
 import { TrackerDriverLabel } from "@/components/RaceChart/TrackerDriverLabel";
 import { useSettings } from "@/stores/settings";
-import { buildGapHistory, type GapHistoryMode } from "./gapHistory";
+import { buildGapHistory, type GapHistoryMode, type GapHistoryRow } from "./gapHistory";
 import { TimingHistoryPopover } from "./TimingHistoryPopover";
 import { GapHistoryChart } from "./GapHistoryChart";
 import { TimingHistoryLapGroup } from "./TimingHistoryLapGroup";
+import {
+  COMMENTARY_GROUP_HEADER_CLASS,
+} from "@/components/CommentaryPanels/commentaryList";
 import {
   TRACKER_HISTORY_CELL,
   TRACKER_HISTORY_HEAD,
@@ -37,52 +40,106 @@ function HistoryTable(props: HistoryProps) {
   if (rows.length === 0) {
     return <p className="px-3 pb-3 text-small text-muted">No completed lap history yet.</p>;
   }
+  const chart = (chartRows: readonly GapHistoryRow[], scope?: string) => (
+    <GapHistoryChart
+      rows={chartRows}
+      laps={laps}
+      pits={props.pits}
+      raceControl={props.raceControl}
+      driverNumber={driverNumber}
+      sessionStartMs={props.sessionStartMs}
+      cutoffUtcMs={cutoffUtcMs}
+      mode={mode}
+      scope={scope}
+    />
+  );
   return (
     <>
-      <GapHistoryChart
-        rows={rows}
-        laps={laps}
-        pits={props.pits}
-        raceControl={props.raceControl}
-        driverNumber={driverNumber}
-        sessionStartMs={props.sessionStartMs}
-        cutoffUtcMs={cutoffUtcMs}
-        mode={mode}
-      />
+      {mode === "gap" && chart(rows)}
       <p className="px-3 pb-2 font-sans text-small text-muted">
-        Latest reported value at each completed lap. Change compares consecutive laps against the same car.
+        {mode === "interval"
+          ? "Laps are grouped by the car ahead. Change compares consecutive laps against that same car."
+          : "Latest reported value at each completed lap. Change compares consecutive laps against the same car."}
       </p>
       <table className="w-full font-mono text-small tabular-nums text-fg">
         <thead className={TRACKER_HISTORY_HEAD}>
           <tr>
-            <th scope="col" className={`${TRACKER_HISTORY_HEAD_CELL} text-left`}>{mode === "gap" ? "Leader" : "Ahead"}</th>
+            {mode === "gap" && (
+              <th scope="col" className={`${TRACKER_HISTORY_HEAD_CELL} text-left`}>Leader</th>
+            )}
+            {mode === "interval" && (
+              <th scope="col" className={`${TRACKER_HISTORY_HEAD_CELL} text-left`}>Lap</th>
+            )}
             <th scope="col" className={`${TRACKER_HISTORY_HEAD_CELL} text-right`}>{mode === "gap" ? "Gap" : "Interval"}</th>
             <th scope="col" className={`${TRACKER_HISTORY_HEAD_CELL} text-right`}>Change</th>
           </tr>
         </thead>
-        {rows.map(({ lap, value, reference, change }) => {
-          const seconds = parseIntervalSeconds(value);
-          const driver = drivers.find((driver) => driver.driver_number === reference);
-          return (
-            <TimingHistoryLapGroup key={lap} lap={lap} columns={3}>
-              <tr className={TRACKER_HISTORY_ROW}>
-                <td className={TRACKER_HISTORY_CELL}>
-                  {reference === null ? <span className="text-muted">—</span>
-                    : <TrackerDriverLabel driver={driver} driverNumber={reference} />}
-                </td>
-                <td className={`${TRACKER_HISTORY_CELL} text-right`}>
-                  {seconds === null ? value ?? "—"
-                    : seconds === 0 && mode === "gap" ? "LEAD" : `+${seconds.toFixed(3)}`}
-                </td>
-                <td className={`${TRACKER_HISTORY_CELL} text-right ${change === null || change === 0 ? "text-muted" : change < 0 ? "text-green-fg" : "text-red-fg"}`}>
-                  {change === null ? "—" : `${change > 0 ? "+" : ""}${change.toFixed(3)}`}
-                </td>
-              </tr>
+        {mode === "gap"
+          ? rows.map((row) => (
+            <TimingHistoryLapGroup key={row.lap} lap={row.lap} columns={3}>
+              {gapRow(row, drivers, mode)}
             </TimingHistoryLapGroup>
-          );
-        })}
+          ))
+          : groupByCarAhead(rows).map((group) => {
+            const driver = drivers.find((entry) => entry.driver_number === group.reference);
+            const name = group.reference === null
+              ? "Unknown ahead"
+              : driver?.name_acronym ?? String(group.reference);
+            return (
+              <tbody key={`${group.reference ?? "none"}-${group.rows[0]?.lap}`} aria-label={name}>
+                <tr>
+                  <th scope="rowgroup" colSpan={3} className="sticky top-0 z-10 bg-track p-0 text-left">
+                    <div className={`${COMMENTARY_GROUP_HEADER_CLASS} font-sans normal-case tracking-normal`}>
+                      {group.reference === null
+                        ? <span className="text-muted">—</span>
+                        : <TrackerDriverLabel driver={driver} driverNumber={group.reference} />}
+                    </div>
+                  </th>
+                </tr>
+                <tr>
+                  <td colSpan={3} className="p-0 pt-2">
+                    {chart(group.rows, group.reference === null ? undefined : name)}
+                  </td>
+                </tr>
+                {group.rows.map((row) => gapRow(row, drivers, mode))}
+              </tbody>
+            );
+          })}
       </table>
     </>
+  );
+}
+
+function groupByCarAhead(rows: readonly GapHistoryRow[]) {
+  const groups: { reference: number | null; rows: GapHistoryRow[] }[] = [];
+  for (const row of rows) {
+    const current = groups.at(-1);
+    if (current && current.reference === row.reference) current.rows.push(row);
+    else groups.push({ reference: row.reference, rows: [row] });
+  }
+  return groups;
+}
+
+function gapRow(row: GapHistoryRow, drivers: Driver[], mode: GapHistoryMode) {
+  const seconds = parseIntervalSeconds(row.value);
+  const driver = drivers.find((entry) => entry.driver_number === row.reference);
+  return (
+    <tr key={row.lap} className={TRACKER_HISTORY_ROW}>
+      <td className={TRACKER_HISTORY_CELL}>
+        {mode === "interval"
+          ? `Lap ${row.lap}`
+          : row.reference === null
+            ? <span className="text-muted">—</span>
+            : <TrackerDriverLabel driver={driver} driverNumber={row.reference} />}
+      </td>
+      <td className={`${TRACKER_HISTORY_CELL} text-right`}>
+        {seconds === null ? row.value ?? "—"
+          : seconds === 0 && mode === "gap" ? "LEAD" : `+${seconds.toFixed(3)}`}
+      </td>
+      <td className={`${TRACKER_HISTORY_CELL} text-right ${row.change === null || row.change === 0 ? "text-muted" : row.change < 0 ? "text-green-fg" : "text-red-fg"}`}>
+        {row.change === null ? "—" : `${row.change > 0 ? "+" : ""}${row.change.toFixed(3)}`}
+      </td>
+    </tr>
   );
 }
 

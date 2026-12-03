@@ -317,7 +317,8 @@ describe("LiveTiming", () => {
     expect(within(chart).queryByText(/Lap [34]:/, { selector: "title" })).not.toBeInTheDocument();
     const reinstated = within(within(dialog).getByRole("rowgroup", { name: "Lap 2" })).getAllByRole("row")[1]!;
     expect(reinstated).toHaveClass("bg-purple-tint");
-    expect(within(reinstated).getByText("Fastest · PB")).toHaveClass("text-purple-fg");
+    expect(within(reinstated).getByText("Fastest")).toHaveClass("text-purple-fg");
+    expect(within(reinstated).getByText("PB")).toHaveClass("text-green-fg");
     expect(within(reinstated).getByText("58:000")).not.toHaveClass("line-through");
     expect(within(dialog).queryByText("Lap 4")).not.toBeInTheDocument();
     expect(within(dialog).getByText("Charles Leclerc")).toBeInTheDocument();
@@ -416,17 +417,39 @@ describe("LiveTiming", () => {
     const { rerender } = render(<LiveTiming {...props} />);
     fireEvent.mouseEnter(screen.getByRole("button", { name: `${mode} for LEC: show lap history` }));
     const dialog = screen.getByRole("dialog", { name: `${mode} history for LEC` });
-    const firstLap = within(dialog).getByRole("rowgroup", { name: "Lap 1" });
-    const secondLap = within(dialog).getByRole("rowgroup", { name: "Lap 2" });
-    expect(visibleText(firstLap, "VER").previousElementSibling).toHaveStyle({ background: "#3671C6" });
-    expect(visibleText(secondLap, "HAM").previousElementSibling).toHaveStyle({ background: "#00D2BE" });
+    if (mode === "Gap") {
+      const firstLap = within(dialog).getByRole("rowgroup", { name: "Lap 1" });
+      const secondLap = within(dialog).getByRole("rowgroup", { name: "Lap 2" });
+      expect(visibleText(firstLap, "VER").previousElementSibling).toHaveStyle({ background: "#3671C6" });
+      expect(visibleText(secondLap, "HAM").previousElementSibling).toHaveStyle({ background: "#00D2BE" });
+
+      rerender(<LiveTiming {...props} drivers={drivers} />);
+      expect(visibleText(secondLap, "44").previousElementSibling).toHaveStyle({ background: "#888888" });
+      rerender(<LiveTiming {...props} positions={[]} />);
+      const reference = within(secondLap).getAllByRole("cell")[0]!;
+      expect(reference).toHaveTextContent("—");
+      expect(reference.querySelector("[aria-hidden]")).not.toBeInTheDocument();
+      return;
+    }
+    const behindVer = within(dialog).getByRole("rowgroup", { name: "VER" });
+    const behindHam = within(dialog).getByRole("rowgroup", { name: "HAM" });
+    expect(behindVer).toHaveTextContent("Lap 1");
+    expect(behindHam).toHaveTextContent("Lap 2");
+    expect(within(behindHam).getByRole("img", { name: "Interval trend behind HAM" })).toHaveTextContent("Lap 2: 2.000 seconds");
+    expect(within(behindVer).getByRole("img", { name: "Interval trend behind VER" })).toHaveTextContent("Lap 1: 2.000 seconds");
+    expect(within(dialog).queryByRole("rowgroup", { name: "Lap 1" })).not.toBeInTheDocument();
+    expect(visibleText(behindVer, "VER").previousElementSibling).toHaveStyle({ background: "#3671C6" });
+    expect(visibleText(behindHam, "HAM").previousElementSibling).toHaveStyle({ background: "#00D2BE" });
 
     rerender(<LiveTiming {...props} drivers={drivers} />);
-    expect(visibleText(secondLap, "44").previousElementSibling).toHaveStyle({ background: "#888888" });
+    const unknownName = within(dialog).getByRole("rowgroup", { name: "44" });
+    expect(visibleText(unknownName, "44").previousElementSibling).toHaveStyle({ background: "#888888" });
     rerender(<LiveTiming {...props} positions={[]} />);
-    const reference = within(secondLap).getAllByRole("cell")[0]!;
-    expect(reference).toHaveTextContent("—");
-    expect(reference.querySelector("[aria-hidden]")).not.toBeInTheDocument();
+    const unknown = within(dialog).getByRole("rowgroup", { name: "Unknown ahead" });
+    expect(unknown).toHaveTextContent("—");
+    expect(unknown).toHaveTextContent("Lap 1");
+    expect(unknown).toHaveTextContent("Lap 2");
+    expect(unknown.querySelector("[aria-hidden]")).not.toBeInTheDocument();
   });
 
   it("adds a gap/interval trend with elapsed pit and safety-car annotations above the table", () => {

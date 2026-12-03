@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { TimingHistoryChart } from "./TimingHistoryChart";
 
 describe("TimingHistoryChart", () => {
@@ -105,5 +105,45 @@ describe("TimingHistoryChart", () => {
     render(<TimingHistoryChart label="Lap time" firstLap={1} lastLap={3} series={[]} />);
     expect(screen.getByText("No valid lap times to chart.")).toBeInTheDocument();
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
+  });
+
+  it("shows the nearest lap time while hovering and hides it on leave", () => {
+    render(
+      <TimingHistoryChart label="S1" firstLap={1} lastLap={2} bestLap={2}
+        previousBestLaps={new Set([1])}
+        series={[[{ lap: 1, seconds: 20 }, { lap: 2, seconds: 19 }]]} />,
+    );
+    const chart = screen.getByRole("img", { name: "S1 trend by lap" });
+    chart.getBoundingClientRect = () => ({
+      x: 0, y: 0, left: 0, top: 0, right: 360, bottom: 160, width: 360, height: 160, toJSON: () => ({}),
+    });
+    fireEvent.pointerMove(chart, { clientX: 70, clientY: 40 });
+    const first = screen.getByRole("tooltip");
+    expect(first).toHaveTextContent("Lap 1");
+    expect(first).toHaveTextContent("20:000 · Previous PB");
+    fireEvent.pointerMove(chart, { clientX: 348, clientY: 40 });
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Lap 2");
+    expect(screen.getByRole("tooltip")).toHaveTextContent("19:000 · PB");
+    fireEvent.pointerLeave(chart);
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+  });
+
+  it("marks an out lap without adding it to the pace line and shows its time", () => {
+    render(
+      <TimingHistoryChart label="Lap time" firstLap={1} lastLap={3}
+        series={[[{ lap: 1, seconds: 90 }, { lap: 3, seconds: 88 }]]}
+        outLaps={[{ lap: 2, seconds: 108 }]}
+      />,
+    );
+    const chart = screen.getByRole("img", { name: "Lap time trend by lap" });
+    expect(within(chart).getByText("OL", { selector: "text" })).toBeInTheDocument();
+    expect(within(chart).getByText("Out lap · Lap 2 · 1:48:000", { selector: "title" })).toBeInTheDocument();
+    expect(chart.querySelectorAll("circle")).toHaveLength(2);
+    chart.getBoundingClientRect = () => ({
+      x: 0, y: 0, left: 0, top: 0, right: 360, bottom: 160, width: 360, height: 160, toJSON: () => ({}),
+    });
+    fireEvent.pointerMove(chart, { clientX: 209, clientY: 80 });
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Lap 2");
+    expect(screen.getByRole("tooltip")).toHaveTextContent("1:48:000 · Out lap");
   });
 });
