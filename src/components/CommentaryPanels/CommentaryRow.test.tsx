@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { CommentaryRow } from "./CommentaryRow";
+import { SAMPLE_DRIVER } from "../../../.storybook/fixtures";
+import { CommentaryDriver, CommentaryRow } from "./CommentaryRow";
 
 describe("CommentaryRow", () => {
   it("renders time, badge, title, meta and a jump button", () => {
@@ -47,5 +48,26 @@ describe("CommentaryRow", () => {
     expect(row).toHaveClass("opacity-50");
     fireEvent.click(screen.getByText("VER takes the lead"));
     expect(onJump).toHaveBeenCalledWith(5_000);
+  });
+
+  it("shows a driver profile and falls back when the photo or driver is missing", () => {
+    const driver = { ...SAMPLE_DRIVER, team_colour: "3671C6", headshot_url: "https://example.test/driver.png" };
+    const { rerender } = render(
+      <CommentaryDriver driver={driver} driverNumber={7} showName showProfile />,
+    );
+
+    const photo = screen.getByRole("img", { name: "Alex Apex" });
+    expect(photo).toHaveAttribute("src", driver.headshot_url);
+    expect(photo.nextElementSibling).toHaveStyle({ background: "#3671C6" });
+    expect(screen.getByText("APE")).toBeInTheDocument();
+    expect(screen.getByText("Alex Apex")).toBeInTheDocument();
+
+    fireEvent.error(photo);
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+    expect(screen.getAllByText("APE").some((el) => !el.closest("[aria-hidden]"))).toBe(true);
+
+    rerender(<CommentaryDriver driverNumber={44} showProfile />);
+    const number = screen.getByText("44");
+    expect(number.previousElementSibling).toHaveStyle({ background: "#888888" });
   });
 });

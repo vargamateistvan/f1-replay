@@ -9,9 +9,8 @@ import { buildLapLookup, lapNumberAtMs } from "@/utils/lapLookup";
 import { isPracticeSession } from "@/utils/session";
 import {
   COMMENTARY_FEED_SCROLL_CLASS,
-  COMMENTARY_GROUP_CLASS,
+  COMMENTARY_FEED_GROUP_CLASS,
   COMMENTARY_GROUP_HEADER_CLASS,
-  COMMENTARY_GROUP_ITEMS_CLASS,
   COMMENTARY_PRIMARY_BUTTON_CLASS,
   COMMENTARY_TOOLBAR_CLASS,
   commentaryGroupLabel,
@@ -395,12 +394,12 @@ export function RaceChapters({
         {chapterGroups.map((group, groupIndex) => (
           <div
             key={`${group.lapNumber ?? "session"}-${groupIndex}`}
-            className={COMMENTARY_GROUP_CLASS}
+            className={COMMENTARY_FEED_GROUP_CLASS}
           >
             <div className={COMMENTARY_GROUP_HEADER_CLASS}>
               {commentaryGroupLabel(sessionType, group.lapNumber)}
             </div>
-            <div className={COMMENTARY_GROUP_ITEMS_CLASS}>
+            <div>
               {group.chapters.map((ch) => {
                 const snapshot =
                   ch.incidentWindowId !== null

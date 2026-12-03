@@ -1,21 +1,22 @@
 import { useMemo } from "react";
-import type { Lap } from "@/api/types";
+import type { Driver, Lap } from "@/api/types";
 import type { KeyMoment } from "@/components/KeyMoments/types";
 import { buildLapLookup, lapNumberAtMs } from "@/utils/lapLookup";
 import { isPracticeSession } from "@/utils/session";
 import {
   COMMENTARY_EMPTY_CLASS,
   COMMENTARY_FEED_SCROLL_CLASS,
-  COMMENTARY_GROUP_CLASS,
+  COMMENTARY_FEED_GROUP_CLASS,
   COMMENTARY_GROUP_HEADER_CLASS,
-  COMMENTARY_GROUP_ITEMS_CLASS,
   commentaryGroupLabel,
 } from "@/components/CommentaryPanels/commentaryList";
 import { CommentaryRow } from "@/components/CommentaryPanels/CommentaryRow";
 import { TOKEN_HEX } from "@/designTokens";
+import { TrackerDriverLabel } from "@/components/RaceChart/TrackerDriverLabel";
 
 interface Props {
   moments: KeyMoment[];
+  drivers?: Driver[];
   laps?: Lap[];
   sessionType?: string;
   sessionStartMs?: number;
@@ -47,6 +48,7 @@ const KIND_CONFIG: Record<
 
 export function KeyMoments({
   moments,
+  drivers = [],
   laps = [],
   sessionType,
   sessionStartMs = 0,
@@ -55,6 +57,10 @@ export function KeyMoments({
   onJump,
   phaseLookup = () => null,
 }: Readonly<Props>) {
+  const driverMap = useMemo(
+    () => new Map(drivers.map((driver) => [driver.driver_number, driver])),
+    [drivers],
+  );
   const visibleMoments = useMemo(
     () =>
       showAllItems
@@ -111,12 +117,12 @@ export function KeyMoments({
       {momentGroups.map((group, groupIndex) => (
         <div
           key={`${group.lapNumber ?? "session"}-${groupIndex}`}
-          className={COMMENTARY_GROUP_CLASS}
+          className={COMMENTARY_FEED_GROUP_CLASS}
         >
           <div className={COMMENTARY_GROUP_HEADER_CLASS}>
             {commentaryGroupLabel(sessionType, group.lapNumber)}
           </div>
-          <div className={COMMENTARY_GROUP_ITEMS_CLASS}>
+          <div>
             {group.moments.map((m, i) => {
               const cfg = KIND_CONFIG[m.kind];
               return (
@@ -132,13 +138,23 @@ export function KeyMoments({
                   accent={cfg.badgeBg}
                   upcoming={m.ms > sessionTimeMs}
                   title={
-                    <span
-                      style={
-                        m.kind === "lead_change" ? { color: m.color } : undefined
-                      }
-                    >
-                      {m.label}
-                    </span>
+                    m.driverNumber !== undefined ? (
+                      <span className="inline-flex max-w-full align-middle">
+                        <TrackerDriverLabel
+                          driver={driverMap.get(m.driverNumber)}
+                          driverNumber={m.driverNumber}
+                          label={m.label}
+                        />
+                      </span>
+                    ) : (
+                      <span
+                        style={
+                          m.kind === "lead_change" ? { color: m.color } : undefined
+                        }
+                      >
+                        {m.label}
+                      </span>
+                    )
                   }
                   meta={
                     m.sublabel ? (

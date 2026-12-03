@@ -10,9 +10,8 @@ import {
   COMMENTARY_BUTTON_CLASS,
   COMMENTARY_EMPTY_CLASS,
   COMMENTARY_FEED_SCROLL_CLASS,
-  COMMENTARY_GROUP_CLASS,
+  COMMENTARY_FEED_GROUP_CLASS,
   COMMENTARY_GROUP_HEADER_CLASS,
-  COMMENTARY_GROUP_ITEMS_CLASS,
   commentaryGroupLabel,
 } from "@/components/CommentaryPanels/commentaryList";
 import {
@@ -157,12 +156,12 @@ export function OvertakeFeed({
       {lapGroups.map((group, groupIndex) => (
         <div
           key={`${group.lapNumber ?? "session"}-${groupIndex}`}
-          className={COMMENTARY_GROUP_CLASS}
+          className={COMMENTARY_FEED_GROUP_CLASS}
         >
           <div className={COMMENTARY_GROUP_HEADER_CLASS}>
             {commentaryGroupLabel(sessionType, group.lapNumber)}
           </div>
-          <div className={COMMENTARY_GROUP_ITEMS_CLASS}>
+          <div>
             {group.entries.map(({ entry: e, dateMs }) => {
               const over = driverByNumber.get(e.overtaking_driver_number);
               const under = driverByNumber.get(e.overtaken_driver_number);
@@ -179,11 +178,13 @@ export function OvertakeFeed({
                       <CommentaryDriver
                         driver={over}
                         driverNumber={e.overtaking_driver_number}
+                        showProfile
                       />{" "}
                       <span className="font-normal text-muted">passed</span>{" "}
                       <CommentaryDriver
                         driver={under}
                         driverNumber={e.overtaken_driver_number}
+                        showProfile
                       />
                     </>
                   }

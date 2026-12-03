@@ -107,7 +107,7 @@ describe("TeamRadio", () => {
       />,
     );
 
-    expect(screen.getByText("VER")).toBeInTheDocument();
+    expect(screen.getAllByText("VER").some((el) => !el.closest("[aria-hidden]"))).toBe(true);
     expect(screen.getAllByText("Lap 1").length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("button", { name: "Play" }));
     expect(screen.getByRole("button", { name: "Stop" })).toBeInTheDocument();

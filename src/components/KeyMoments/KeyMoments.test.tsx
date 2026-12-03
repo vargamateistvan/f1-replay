@@ -2,8 +2,36 @@ import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { KeyMoments } from "@/components/KeyMoments/KeyMoments";
 import type { Lap } from "@/api/types";
+import { SAMPLE_DRIVER } from "../../../.storybook/fixtures";
+import { buildKeyMoments } from "@/components/CommentaryPanels/keyMoments";
 
 describe("KeyMoments", () => {
+  it("shows driver profiles for generated moments and keeps the rows seekable", () => {
+    const driver = { ...SAMPLE_DRIVER, headshot_url: "https://example.test/driver.png" };
+    const moments = buildKeyMoments(
+      [{ ms: 0, num: 1, position: 1 }, { ms: 10_000, num: 7, position: 1 }],
+      [{
+        id: "fastest",
+        ms: 20_000,
+        kind: "fastest_lap",
+        priority: "low",
+        payload: { driverNumber: 44, lapNumber: 2, lapTime: 90 },
+      }], [], [driver], 0,
+    );
+    const onJump = vi.fn();
+    render(
+      <KeyMoments moments={moments} drivers={[driver]} sessionTimeMs={20_000} onJump={onJump} />,
+    );
+    const photo = screen.getByRole("img", { name: "Alex Apex" });
+    expect(photo.nextElementSibling).toHaveStyle({ background: `#${driver.team_colour}` });
+    fireEvent.click(screen.getByText("APE takes lead"));
+    expect(onJump).toHaveBeenCalledWith(10_000);
+    const fastest = screen.getByText("Fastest: 44");
+    expect(fastest.previousElementSibling).toHaveStyle({ background: "#888888" });
+    fireEvent.click(fastest);
+    expect(onJump).toHaveBeenCalledWith(20_000);
+  });
+
   it("covers empty state and jump interactions", () => {
     const onJump = vi.fn();
     const sessionStartMs = Date.parse("2024-01-01T00:00:00.000Z");

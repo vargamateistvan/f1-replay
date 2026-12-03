@@ -14,6 +14,7 @@ import {
   COMMENTARY_EMPTY_CLASS,
   COMMENTARY_FEED_SCROLL_CLASS,
   COMMENTARY_GROUP_CLASS,
+  COMMENTARY_FEED_GROUP_CLASS,
   COMMENTARY_GROUP_HEADER_CLASS,
   COMMENTARY_GROUP_ITEMS_CLASS,
   COMMENTARY_META_CLASS,
@@ -184,14 +185,14 @@ export function PitFeed({
       {lapGroups.map((group, groupIndex) => (
         <div
           key={`${group.lapNumber ?? "session"}-${groupIndex}`}
-          className={embedded ? "" : COMMENTARY_GROUP_CLASS}
+          className={embedded ? "" : compact ? COMMENTARY_GROUP_CLASS : COMMENTARY_FEED_GROUP_CLASS}
         >
           {showLapHeaders && (
             <div className={COMMENTARY_GROUP_HEADER_CLASS}>
               {commentaryGroupLabel(sessionType, group.lapNumber)}
             </div>
           )}
-          <div className={COMMENTARY_GROUP_ITEMS_CLASS}>
+          <div className={embedded || compact ? COMMENTARY_GROUP_ITEMS_CLASS : undefined}>
             {group.entries.map(({ entry, dateMs }, idx) => {
               const driver = driverByNumber.get(entry.driver_number);
               const color = teamColor(driver?.team_colour);
@@ -215,6 +216,7 @@ export function PitFeed({
                       driver={driver}
                       driverNumber={entry.driver_number}
                       showName
+                      showProfile={!compact}
                     />
                   }
                   meta={

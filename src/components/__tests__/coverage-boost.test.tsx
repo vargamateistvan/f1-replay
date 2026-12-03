@@ -840,7 +840,7 @@ describe("component coverage boost", () => {
     );
 
     expect(screen.getAllByText("VER").length).toBeGreaterThan(0);
-    expect(screen.getByText("LEC")).toBeInTheDocument();
+    expect(screen.getAllByText("LEC").some((el) => !el.closest("[aria-hidden]"))).toBe(true);
     expect(screen.getByText("for P2")).toBeInTheDocument();
     expect(screen.queryByText("for Pnull")).not.toBeInTheDocument();
 

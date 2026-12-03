@@ -30,6 +30,7 @@ function collectLeadChangeMoments(
       moments.push({
         ms: ev.ms,
         kind: "lead_change",
+        driverNumber: ev.num,
         label: `${d?.name_acronym ?? ev.num} takes lead`,
         color: teamColor(d?.team_colour),
       });
@@ -54,6 +55,7 @@ function collectFastestLapMoments(
     moments.push({
       ms: ev.ms,
       kind: "fastest_lap",
+      driverNumber: payload.driverNumber,
       label: `Fastest: ${d?.name_acronym ?? payload.driverNumber}`,
       sublabel: formatTimeSeconds(payload.lapTime) ?? "—",
       color: TOKEN_HEX.purple,

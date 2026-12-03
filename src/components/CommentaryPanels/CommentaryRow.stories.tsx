@@ -42,7 +42,7 @@ export const PitStop: Story = {
   args: {
     badge: { label: "Pit", className: "border-blue-line bg-blue-tint text-blue-fg" },
     accent: TOKEN_HEX.blue,
-    title: <><CommentaryDriver driver={SAMPLE_DRIVER} driverNumber={SAMPLE_DRIVER.driver_number} showName /> pits for hard tyres</>,
+    title: <><CommentaryDriver driver={SAMPLE_DRIVER} driverNumber={SAMPLE_DRIVER.driver_number} showName showProfile /> pits for hard tyres</>,
     meta: "Lap 18 · Stop 2.4s",
     jumpLabel: "pit stop",
     children: <span className="mt-2 block"><TyreChange off={{ compound: "SOFT", age: 18 }} on={{ compound: "HARD", age: 0 }} /></span>,

@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
 import type { Driver } from "@/api/types";
 import { teamColor } from "@/utils/color";
+import { TrackerDriverLabel } from "@/components/RaceChart/TrackerDriverLabel";
 import {
   COMMENTARY_ACCENT_CLASS,
   COMMENTARY_BADGE_CLASS,
@@ -79,8 +80,9 @@ export function CommentaryRow({
     compact
       ? "group/commentary relative flex items-start gap-2 py-1.5 pl-3 pr-2 text-left transition-colors hover:bg-fg/[0.04]"
       : COMMENTARY_ROW_CLASS,
+    !compact && !active && !className ? "even:bg-fg/[0.02]" : "",
     rowClickable ? "w-full cursor-pointer" : "",
-    active ? "bg-fg/[0.04]" : "",
+    active ? "bg-panel" : "",
     upcoming ? "opacity-50" : "",
     className,
   ].join(" ");
@@ -175,20 +177,27 @@ const COMPACT_TITLE_CLASS_BY_LINES = {
   all: "text-caption font-semibold leading-3 text-fg/90",
 } as const;
 
-/** Team-coloured driver code, optionally followed by the muted full name. */
+/** Driver code, optionally with a profile and muted full name. */
 export function CommentaryDriver({
   driver,
   driverNumber,
   showName = false,
-}: Readonly<{ driver?: Driver; driverNumber: number; showName?: boolean }>) {
+  showProfile = false,
+}: Readonly<{ driver?: Driver; driverNumber: number; showName?: boolean; showProfile?: boolean }>) {
   return (
     <>
-      <span
-        className="font-black tracking-wide"
-        style={{ color: teamColor(driver?.team_colour) }}
-      >
-        {driver?.name_acronym ?? driverNumber}
-      </span>
+      {showProfile ? (
+        <span className="inline-flex max-w-full align-middle">
+          <TrackerDriverLabel driver={driver} driverNumber={driverNumber} />
+        </span>
+      ) : (
+        <span
+          className="font-black tracking-wide"
+          style={{ color: teamColor(driver?.team_colour) }}
+        >
+          {driver?.name_acronym ?? driverNumber}
+        </span>
+      )}
       {showName && driver?.full_name && (
         <span className="ml-1.5 font-normal text-muted">{driver.full_name}</span>
       )}

@@ -228,6 +228,7 @@ function renderCommentaryTabContent(ctx: RenderContext): ReactNode {
         <Suspense fallback={<PanelFallback />}>
           <KeyMoments
             moments={ctx.keyMoments}
+            drivers={ctx.drivers}
             sessionType={ctx.sessionType}
             laps={ctx.laps}
             sessionStartMs={ctx.sessionStartMs}

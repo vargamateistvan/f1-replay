@@ -12,9 +12,8 @@ import {
   COMMENTARY_BUTTON_CLASS,
   COMMENTARY_EMPTY_CLASS,
   COMMENTARY_FEED_SCROLL_CLASS,
-  COMMENTARY_GROUP_CLASS,
+  COMMENTARY_FEED_GROUP_CLASS,
   COMMENTARY_GROUP_HEADER_CLASS,
-  COMMENTARY_GROUP_ITEMS_CLASS,
   commentaryGroupLabel,
 } from "@/components/CommentaryPanels/commentaryList";
 import {
@@ -174,12 +173,12 @@ export function TeamRadioFeed({
       {lapGroups.map((group, groupIndex) => (
         <div
           key={`${group.lapNumber ?? "session"}-${groupIndex}`}
-          className={COMMENTARY_GROUP_CLASS}
+          className={COMMENTARY_FEED_GROUP_CLASS}
         >
           <div className={COMMENTARY_GROUP_HEADER_CLASS}>
             {commentaryGroupLabel(sessionType, group.lapNumber)}
           </div>
-          <div className={COMMENTARY_GROUP_ITEMS_CLASS}>
+          <div>
             {group.entries.map(({ entry: e, dateMs: entryMs }) => (
               <RadioRow
                 key={`${e.driver_number}-${e.date}-${e.recording_url}`}
@@ -249,6 +248,7 @@ function RadioRow({
           driver={driver}
           driverNumber={e.driver_number}
           showName
+          showProfile
         />
       }
       meta={hasAudio ? undefined : <span>No audio</span>}

@@ -1,10 +1,11 @@
 import { buttonClass } from "@/components/Button/buttonClass";
-// Commentary feed styling, aligned with the Settings / Catch-up design language:
-// square edges, panel-coloured dividers, a thin left accent per row, mono times.
+import { TRACKER_ROW, TRACKER_TOOLBAR } from "@/components/RaceChart/trackerTable";
 
-export const COMMENTARY_FEED_SCROLL_CLASS = "panel-scroll px-2 pb-2 space-y-2";
+export const COMMENTARY_FEED_SCROLL_CLASS = "panel-scroll pb-2";
 
 export const COMMENTARY_GROUP_CLASS = "relative border border-panel/60 bg-surface";
+
+export const COMMENTARY_FEED_GROUP_CLASS = "relative bg-surface";
 
 export const COMMENTARY_GROUP_HEADER_CLASS =
   "sticky top-0 z-10 flex items-center gap-2 border-b border-panel/60 bg-track/95 px-3 py-1 text-tiny font-bold uppercase leading-none tracking-wider text-fg select-none";
@@ -12,7 +13,7 @@ export const COMMENTARY_GROUP_HEADER_CLASS =
 export const COMMENTARY_GROUP_ITEMS_CLASS = "divide-y divide-panel/60";
 
 export const COMMENTARY_ROW_CLASS =
-  "group/commentary relative flex items-start gap-3 py-2.5 pl-4 pr-3 text-left transition-colors hover:bg-fg/[0.04]";
+  `group/commentary relative flex min-h-[30px] items-start gap-3 py-1.5 pl-4 pr-3 text-left ${TRACKER_ROW} hover:bg-fg/[0.06]`;
 
 /** Left accent strip; colour (or flag pattern) comes from an inline style. */
 export const COMMENTARY_ACCENT_CLASS = "absolute inset-y-0 left-0 w-0.5";
@@ -37,7 +38,7 @@ export const COMMENTARY_PRIMARY_BUTTON_CLASS = buttonClass("primary", "sm");
 
 /** Filter / search strip above a feed. */
 export const COMMENTARY_TOOLBAR_CLASS =
-  "flex flex-wrap items-center gap-1.5 border border-panel bg-surface px-2 py-2";
+  `${TRACKER_TOOLBAR} flex-wrap gap-1.5`;
 
 export const COMMENTARY_SEARCH_CLASS =
   "h-7 w-28 min-w-0 border border-panel bg-track px-2 text-small text-fg placeholder:text-muted outline-none transition-colors focus:border-f1red/70 sm:w-32";

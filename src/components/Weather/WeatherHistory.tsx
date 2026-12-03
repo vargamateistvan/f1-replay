@@ -21,6 +21,7 @@ import {
 } from "@/utils/units";
 import { WeatherPanel } from "./WeatherPanel";
 import { TOKEN_HEX } from "@/designTokens";
+import { TRACKER_TOOLBAR_LABEL } from "@/components/RaceChart/trackerTable";
 
 type Props = Readonly<{
   entries: Weather[];
@@ -137,7 +138,7 @@ export function WeatherHistory({
                 className="min-w-0 border border-panel bg-track p-3"
               >
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-caption font-bold uppercase tracking-wider text-fg">
+                  <h3 className={TRACKER_TOOLBAR_LABEL}>
                     {chart.title}{" "}
                     <span className="text-muted">({chart.unit})</span>
                   </h3>

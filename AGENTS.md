@@ -79,7 +79,7 @@ On phones, the Timing, Tyre Strategy and Tyre Deg table headers follow page scro
 
 Tracker tabs share the Timing look from `components/RaceChart/trackerTable.ts` (header cells, toolbar, 30px rows, zebra/selected `trackerRowBackground`, position style), `TrackerDriverLabel` (headshot, team bar, acronym) and `TrackerEmptyState`. Strategy, Deg, Laps and Gap render directly on the page without a duplicate panel title; the phone tab is labelled Laps like desktop.
 
-The Commentary view starts with its feed tabs, without a session information strip; its lap status and Elapsed/All control remain below the tabs.
+The Commentary view starts with its feed tabs, without a session information strip; its lap status and Elapsed/All control remain below the tabs. Feed groups, rows and toolbars use the Timing look, with grey backgrounds, compact variable-height event rows and preserved lap labels; driver-specific entries show headshots and team-colour bars, and weather chart captions share the tracker toolbar typography.
 
 Commentary's Race Control feed always includes every driver, regardless of the tracker selection. Only its category chips, search, Elapsed/All mode and older-message pagination restrict the feed; driver-specific messages remain available in driver-event hover dialogs.
 

@@ -15,9 +15,8 @@ import {
   COMMENTARY_BUTTON_CLASS,
   COMMENTARY_EMPTY_CLASS,
   COMMENTARY_FEED_SCROLL_CLASS,
-  COMMENTARY_GROUP_CLASS,
+  COMMENTARY_FEED_GROUP_CLASS,
   COMMENTARY_GROUP_HEADER_CLASS,
-  COMMENTARY_GROUP_ITEMS_CLASS,
   COMMENTARY_SEARCH_CLASS,
   COMMENTARY_TOOLBAR_CLASS,
   commentaryGroupLabel,
@@ -309,7 +308,7 @@ export function RaceControlFeed({
       </div>
 
       {/* ── Lap-grouped feed ───────────────────────────────────── */}
-      <div className="space-y-2">
+      <div>
         {visibleLapGroups.length === 0 && (
           <div className={`border border-panel bg-surface ${COMMENTARY_EMPTY_CLASS}`}>
             {sessionStartMs ? "No events match filters" : "Select a session"}
@@ -319,14 +318,14 @@ export function RaceControlFeed({
           return (
             <div
               key={`${group.lapNumber ?? "session"}-${groupIndex}`}
-              className={COMMENTARY_GROUP_CLASS}
+              className={COMMENTARY_FEED_GROUP_CLASS}
             >
               {/* Lap/phase header */}
               <div className={COMMENTARY_GROUP_HEADER_CLASS}>
                 {commentaryGroupLabel(sessionType, group.lapNumber)}
               </div>
               {/* Events in this lap/phase — reverse so newest is first within the group */}
-              <div className={COMMENTARY_GROUP_ITEMS_CLASS}>
+              <div>
                 {[...group.events].reverse().map((e) => {
                   const isPenaltyEntry = e.kind === "penalty";
                   const eventDriver =
@@ -353,11 +352,12 @@ export function RaceControlFeed({
                       }
                       title={
                         <>
-                          {eventDriver && (
+                          {e.driverNumber !== null && (
                             <span className="mr-1.5">
                               <CommentaryDriver
-                                driver={eventDriver}
-                                driverNumber={eventDriver.driver_number}
+                                driver={eventDriver ?? undefined}
+                                driverNumber={e.driverNumber}
+                                showProfile
                               />
                             </span>
                           )}
