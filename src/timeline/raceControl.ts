@@ -235,6 +235,16 @@ function isFlagStateClear(entry: RaceControl): boolean {
  * the substring "RED FLAG", so a plain `includes` check turns the end of every
  * session into a red flag.
  */
+/**
+ * Lap deletions and penalties quote the flag that caused them ("DELETED -
+ * DOUBLE YELLOW AT TURN 11"). They are not a flag change. Treating them as
+ * one paints the whole track yellow, and a later sector clear never removes
+ * that track-wide state.
+ */
+function isRetrospectiveFlagMention(message: string): boolean {
+  return /\b(?:DELETED|REINSTATED|PENALTY|INFRINGEMENT)\b/.test(message);
+}
+
 function stateFlagKeyFor(entry: RaceControl): string | null {
   const message = (entry.message ?? "").toUpperCase();
   // "SAFETY CAR LIGHTS ON" is the car arming its lights, not a deployment.
@@ -242,6 +252,8 @@ function stateFlagKeyFor(entry: RaceControl): string | null {
 
   const flagKey = toFlagKey(entry.flag);
   if (flagKey) return flagKey;
+
+  if (isRetrospectiveFlagMention(message)) return null;
 
   // Only reached when OpenF1 leaves the flag field empty, which it does for
   // SafetyCar-category rows and some older seasons.

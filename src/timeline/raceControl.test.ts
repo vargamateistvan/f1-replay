@@ -498,6 +498,43 @@ describe("deriveTrackFlagState", () => {
     expect(state).toBeNull();
   });
 
+  it("does not keep a yellow from a lap deletion that quotes a double yellow", () => {
+    // Abu Dhabi 2026 FP2: sector 24 is cleared, then a deletion cites the
+    // double yellow. That row has no flag or scope, so it must not repaint
+    // the track or the playback bar.
+    const entries = [
+      rc({
+        date: iso(10),
+        flag: "DOUBLE YELLOW",
+        scope: "Sector",
+        sector: 24,
+        message: "DOUBLE YELLOW IN TRACK SECTOR 24",
+      }),
+      rc({
+        date: iso(12),
+        flag: "CLEAR",
+        scope: "Sector",
+        sector: 24,
+        message: "CLEAR IN TRACK SECTOR 24",
+      }),
+      rc({
+        date: iso(20),
+        category: "Other",
+        scope: null,
+        flag: null,
+        message:
+          "CAR 51 (CAM) TIME 2:40.878 DELETED - DOUBLE YELLOW AT TURN 11 LAP 8 17:13:25",
+      }),
+    ];
+
+    expect(deriveTrackFlagState(entries, START, START + 40_000)).toBeNull();
+    expect(buildTrackStatusSegments(entries, START, 40_000)).toEqual([
+      { startMs: 0, endMs: 10_000, status: "GREEN" },
+      { startMs: 10_000, endMs: 12_000, status: "DOUBLE_YELLOW" },
+      { startMs: 12_000, endMs: 40_000, status: "GREEN" },
+    ]);
+  });
+
   it("captures RED flag as globalFlag", () => {
     const state = deriveTrackFlagState(
       [
