@@ -1,6 +1,6 @@
 # F1 Replay — Agent Documentation
 
-> Last updated: 2026-12-03
+> Last updated: 2026-12-04
 > The single source of truth for agents. Provides concise, agent-readable architecture notes, conventions, and guardrails. `docs/` holds mostly historical plans — see Section 12 before trusting one.
 
 ---
@@ -117,7 +117,7 @@ Driver-event dialogs have catch-up-style counted `Chip` filters for race control
 
 Race-control hover dialogs have counted `Chip` filters for Flags (including safety cars), Incidents (penalties/investigations), Session, DRS and Other. `RACE_CONTROL_FILTER_GROUPS` in `constants.ts` also supplies the full race-control feed's groups. Only groups with elapsed messages appear; filters and counts never expose future events. All groups start selected on each opening, with local choices retained across new messages and seeks while open or pinned. At least one available group stays selected when toggling; seeking before selected types shows an explicit recoverable empty state. Filtering removes empty lap headers without changing the ticker or its seek action.
 
-`RadioAudio/RadioPlayback.tsx` provides the shared Play/Stop button, progress fill and `RadioAudio` lifecycle for Team Radio, catch-up summaries and driver-event dialogs.
+`RadioAudio/RadioPlayback.tsx` provides the shared Play/Stop button (quiet commentary control; idle shows the play icon and label, playback replaces them with the sound-wave meter) and `RadioAudio` lifecycle for Team Radio, catch-up summaries, driver-event dialogs and radio toasts. Bar heights live in `RADIO_WAVE_BAR_HEIGHTS`.
 
 Pit-history dialogs receive the same playhead-limited undercut/overcut battles as the elapsed pit commentary feed, even when that tab is closed or commentary is in All mode. Verdicts stay pending until resolved at the playhead.
 
