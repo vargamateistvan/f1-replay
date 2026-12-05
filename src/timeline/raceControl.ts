@@ -281,6 +281,9 @@ function resolveFlagKeyFromRaceControlEntry(entry: RaceControl): string | null {
   if (safetyPhase === "safety_car_start") return "SAFETY_CAR";
   if (safetyPhase === "vsc_start") return "VIRTUAL_SC";
 
+  // Lap deletions and steward decisions quote the flag in play; they are not deployments.
+  if (isRetrospectiveFlagMention(message)) return null;
+
   // OpenF1 can leave `flag` empty while still sending a structured flag message.
   const isYellowFlagPenaltyMessage =
     message.includes("YELLOW FLAG INFRINGEMENT") ||

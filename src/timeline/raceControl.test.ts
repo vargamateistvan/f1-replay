@@ -498,6 +498,33 @@ describe("deriveTrackFlagState", () => {
     expect(state).toBeNull();
   });
 
+  it("does not treat red-flag infringement steward messages as a red flag deployment", () => {
+    const events = normalizeRaceControl(
+      [
+        rc({
+          date: iso(10),
+          category: "Other",
+          message:
+            "TURN 5 INCIDENT INVOLVING CAR 12 (ANT) NOTED - RED FLAG INFRINGEMENT (18:31:03)",
+        }),
+        rc({
+          date: iso(20),
+          category: "Other",
+          message:
+            "FIA STEWARDS: TURN 5 INCIDENT INVOLVING CAR 12 (ANT) REVIEWED NO FURTHER INVESTIGATION - RED FLAG INFRINGEMENT (18:31:03)",
+        }),
+      ],
+      START,
+    );
+
+    expect(events).toHaveLength(2);
+    expect(events[0]?.flag).toBeNull();
+    expect(events[0]?.kind).toBe("investigation");
+    expect(events[0]?.title).toBe("Investigation");
+    expect(events[1]?.flag).toBeNull();
+    expect(events[1]?.kind).toBe("investigation");
+  });
+
   it("does not keep a yellow from a lap deletion that quotes a double yellow", () => {
     // Abu Dhabi 2026 FP2: sector 24 is cleared, then a deletion cites the
     // double yellow. That row has no flag or scope, so it must not repaint
