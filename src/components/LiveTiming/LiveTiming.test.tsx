@@ -660,7 +660,6 @@ describe("LiveTiming", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: /Play team radio/ }));
     expect(dialog.querySelector("audio")).toHaveAttribute("src", "https://example.com/radio.mp3");
     const stopButton = within(dialog).getByRole("button", { name: /Stop team radio/ });
-    expect(stopButton).toHaveTextContent("Stop");
     expect(stopButton).toHaveClass("w-[64px]");
     Object.defineProperty(dialog.querySelector("audio"), "duration", { configurable: true, value: 10 });
     dialog.querySelector("audio")!.currentTime = 5;

@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Play, Square } from "lucide-react";
 import type { ActiveToast } from "@/hooks/useEventToasts";
 import type { Driver } from "@/api/types";
 import { animateMotion, fadeUpMotion } from "@/lib/motion";
@@ -16,9 +15,9 @@ import { formatPitDuration } from "@/utils/pit";
 import { formatTimeSeconds } from "@/utils/time";
 import { formatBattleGain, pitBattleHeadline } from "@/utils/undercut";
 import { toSafeExternalUrl } from "@/utils/url";
-import { useAudioProgress } from "@/hooks/useAudioProgress";
 import { beep, getAudioContext } from "@/lib/audio";
-import { RadioAudio } from "@/components/RadioAudio";
+import { RadioPlayback } from "@/components/RadioAudio";
+import { COMMENTARY_BUTTON_CLASS } from "@/components/CommentaryPanels/commentaryList";
 import { TyreChange } from "@/components/TyreChange/TyreChange";
 
 interface Props {
@@ -363,7 +362,6 @@ function RadioToast({
   const color = teamColor(driver?.team_colour);
   const recordingUrl = toSafeExternalUrl(p.recordingUrl);
   const hasAudio = Boolean(recordingUrl);
-  const { progress, audioRef, onTimeUpdate } = useAudioProgress(playing);
 
   useEffect(() => {
     if (!hasAudio && playing) setPlaying(false);
@@ -388,42 +386,17 @@ function RadioToast({
           >
             {driver?.name_acronym ?? p.driverNumber}
           </span>
-          <button
-            onClick={() => hasAudio && setPlaying((v) => !v)}
-            disabled={!hasAudio}
-            style={{ touchAction: "manipulation" }}
-            className={`relative overflow-hidden text-tiny font-black uppercase tracking-widest px-2 py-1 rounded-sm transition-colors flex items-center gap-1 min-w-[64px] justify-center ${playing ? "bg-track text-fg" : "bg-panel text-muted hover:text-fg"}`}
-          >
-            {playing && (
-              <span
-                aria-hidden="true"
-                className="absolute inset-y-0 left-0 bg-f1red transition-[width] duration-150 ease-linear"
-                style={{ width: `${progress * 100}%` }}
-              />
-            )}
-            <span className="relative flex items-center gap-1">
-              {!hasAudio ? (
-                <>N/A</>
-              ) : playing ? (
-                <>
-                  <Square size={11} strokeWidth={2.4} aria-hidden="true" />{" "}
-                  Stop
-                </>
-              ) : (
-                <>
-                  <Play size={11} strokeWidth={2.4} aria-hidden="true" /> Play
-                </>
-              )}
-            </span>
-          </button>
-          {playing && recordingUrl && (
-            <RadioAudio
-              key={recordingUrl}
-              audioRef={audioRef}
+          {hasAudio && recordingUrl ? (
+            <RadioPlayback
               src={recordingUrl}
-              onTimeUpdate={onTimeUpdate}
+              playing={playing}
+              onToggle={() => setPlaying((value) => !value)}
               onEnded={() => setPlaying(false)}
             />
+          ) : (
+            <button type="button" disabled className={COMMENTARY_BUTTON_CLASS}>
+              N/A
+            </button>
           )}
         </div>
       </div>

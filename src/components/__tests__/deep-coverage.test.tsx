@@ -194,8 +194,8 @@ describe("deep component coverage", () => {
     expect(screen.getByText("Fastest Lap")).toBeInTheDocument();
     expect(screen.getByText("Pit · L15")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByText("Play"));
-    expect(screen.getByText("Stop")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Play" }));
+    expect(screen.getByRole("button", { name: "Stop" })).toBeInTheDocument();
 
     fireEvent.click(screen.getAllByLabelText("Dismiss")[0]!);
     expect(dismiss).toHaveBeenCalled();
@@ -248,10 +248,10 @@ describe("deep component coverage", () => {
       />,
     );
 
-    fireEvent.click(screen.getByText("Play"));
-    expect(screen.getByText("Stop")).toBeInTheDocument();
-    fireEvent.click(screen.getByText("Stop"));
-    expect(screen.getByText("Play")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Play" }));
+    expect(screen.getByRole("button", { name: "Stop" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Stop" }));
+    expect(screen.getByRole("button", { name: "Play" })).toBeInTheDocument();
   });
 
   it("covers RaceChapters filters, snapshot details, and actions", () => {

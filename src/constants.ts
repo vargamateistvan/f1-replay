@@ -740,6 +740,9 @@ export const START_LIGHT_SOUND_URL = `${import.meta.env.BASE_URL}sounds/start-li
 // chime's main beep has played; its fading tail runs underneath.
 export const RADIO_INTRO_SOUND_URL = `${import.meta.env.BASE_URL}sounds/radio-intro.mp3`;
 export const RADIO_INTRO_LEAD_MS = 600;
+// Bar heights (px) for the team-radio play button's sunken meter. Playback
+// colours them from the left; the shape stays a waveform.
+export const RADIO_WAVE_BAR_HEIGHTS = [3, 6, 9, 12, 7, 10, 4, 8, 11, 5, 9, 6, 3, 7, 10, 4] as const;
 
 // ── API rate limiting ───────────────────────────────────────────────────────--
 // OpenF1 free tier: 3 req/s and 30 req/min.

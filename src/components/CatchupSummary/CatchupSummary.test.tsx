@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { CatchupSummary } from "@/components/CatchupSummary/CatchupSummary";
 import type { Driver } from "@/api/types";
+import { RADIO_WAVE_BAR_HEIGHTS } from "@/constants";
 import { useSettings } from "@/stores/settings";
 import type { CatchupSummary as CatchupSummaryData } from "@/hooks/useCatchupSummary";
 
@@ -190,6 +191,7 @@ describe("CatchupSummary", () => {
     const fill = stopButton.querySelector("[data-progress]") as HTMLElement;
     expect(fill).toHaveAttribute("data-progress", "50");
     expect(fill).toHaveStyle({ width: "50%" });
+    expect(fill.querySelectorAll(".rounded-sm")).toHaveLength(RADIO_WAVE_BAR_HEIGHTS.length);
   });
 });
 
