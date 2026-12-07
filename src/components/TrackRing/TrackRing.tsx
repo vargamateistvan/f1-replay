@@ -131,6 +131,7 @@ interface Props {
   readonly sharedAllDriverWindow?: boolean;
   readonly telemetryEnabled?: boolean;
   readonly raceLeader?: Driver | null;
+  readonly fiaStewardsMessage?: string | null;
   /** Session-relative ms of race start; drives the start-lights badge. */
   readonly lightsOutMs?: number | null;
   readonly showTrackScreenshot?: boolean;
@@ -203,6 +204,7 @@ export function TrackRing({
   sharedAllDriverWindow = false,
   telemetryEnabled = true,
   raceLeader = null,
+  fiaStewardsMessage = null,
   lightsOutMs = null,
   showTrackScreenshot = true,
   lapLabel = null,
@@ -248,6 +250,7 @@ export function TrackRing({
   const showNumberInside = useSettings((s) => s.mapShowDriverNumberInside);
   const showCornerNumbers = useSettings((s) => s.mapShowCornerNumbers);
   const mapShowRaceLeader = useSettings((s) => s.mapShowRaceLeader);
+  const mapShowFiaStewards = useSettings((s) => s.mapShowFiaStewards);
   const mapStartLightsSound = useSettings((s) => s.mapStartLightsSound);
   const mapShowClock = useSettings((s) => s.mapShowClock);
   const timeScale = useSettings((s) => s.mapRingTimeScale);
@@ -758,6 +761,7 @@ export function TrackRing({
     trackFlagState,
     timingSectorFlags,
     raceLeader: mapShowRaceLeader ? raceLeader : null,
+    fiaStewardsMessage: mapShowFiaStewards ? fiaStewardsMessage : null,
     lightMode,
   });
 

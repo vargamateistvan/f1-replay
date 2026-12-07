@@ -114,6 +114,7 @@ vi.mock("@/stores/settings", () => ({
     mapShowDriverAcronym: true,
     mapShowDriverNumberInside: false,
     mapShowRaceLeader: true,
+    mapShowFiaStewards: true,
     mapShowDriverHeatmap: true,
     mapRingShowPitWindowOutcomes: state.showRingPitOutcomes,
     mapView3dBattleGaps: true,

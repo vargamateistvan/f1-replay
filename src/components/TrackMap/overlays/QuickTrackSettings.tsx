@@ -47,6 +47,7 @@ const VIEW_GROUPS: Record<MapViewMode, readonly OptionGroup[]> = {
     { label: "Overlays", options: [
       ["mapShowDriverHud", "Focused driver HUD"],
       ["mapShowRaceLeader", "Race leader badge"],
+      ["mapShowFiaStewards", "FIA stewards badge"],
       ["mapShowWeather", "Weather readings"],
       ["mapShowSectorBox", "Sector status box"],
       ["mapShowPitNowWidget", "Pit now widget"],
@@ -78,6 +79,7 @@ const VIEW_GROUPS: Record<MapViewMode, readonly OptionGroup[]> = {
     { label: "Overlays", options: [
       ["mapShowDriverHud", "Focused driver HUD"],
       ["mapShowRaceLeader", "Race leader badge"],
+      ["mapShowFiaStewards", "FIA stewards badge"],
       ["mapShowWeather", "Weather readings"],
       ["mapShowSectorBox", "Sector status box"],
       ["mapShowPitNowWidget", "Pit now widget"],
@@ -120,6 +122,7 @@ const VIEW_GROUPS: Record<MapViewMode, readonly OptionGroup[]> = {
     { label: "Overlays", options: [
       ["mapShowDriverHud", "Focused driver HUD"],
       ["mapShowRaceLeader", "Race leader badge"],
+      ["mapShowFiaStewards", "FIA stewards badge"],
       ["mapShowWeather", "Weather readings"],
       ["mapShowPitNowWidget", "Pit now widget"],
       ["mapShowClock", "Track clock"],

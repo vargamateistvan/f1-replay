@@ -161,6 +161,7 @@ interface Props {
   readonly sharedAllDriverWindow?: boolean;
   readonly telemetryEnabled?: boolean;
   readonly raceLeader?: Driver | null;
+  readonly fiaStewardsMessage?: string | null;
   /** Session-relative ms of race start; drives the start-lights badge. */
   readonly lightsOutMs?: number | null;
   readonly showTrackScreenshot?: boolean;
@@ -212,6 +213,7 @@ export function TrackMap({
   showFocusedHud = true,
   focusedTelemetryOverlay,
   raceLeader = null,
+  fiaStewardsMessage = null,
   lightsOutMs = null,
   sharedAllDriverWindow = false,
   telemetryEnabled = true,
@@ -236,6 +238,7 @@ export function TrackMap({
   const mapShowSectorMarkers = useSettings((s) => s.mapShowSectorMarkers);
   const mapShowElevation = useSettings((s) => s.mapShowElevation);
   const mapShowRaceLeader = useSettings((s) => s.mapShowRaceLeader);
+  const mapShowFiaStewards = useSettings((s) => s.mapShowFiaStewards);
   const mapStartLightsSound = useSettings((s) => s.mapStartLightsSound);
   const mapShowClock = useSettings((s) => s.mapShowClock);
   const followFocused = useSettings((s) => s.mapFollowFocusedCar);
@@ -817,6 +820,7 @@ export function TrackMap({
     trackFlagState,
     timingSectorFlags,
     raceLeader: mapShowRaceLeader ? raceLeader : null,
+    fiaStewardsMessage: mapShowFiaStewards ? fiaStewardsMessage : null,
     lightMode,
   });
 

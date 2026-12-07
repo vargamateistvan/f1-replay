@@ -69,6 +69,7 @@ export function StatusBadges({ badges, positioned = true }: { badges: readonly S
               borderColor: badge.border,
               color: badge.text,
             }}
+            title={badge.fiaLogo ? badge.label : undefined}
           >
             {badge.driver && (
               <DriverHeadshot
@@ -78,7 +79,17 @@ export function StatusBadges({ badges, positioned = true }: { badges: readonly S
               />
             )}
             {badge.chequered && <ChequeredSwatch />}
-            <span>{badge.label}</span>
+            {badge.fiaLogo && (
+              <img
+                src="/fia-logo.png"
+                alt=""
+                className="h-5 w-auto shrink-0"
+                draggable={false}
+              />
+            )}
+            <span className={badge.fiaLogo ? "max-w-[min(90vw,28rem)] truncate" : undefined}>
+              {badge.label}
+            </span>
             {badge.chequered && <ChequeredSwatch />}
           </div>
         ),

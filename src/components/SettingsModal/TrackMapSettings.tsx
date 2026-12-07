@@ -500,6 +500,11 @@ export function TrackMapSettings({
           "Selected-driver speed, gear, RPM, throttle and brake in a map widget. On phones it appears below the map",
         )}
         {row("mapShowRaceLeader", "Race leader badge", "Show the P1 race leader badge with headshot")}
+        {row(
+          "mapShowFiaStewards",
+          "FIA stewards badge",
+          "Brief banner with the FIA mark when stewards race-control messages arrive",
+        )}
         {row("mapShowWeather", "Weather readings", "Weather panel on the map")}
         {!is3d && row("mapShowSectorBox", "Sector status box", "S1/S2/S3 flag chips next to the compass")}
         {row(

@@ -12,6 +12,7 @@ function input(overrides: Partial<StatusBadgeInput> = {}): StatusBadgeInput {
     trackFlagState: null,
     timingSectorFlags: { ...noSectorFlags },
     raceLeader: null,
+    fiaStewardsMessage: null,
     lightMode: false,
     ...overrides,
   };
@@ -108,6 +109,25 @@ describe("buildStatusBadges", () => {
     expect(badges[1]).toMatchObject({
       label: "RACE LEADER: #44",
       driver: leader,
+    });
+  });
+
+  it("adds the FIA stewards badge after the race leader", () => {
+    const leader = {
+      driver_number: 1,
+      name_acronym: "VER",
+      team_colour: "3671C6",
+    } as unknown as Driver;
+    const badges = buildStatusBadges(
+      input({
+        raceLeader: leader,
+        fiaStewardsMessage: "PENALTY FOR CAR 41",
+      }),
+    );
+    expect(badges.map((b) => b.key)).toEqual(["race_leader", "fia_stewards"]);
+    expect(badges[1]).toMatchObject({
+      label: "PENALTY FOR CAR 41",
+      fiaLogo: true,
     });
   });
 });

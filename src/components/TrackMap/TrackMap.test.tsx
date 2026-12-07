@@ -93,6 +93,7 @@ vi.mock("@/stores/settings", () => ({
       mapShowDriverAcronym: true,
       mapShowDriverNumberInside: follow.numbers,
       mapShowRaceLeader: true,
+      mapShowFiaStewards: true,
       mapShowMarshalHeatmap: false,
       mapShowCornerNumbers: false,
       mapShowKerbs: follow.kerbs,
@@ -1117,6 +1118,26 @@ describe("TrackMap sector flag state rendering", () => {
     const img = screen.getByAltText("Max Verstappen");
     expect(img).toBeTruthy();
     expect(img.getAttribute("src")).toBe("https://example.com/ver.jpg");
+  });
+
+  it("renders the FIA stewards notification badge with logo and stripped text", () => {
+    vi.mocked(useTrackOutline).mockReturnValue(
+      mockTrackOutlineQueryResult(mockOutline),
+    );
+
+    render(
+      <TrackMap
+        sessionKey={1}
+        drivers={[mockDriver]}
+        locationData={mockLocationData}
+        sessionStartMs={0}
+        fiaStewardsMessage="PENALTY FOR CAR 41"
+      />,
+    );
+
+    expect(screen.getByText("PENALTY FOR CAR 41")).toBeTruthy();
+    const logo = document.querySelector('img[src="/fia-logo.png"]');
+    expect(logo).toBeTruthy();
   });
 
   it("opens full settings through the quick-settings gear", () => {

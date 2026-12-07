@@ -353,6 +353,7 @@ interface Props {
   readonly sharedAllDriverWindow?: boolean;
   readonly telemetryEnabled?: boolean;
   readonly raceLeader?: Driver | null;
+  readonly fiaStewardsMessage?: string | null;
   readonly lightsOutMs?: number | null;
   /** Auto-director inputs (races only); enables the "TV" camera mode. */
   readonly director?: DirectorData | null;
@@ -407,6 +408,7 @@ export function TrackMap3D({
   sharedAllDriverWindow = false,
   telemetryEnabled = true,
   raceLeader = null,
+  fiaStewardsMessage = null,
   lightsOutMs = null,
   director = null,
   battleGaps = null,
@@ -425,6 +427,7 @@ export function TrackMap3D({
   const metricSystem = useSettings((s) => s.metricSystem);
   const mapShowCornerNumbers = useSettings((s) => s.mapShowCornerNumbers);
   const mapShowRaceLeader = useSettings((s) => s.mapShowRaceLeader);
+  const mapShowFiaStewards = useSettings((s) => s.mapShowFiaStewards);
   const mapStartLightsSound = useSettings((s) => s.mapStartLightsSound);
   const mapShowClock = useSettings((s) => s.mapShowClock);
   const mapShowDriverAcronym = useSettings((s) => s.mapShowDriverAcronym);
@@ -1722,6 +1725,7 @@ export function TrackMap3D({
     trackFlagState,
     timingSectorFlags,
     raceLeader: mapShowRaceLeader ? raceLeader : null,
+    fiaStewardsMessage: mapShowFiaStewards ? fiaStewardsMessage : null,
     lightMode,
   });
 

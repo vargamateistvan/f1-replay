@@ -179,6 +179,7 @@ vi.mock("@/stores/settings", () => {
     mapShowDriverHud: true,
     mapShowSectorFlags: true,
     mapShowRaceLeader: true,
+    mapShowFiaStewards: true,
     mapShowWeather: true,
     leaderboardTelemetry: true,
     trackerTimingTelemetry: false,

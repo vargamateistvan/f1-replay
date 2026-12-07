@@ -110,6 +110,7 @@ import {
   DEFAULT_SESSION_MS,
   DEFAULT_YEAR,
   LIVE_HISTORY_RETENTION_MS,
+  FIA_STEWARDS_NOTIFICATION_MS,
   RACE_LEADER_NOTIFICATION_MS,
   START_LIGHTS_SEQUENCE_MS,
 } from "@/constants";
@@ -118,6 +119,10 @@ import {
   type MapViewMode,
   type SettingsTabId,
 } from "@/stores/settings";
+import {
+  activeFiaStewardsMessageAt,
+  buildFiaStewardsEvents,
+} from "@/utils/fiaStewards";
 import { deriveRetiredDrivers } from "@/utils/retirement";
 import { battlingFrom, latestIntervalSeconds } from "@/utils/battles";
 import { latestIntervalRows } from "@/utils/intervals";
@@ -1353,6 +1358,23 @@ export default function RaceWeekend() {
     );
   }, [raceLeaderEvents, drivers.data, sessionStartMs, tSlow, isMapVisible]);
 
+  const fiaStewardsEvents = useMemo(
+    () =>
+      sessionStartMs && raceControl.data?.length
+        ? buildFiaStewardsEvents(raceControl.data, sessionStartMs)
+        : [],
+    [raceControl.data, sessionStartMs],
+  );
+
+  const fiaStewardsBanner = useMemo(() => {
+    if (!isMapVisible || !fiaStewardsEvents.length) return null;
+    return activeFiaStewardsMessageAt(
+      fiaStewardsEvents,
+      tSlow,
+      FIA_STEWARDS_NOTIFICATION_MS,
+    );
+  }, [fiaStewardsEvents, tSlow, isMapVisible]);
+
   // Current session global/sector track flag state at playhead.
   const trackFlagState = useMemo<TrackFlagState | null>(() => {
     if (!isMapVisible) return null;
@@ -1469,6 +1491,7 @@ export default function RaceWeekend() {
     mapShowPitLaneStatus,
     mapShowSectorFlags,
     mapShowRaceLeader,
+    mapShowFiaStewards,
     mapShowSectorBox,
     mapShowTrackControls,
     mapShowCompass,
@@ -2624,6 +2647,7 @@ export default function RaceWeekend() {
         raceLeader={
           isRaceSession && mapShowRaceLeader ? raceLeaderDriver : null
         }
+        fiaStewardsMessage={mapShowFiaStewards ? fiaStewardsBanner : null}
         lightsOutMs={activeStartLightsOutMs}
         onSelectDriver={toggleFocus}
         onOpenSettings={
@@ -2674,6 +2698,7 @@ export default function RaceWeekend() {
         raceLeader={
           isRaceSession && mapShowRaceLeader ? raceLeaderDriver : null
         }
+        fiaStewardsMessage={mapShowFiaStewards ? fiaStewardsBanner : null}
         lightsOutMs={activeStartLightsOutMs}
         director={director}
         battleGaps={battleGaps}
@@ -2723,6 +2748,7 @@ export default function RaceWeekend() {
         raceLeader={
           isRaceSession && mapShowRaceLeader ? raceLeaderDriver : null
         }
+        fiaStewardsMessage={mapShowFiaStewards ? fiaStewardsBanner : null}
         lightsOutMs={activeStartLightsOutMs}
         onSelectDriver={toggleFocus}
         onOpenSettings={

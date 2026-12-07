@@ -322,6 +322,8 @@ export const PIT_WINDOW_COLOR = "#9b4dca";
 export const PIT_MARKER_COLOR = "#ff8a1f";
 // Duration (ms) to show the race leader notification badge on the track map after a lead change.
 export const RACE_LEADER_NOTIFICATION_MS = 5_000;
+// Duration (ms) to show an FIA stewards race-control banner on the track map.
+export const FIA_STEWARDS_NOTIFICATION_MS = 5_000;
 // Lap used to derive the track outline (a clean early lap; falls back to lap 3, then any).
 export const TRACK_OUTLINE_LAP = 2;
 

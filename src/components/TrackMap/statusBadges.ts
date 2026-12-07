@@ -27,6 +27,8 @@ export interface StatusBadge {
   chequered?: boolean;
   /** Start-light gantry: lights currently on. Rendered without text; `label` is its accessible name. */
   lightsLit?: number;
+  /** FIA stewards announcement: render the FIA mark before `label`. */
+  fiaLogo?: boolean;
 }
 
 /** Badge / sector-chip colour and label per flag key. */
@@ -57,6 +59,8 @@ export interface StatusBadgeInput {
   timingSectorFlags: TimingSectorFlags;
   /** Shown only when non-null; pass null to hide the race-leader badge. */
   raceLeader: Driver | null;
+  /** Shown only when non-null; pass null to hide the FIA stewards badge. */
+  fiaStewardsMessage: string | null;
   lightMode: boolean;
 }
 
@@ -67,6 +71,7 @@ export function buildStatusBadges({
   trackFlagState,
   timingSectorFlags,
   raceLeader,
+  fiaStewardsMessage,
   lightMode,
 }: StatusBadgeInput): StatusBadge[] {
   const badges: StatusBadge[] = [];
@@ -189,6 +194,17 @@ export function buildStatusBadges({
       border: teamCol,
       text: lightMode ? "#101010" : "#ffffff",
       driver: raceLeader,
+    });
+  }
+
+  if (fiaStewardsMessage) {
+    push({
+      key: "fia_stewards",
+      label: fiaStewardsMessage,
+      bg: lightMode ? "#eaf1ff" : "#131520",
+      border: "#00306b",
+      text: lightMode ? "#101010" : "#ffffff",
+      fiaLogo: true,
     });
   }
 

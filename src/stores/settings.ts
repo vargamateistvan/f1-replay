@@ -40,6 +40,8 @@ export interface AppSettings {
   mapShowDriverAcronym: boolean;
   mapShowDriverNumberInside: boolean;
   mapShowRaceLeader: boolean;
+  /** Brief FIA stewards race-control banner on the track map (logo + message). */
+  mapShowFiaStewards: boolean;
   mapStartLightsSound: boolean;
   mapShowMarshalHeatmap: boolean;
   mapShowCornerNumbers: boolean;
@@ -239,6 +241,7 @@ export const SETTINGS_DEFAULTS: AppSettings = {
   mapShowDriverAcronym: true,
   mapShowDriverNumberInside: false,
   mapShowRaceLeader: true,
+  mapShowFiaStewards: true,
   mapStartLightsSound: true,
   mapShowMarshalHeatmap: false,
   mapShowCornerNumbers: true,

@@ -139,6 +139,7 @@ const { settings, DEFAULT_SETTINGS } = vi.hoisted(() => {
     metricSystem: "metric",
     mapShowCornerNumbers: true,
     mapShowRaceLeader: true,
+    mapShowFiaStewards: true,
     mapStartLightsSound: false,
     mapShowClock: false,
     mapView3dFlagColors: true,
