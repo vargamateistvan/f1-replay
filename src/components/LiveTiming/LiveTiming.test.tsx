@@ -223,7 +223,7 @@ describe("LiveTiming", () => {
     expect(within(dialog).getByRole("button", { name: `S${sector}` })).toHaveAttribute("aria-pressed", "true");
     const table = within(dialog).getByRole("table");
     expect(within(table).getAllByRole("columnheader").map((cell) => cell.textContent))
-      .toEqual(["S1", "S2", "S3", "Tyres"]);
+      .toEqual(["S1", "S2", "S3", "Tyres", "Jump"]);
     const first = within(within(table).getByRole("rowgroup", { name: "Lap 1" })).getAllByRole("row")[1]!;
     expect(within(first).getAllByRole("cell").slice(0, 3).map((cell) => cell.textContent))
       .toEqual(["20:000PBFastest", "—", "—"]);
@@ -454,7 +454,7 @@ describe("LiveTiming", () => {
     expect(unknown).toHaveTextContent("—");
     expect(unknown).toHaveTextContent("Lap 1");
     expect(unknown).toHaveTextContent("Lap 2");
-    expect(unknown.querySelector("[aria-hidden]")).not.toBeInTheDocument();
+    expect(within(unknown).getByText("—", { selector: "span.text-muted" })).toBeInTheDocument();
   });
 
   it("adds a gap/interval trend with elapsed pit and safety-car annotations above the table", () => {
