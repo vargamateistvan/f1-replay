@@ -12,18 +12,21 @@ const drivers: Driver[] = [
     driver_number: 1,
     name_acronym: "VER",
     full_name: "Max Verstappen",
+    team_name: "Red Bull Racing",
     team_colour: "3671C6",
   },
   {
     driver_number: 16,
     name_acronym: "LEC",
     full_name: "Charles Leclerc",
+    team_name: "Ferrari",
     team_colour: "E8002D",
   },
   {
     driver_number: 63,
     name_acronym: "RUS",
     full_name: "George Russell",
+    team_name: "Mercedes",
     team_colour: "00D2BE",
   },
 ] as unknown as Driver[];
@@ -84,9 +87,11 @@ describe("FinalClassification", () => {
     expect(screen.getAllByText("P1").length).toBeGreaterThan(0);
     // Unclassified drivers show their status in place of a position.
     expect(screen.getByText("DNS")).toBeInTheDocument();
-    expect(screen.getByText("DNS noted")).toBeInTheDocument();
+    expect(screen.getAllByText("DNS noted").length).toBeGreaterThan(0);
     expect(screen.getAllByText("+8.765").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("01:24:01:250").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("1:24:01:250").length).toBeGreaterThan(0);
+    expect(screen.getByText("Interval")).toBeInTheDocument();
+    expect(screen.getByText("Constructors")).toBeInTheDocument();
   });
 
   it("shows per-part qualifying lap times instead of Q1 duration clocks", () => {
@@ -228,7 +233,7 @@ describe("FinalClassificationDialog", () => {
     const dialog = screen.getByRole("dialog", { name: "Race" });
     expect(dialog.textContent).toContain("Sakhir · 2024");
     expect(dialog.textContent).toContain("Bahrain Grand Prix");
-    expect(screen.getByText("Pts")).toBeInTheDocument();
+    expect(screen.getAllByText("Pts").length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: "Replay session" })).toBeInTheDocument();
   });
 
@@ -273,8 +278,8 @@ describe("FinalClassificationDialog", () => {
     const teamLinks = screen.getAllByRole("link", {
       name: "Red Bull Racing constructor profile",
     });
-    // Podium, desktop team column and compact/mobile driver cell.
-    expect(teamLinks).toHaveLength(3);
+    // Podium, driver table and constructor table team links.
+    expect(teamLinks).toHaveLength(4);
     for (const link of teamLinks) {
       expect(link).toHaveAttribute(
         "href", "/standings/team/Red%20Bull%20Racing?year=2024&session=9472",

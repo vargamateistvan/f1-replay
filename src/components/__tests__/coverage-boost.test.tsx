@@ -649,7 +649,7 @@ describe("component coverage boost", () => {
     expect(screen.getByText("DNS")).toBeInTheDocument();
     expect(screen.getByText("DNS noted")).toBeInTheDocument();
     expect(screen.getAllByText("+8.765").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("01:24:01:250").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("1:24:01:250").length).toBeGreaterThan(0);
   });
 
   it("covers FinalClassificationDialog close actions", async () => {

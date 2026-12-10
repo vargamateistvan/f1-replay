@@ -16,6 +16,14 @@ import { MaybeLink } from "@/components/MaybeLink";
 import { driverPath } from "@/utils/driverProfile";
 import { constructorPath } from "@/utils/constructorProfile";
 import { formatTimeSeconds } from "@/utils/time";
+import {
+  constructorSessionStandings,
+  formatClassificationGap,
+  formatFinishingTime,
+  formatFinishingTimeDelta,
+  raceGapToLeaderDisplay,
+  raceIntervalToAhead,
+} from "@/utils/sessionClassification";
 
 interface Props {
   readonly results: SessionResult[];
@@ -43,6 +51,9 @@ interface DecoratedResult {
   color: string;
   status: string;
   detail: string;
+  raceTime: string | null;
+  gapToLeader: string | null;
+  interval: string | null;
   phaseTimes: string[];
   isEliminated: boolean;
 }
@@ -58,35 +69,7 @@ function normalizeValue(
 }
 
 function formatGapValue(value: string | null): string | null {
-  if (!value) return null;
-  const trimmed = value.trim();
-  if (!trimmed) return null;
-  if (trimmed.startsWith("+") || trimmed.startsWith("-")) return trimmed;
-
-  const numericLike = /^\d+(?:[.:]\d+)*$/.test(trimmed);
-  return numericLike ? `+${trimmed}` : trimmed;
-}
-
-function formatDurationClock(seconds: number | number[] | null): string | null {
-  if (seconds === null) return null;
-
-  const value = Array.isArray(seconds) ? (seconds[0] ?? null) : seconds;
-  if (value === null || !Number.isFinite(value)) return null;
-
-  const totalMs = Math.max(0, Math.round(value * 1000));
-  const hours = Math.floor(totalMs / 3_600_000);
-  const minutes = Math.floor((totalMs % 3_600_000) / 60_000);
-  const secs = Math.floor((totalMs % 60_000) / 1000);
-  const millis = totalMs % 1000;
-
-  return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(secs).padStart(2, "0")}:${String(millis).padStart(3, "0")}`;
-}
-
-function formatRelativeDurationClock(
-  seconds: number | number[] | null,
-): string | null {
-  const formatted = formatDurationClock(seconds);
-  return formatted ? `+${formatted}` : null;
+  return formatClassificationGap(value);
 }
 
 function formatLapTime(seconds: number | null): string | null {
@@ -146,17 +129,17 @@ function resultStatus(result: SessionResult): string {
 function resultDetail(result: SessionResult): string {
   if (result.dsq || result.dns || result.dnf) {
     return (
-      formatGapValue(normalizeValue(result.gap_to_leader)) ??
-      formatRelativeDurationClock(result.duration) ??
-      resultStatus(result)
+    formatGapValue(normalizeValue(result.gap_to_leader)) ??
+    formatFinishingTimeDelta(result.duration) ??
+    resultStatus(result)
     );
   }
   if (result.position === 1) {
-    return formatDurationClock(result.duration) ?? "Winner";
+    return formatFinishingTime(result.duration) ?? "Winner";
   }
   return (
     formatGapValue(normalizeValue(result.gap_to_leader)) ??
-    formatRelativeDurationClock(result.duration) ??
+    formatFinishingTimeDelta(result.duration) ??
     "—"
   );
 }
@@ -328,11 +311,34 @@ function FinalClassificationContent({
   const timed = phased || isPracticeSession(sessionName ?? "");
   const showPoints =
     !timed && results.some((result) => (result.points ?? 0) > 0);
+  const isRaceTable = !phased && !timed;
+
+  const constructorRows = useMemo(
+    () =>
+      showPoints
+        ? constructorSessionStandings(
+            results,
+            drivers,
+            sessionName ?? "Race",
+          ).map((row) => ({
+            ...row,
+            color: teamColor(row.color),
+          }))
+        : [],
+    [results, drivers, sessionName, showPoints],
+  );
 
   const decorated = useMemo<DecoratedResult[]>(() => {
     const outOfQuali = isQualiSession(sessionName ?? "");
-    return sortResults(results).map((result) => {
+    const sorted = sortResults(results);
+    return sorted.map((result, index) => {
       const driver = driverByNumber.get(result.driver_number);
+      const raceTime =
+        isRaceTable && result.position === 1
+          ? (formatFinishingTime(result.duration) ?? "Winner")
+          : null;
+      const gapToLeader = isRaceTable ? raceGapToLeaderDisplay(result) : null;
+      const interval = isRaceTable ? raceIntervalToAhead(sorted, index) : null;
       return {
         result,
         driver,
@@ -341,6 +347,9 @@ function FinalClassificationContent({
         detail: timed
           ? timedResultDetail(result, phased)
           : resultDetail(result),
+        raceTime,
+        gapToLeader,
+        interval,
         phaseTimes: phased
           ? qualiPhaseTimes(result).map((time) => formatLapTime(time) ?? "—")
           : [],
@@ -349,7 +358,7 @@ function FinalClassificationContent({
           (result.position === null || result.position > Q3_GRID_SIZE),
       };
     });
-  }, [results, driverByNumber, sessionName, timed, phased]);
+  }, [results, driverByNumber, sessionName, timed, phased, isRaceTable]);
 
   const podium = decorated.filter(
     (entry) => entry.result.position && entry.result.position <= 3,
@@ -423,7 +432,9 @@ function FinalClassificationContent({
                 <span className="text-tiny uppercase tracking-caps text-muted">
                   {showPoints ? `${entry.result.points ?? 0} pts` : null}
                 </span>
-                <span className="text-small text-fg">{entry.detail}</span>
+                <span className="text-small text-fg">
+                  {entry.raceTime ?? entry.detail}
+                </span>
               </div>
             </li>
           ))}
@@ -449,13 +460,26 @@ function FinalClassificationContent({
                     {label}
                   </th>
                 ))
+              ) : isRaceTable ? (
+                <>
+                  <th className={`${TH} text-right`}>Time</th>
+                  <th className={`${TH} text-right`}>Interval</th>
+                  <th className={`${TH} text-right`}>Gap</th>
+                  {showPoints && (
+                    <th className={`${TH} text-right last:pr-4 sm:last:pr-5`}>
+                      Pts
+                    </th>
+                  )}
+                </>
               ) : (
                 <>
                   <th className={`${TH} text-right last:pr-4 sm:last:pr-5`}>
                     {timed ? "Time / Gap" : "Gap / Time"}
                   </th>
                   {showPoints && (
-                    <th className={`${TH} text-right last:pr-4 sm:last:pr-5`}>Pts</th>
+                    <th className={`${TH} text-right last:pr-4 sm:last:pr-5`}>
+                      Pts
+                    </th>
                   )}
                 </>
               )}
@@ -543,6 +567,42 @@ function FinalClassificationContent({
                         {time}
                       </td>
                     ))
+                  ) : isRaceTable ? (
+                    <>
+                      <td
+                        className={`${TD} text-right font-mono tabular-nums ${
+                          dim ? "text-muted" : "text-fg"
+                        }`}
+                      >
+                        {entry.raceTime ?? "—"}
+                      </td>
+                      <td
+                        className={`${TD} text-right font-mono tabular-nums ${
+                          dim ? "text-muted" : "text-fg"
+                        }`}
+                      >
+                        {entry.interval ?? "—"}
+                      </td>
+                      <td
+                        className={`${TD} text-right font-mono tabular-nums ${
+                          dim ? "text-muted" : "text-fg"
+                        }`}
+                      >
+                        {entry.gapToLeader ??
+                          (entry.result.position === 1 ? "—" : entry.detail)}
+                      </td>
+                      {showPoints && (
+                        <td
+                          className={`${TD} text-right font-mono font-black tabular-nums last:pr-4 sm:last:pr-5 ${
+                            (entry.result.points ?? 0) > 0
+                              ? "text-fg"
+                              : "text-muted"
+                          }`}
+                        >
+                          {entry.result.points ?? 0}
+                        </td>
+                      )}
+                    </>
                   ) : (
                     <>
                       <td
@@ -553,7 +613,9 @@ function FinalClassificationContent({
                       {showPoints && (
                         <td
                           className={`${TD} text-right font-mono font-black tabular-nums last:pr-4 sm:last:pr-5 ${
-                            (entry.result.points ?? 0) > 0 ? "text-fg" : "text-muted"
+                            (entry.result.points ?? 0) > 0
+                              ? "text-fg"
+                              : "text-muted"
                           }`}
                         >
                           {entry.result.points ?? 0}
@@ -567,6 +629,60 @@ function FinalClassificationContent({
           </tbody>
         </table>
       </div>
+
+      {constructorRows.length > 0 && (
+        <div className="border-t border-panel px-4 py-3 sm:px-5">
+          <div className="mb-2 text-caption font-black uppercase tracking-eyebrow text-faint">
+            Constructors
+          </div>
+          <table className="w-full border-collapse">
+            <thead>
+              <tr
+                className={`border-b border-panel ${surface} text-caption uppercase tracking-eyebrow text-faint`}
+              >
+                <th className={`${TH} pl-0 text-left`}>Pos</th>
+                <th className={`${TH} text-left`}>Team</th>
+                <th className={`${TH} text-right last:pr-0`}>Pts</th>
+              </tr>
+            </thead>
+            <tbody>
+              {constructorRows.map((row) => (
+                <tr
+                  key={row.name}
+                  className="border-b border-panel/70 text-small text-fg/90"
+                >
+                  <td className={`${TD} pl-0 font-mono font-black tabular-nums`}>
+                    {row.position}
+                  </td>
+                  <td className={TD}>
+                    <MaybeLink
+                      to={teamHref(row.name)}
+                      aria-label={`${row.name} constructor profile`}
+                      className="flex min-w-0 items-center gap-2 hover:underline"
+                    >
+                      <span
+                        className="h-4 w-[3px] shrink-0"
+                        style={{ background: row.color }}
+                      />
+                      <span
+                        className="font-black uppercase tracking-wider"
+                        style={{ color: row.color }}
+                      >
+                        {row.name}
+                      </span>
+                    </MaybeLink>
+                  </td>
+                  <td
+                    className={`${TD} text-right font-mono font-black tabular-nums last:pr-0`}
+                  >
+                    {row.points}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }

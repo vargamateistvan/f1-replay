@@ -1,6 +1,6 @@
 # F1 Replay — Agent Documentation
 
-> Last updated: 2026-12-07
+> Last updated: 2026-12-10
 > The single source of truth for agents. Provides concise, agent-readable architecture notes, conventions, and guardrails. `docs/` holds mostly historical plans — see Section 12 before trusting one.
 
 ---
@@ -234,6 +234,7 @@ src/
     worldMap.ts         — Schedule world map maths: equirectangular projectLngLat() (x = lng + 180, y = 90 − lat), camera fit/clamp/zoom/lerp, screen ↔ map, clusterMarkers(), haversine travelDistanceKm(), legArcPath()
     schedule.ts         — buildSeasonSchedule(): meetings + sessions → numbered rounds (testing/cancelled unnumbered), per-session status, next round; scheduleFocusRound() (live weekend → latest finished → first upcoming; the page opens scrolled to it); formatCountdown()
     standings.ts        — computeStandings(), completed-session + wins/podiums tallies
+    sessionClassification.ts — race finishing-time formatting, gap/interval derivation and per-session constructor points for `FinalClassification`
     championship.ts     — Points progression, per-race results grid, title-outlook maths, teammate head-to-heads
     driverProfile.ts    — driverSeasonStats(), finishDistribution(), championshipPositions() for the driver profile
     constructorProfile.ts — constructorSeasonStats() (all cars per round), round points, constructorPath()
@@ -390,7 +391,7 @@ Pit rejoin projection (`mapShowPitRejoin`) controls on-track bands, ghosts and r
 | `RaceChart`                                       | Shared parts of the tracker's lap/gap/strategy charts: `LapRangeToggle` (Elapsed/All), `DriverEndLabels` (team-coloured acronyms at the right edge, spread with `spreadLabels`; hover highlights, click focuses), `ChartTooltipCard`, plus the shared tracker table look (`trackerTable.ts`, `TrackerDriverLabel`, `TrackerEmptyState`) used by Timing, Strategy, Deg, Laps and Gap. Chart geometry in `RACE_CHART_*` (`constants.ts`); Recharts 3 layers by `zIndex`, not JSX order |
 | `Strategy`                                        | Tyre strategy chart (tracker tab `strategy`): rows in position order at the playhead (`positionByDriver`, any session type), filling available desktop height and scrolling when needed; current tyre age + `CompoundRing`, stint segments (letter + laps), pit ticks at the end of the in-lap (untimed lap-1 pre-race exits skipped), Elapsed/All (future laps dimmed); rows focus a driver (`focusDriver` / `onSelectDriver`) |
 | `TyreDeg`                                         | Tracker tab `deg`: per-compound field summary (`compoundPaceSummary`, noisy fits excluded), lap time vs tyre age scatter + fitted line per stint (dash style per selected driver), table grouped by driver in race order with deg bars; optional fuel correction (off by default) |
-| `FinalClassification`                             | Session classification (podium + table; Q1–Q3 for qualifying, points for races). Optional `year` / `sessionKey` enable driver and constructor profile links in the podium and table (team below driver on mobile). `FinalClassificationDialog` uses `DialogHeader` and takes `meta` / `subtitle` / `status` (loading · error · ready) / `footer`; opened by `RaceWeekend` at the session end and by the Schedule page's Result buttons |
+| `FinalClassification`                             | Session classification (podium + table; Q1–Q3 for qualifying; race/sprint Time, Interval, Gap and driver Pts columns; constructor session points table below drivers). Winner time uses `h:mm:ss:mmm` without a leading zero on hours (`utils/sessionClassification.ts`). Optional `year` / `sessionKey` enable driver and constructor profile links in the podium and table (team below driver on mobile). `FinalClassificationDialog` uses `DialogHeader` and takes `meta` / `subtitle` / `status` (loading · error · ready) / `footer`; opened by `RaceWeekend` at the session end and by the Schedule page's Result buttons |
 | `KeyMoments`                                      | Timeline of significant events                                                           |
 | `RaceChapters`                                    | Lap-range navigation chips                                                               |
 | `Overtakes`                                       | Overtake event list                                                                      |
