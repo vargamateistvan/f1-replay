@@ -30,7 +30,7 @@
 | Arrange map widgets                              | `components/TrackMap/overlays/MapWidgetLayout.tsx` / `useMapWidgetLayout.ts`: directly draggable widgets with pointer/touch and arrow-key movement, a grid shown during drags with snapped positions, per-view and desktop/phone local layouts, toolbar reset; 3D widgets stay clear of Mapbox attribution. Pit now, track weather and track time have close buttons that turn off their settings; restore them through map quick settings |
 | Tracker tab quick settings                       | On phones, `QuickTrackSettings` sits beside the race-control ticker inside the Timing tab and controls timing columns for the current viewport; one Sectors switch toggles S1/S2/S3 together, matching full settings. Map quick settings stay in the map toolbar. All timing settings opens the full dialog |
 | Pit rejoin / pit window (all map views)           | `utils/pitRejoin.ts`, `components/TrackRing/pitWindow.ts`, `components/TrackMap/usePitWindow.ts` (2D + 3D), colours `PIT_WINDOW_COLOR` / `PIT_MARKER_COLOR`; independent `mapShowPitRejoin` projection and `mapShowPitNowWidget` summary settings |
-| FIA stewards map banner                          | `utils/fiaStewards.ts`, `components/TrackMap/statusBadges.ts`, `public/fia-logo.png`; `mapShowFiaStewards` + `FIA_STEWARDS_NOTIFICATION_MS` |
+| FIA stewards map banner                          | `utils/fiaStewards.ts`, `utils/mapStatusNotification.ts`, `components/TrackMap/statusBadges.ts`, `public/fia-logo.png`; `mapShowFiaStewards` + `FIA_STEWARDS_NOTIFICATION_MS` (× playback speed) |
 | Toasts / catch-up                                 | `timeline/events.ts`, `hooks/useEventToasts.ts`, `hooks/useCatchupSummary.ts`                |
 | Race control / flags                              | `timeline/raceControl.ts`, `utils/raceControlFlags.ts`; the tracker places the latest-message ticker in a bar above each map view (and beside Timing quick settings on phones) |
 | Start lights / standing restarts                  | `timeline/startLights.ts` (`activeLightsOut`), `utils/standingRestart.ts`, `hooks/useStandingRestarts.ts`; 1x windows in `timeline/clock.ts` |
@@ -257,6 +257,7 @@ src/
     battles.ts          — latestIntervalSeconds(), battlingFrom(), computeBattlingDrivers() (battle rings, 3D gap ribbons)
     finish.ts           — findLeaderFinishMs(), deriveFinishedDrivers(): who has taken the chequered flag (timed sessions: first crossing after the flag)
     fiaStewards.ts      — FIA STEWARDS race-control prefix parsing and map-banner playhead selection
+    mapStatusNotification.ts — `mapStatusNotificationMs()`: base notification window × playback speed for map badges
     lapDeletions.ts     — parseLapDeletions() / deletedLapKeys(): race-control lap-time deletions (track limits) and reinstatements, matched on driver + lap time (the message's LAP number is one ahead of OpenF1's)
     weather.ts          — weatherAtSessionTime()
     time.ts             — formatTimeSeconds(): durations as m:ss:mmm or ss:mmm

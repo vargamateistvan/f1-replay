@@ -16,9 +16,9 @@ function open(view: "2d" | "ring" | "3d" = "2d", onOpenSettings?: () => void) {
 
 describe("QuickTrackSettings", () => {
   it.each([
-    ["2d", 25, "Weather"],
-    ["ring", 20, "Weather"],
-    ["3d", 31, "Weather & lighting"],
+    ["2d", 26, "Weather"],
+    ["ring", 21, "Weather"],
+    ["3d", 32, "Weather & lighting"],
   ] as const)("groups all %s controls by purpose", (view, count, weatherLabel) => {
     open(view);
     expect(screen.getAllByRole("switch")).toHaveLength(count);
@@ -36,6 +36,7 @@ describe("QuickTrackSettings", () => {
     expect(cars.getByRole("switch", { name: "Pit rejoin projection" })).toBeInTheDocument();
     expect(overlays.getByRole("switch", { name: "Focused driver HUD" })).toBeInTheDocument();
     expect(overlays.getByRole("switch", { name: "Race leader badge" })).toBeInTheDocument();
+    expect(overlays.getByRole("switch", { name: "FIA stewards badge" })).toBeInTheDocument();
     expect(overlays.getByRole("switch", { name: "Pit now widget" })).toBeInTheDocument();
     expect(weather.getByRole("switch", { name: "Weather effects" })).toBeInTheDocument();
     expect(overlays.getByRole("switch", { name: "Weather readings" })).toBeInTheDocument();

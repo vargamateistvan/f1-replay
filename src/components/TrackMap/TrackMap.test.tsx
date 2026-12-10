@@ -1135,7 +1135,7 @@ describe("TrackMap sector flag state rendering", () => {
       />,
     );
 
-    expect(screen.getByText("PENALTY FOR CAR 41")).toBeTruthy();
+    expect(screen.getAllByText("PENALTY FOR CAR 41").length).toBeGreaterThan(0);
     const logo = document.querySelector('img[src="/fia-logo.png"]');
     expect(logo).toBeTruthy();
   });

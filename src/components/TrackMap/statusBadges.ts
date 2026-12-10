@@ -29,6 +29,7 @@ export interface StatusBadge {
   lightsLit?: number;
   /** FIA stewards announcement: render the FIA mark before `label`. */
   fiaLogo?: boolean;
+  tooltip?: { title: string; text: string };
 }
 
 /** Badge / sector-chip colour and label per flag key. */
@@ -187,6 +188,13 @@ export function buildStatusBadges({
       raceLeader.last_name ||
       `#${raceLeader.driver_number}`;
     const teamCol = teamColor(raceLeader.team_colour, "#ffd700");
+    const identity = [
+      raceLeader.full_name,
+      raceLeader.team_name,
+      `#${raceLeader.driver_number}`,
+    ]
+      .filter(Boolean)
+      .join(" · ");
     push({
       key: "race_leader",
       label: `RACE LEADER: ${acronym}`,
@@ -194,6 +202,10 @@ export function buildStatusBadges({
       border: teamCol,
       text: lightMode ? "#101010" : "#ffffff",
       driver: raceLeader,
+      tooltip: {
+        title: "Race leader",
+        text: identity,
+      },
     });
   }
 
@@ -205,6 +217,10 @@ export function buildStatusBadges({
       border: "#00306b",
       text: lightMode ? "#101010" : "#ffffff",
       fiaLogo: true,
+      tooltip: {
+        title: "FIA stewards",
+        text: fiaStewardsMessage,
+      },
     });
   }
 

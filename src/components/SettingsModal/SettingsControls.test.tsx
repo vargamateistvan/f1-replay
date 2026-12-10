@@ -657,9 +657,9 @@ describe("SettingsControls", () => {
   });
 
   it.each([
-    ["2d", 25, "Weather"],
-    ["ring", 20, "Weather"],
-    ["3d", 31, "Weather & lighting"],
+    ["2d", 26, "Weather"],
+    ["ring", 21, "Weather"],
+    ["3d", 32, "Weather & lighting"],
   ] as const)("groups the %s track settings like quick settings", (view, count, weatherLabel) => {
     state.mapViewMode = view;
     render(<SettingsBody initialTab="track" />);
@@ -676,7 +676,14 @@ describe("SettingsControls", () => {
     inGroup("Sector flags", "Flags & Sectors");
     inGroup("Pit rejoin projection", "Cars");
     inGroup("Weather effects", weatherLabel);
-    for (const label of ["Focused driver HUD", "Race leader badge", "Weather readings", "Pit now widget", "Track time clock"]) {
+    for (const label of [
+      "Focused driver HUD",
+      "Race leader badge",
+      "FIA stewards badge",
+      "Weather readings",
+      "Pit now widget",
+      "Track time clock",
+    ]) {
       inGroup(label, "Overlays");
     }
     inGroup("PNG track snapshot", "Controls");

@@ -320,9 +320,8 @@ export const RING_PIT_ENTRY_LOOKBACK_MS = 120_000;
 export const PIT_WINDOW_COLOR = "#9b4dca";
 /** Pit window ticks for the pit loss under the other track conditions (SC, VSC, green). */
 export const PIT_MARKER_COLOR = "#ff8a1f";
-// Duration (ms) to show the race leader notification badge on the track map after a lead change.
+// Base session-time (ms) for map leader / FIA stewards badges at 1x; multiplied by playback speed in `mapStatusNotificationMs`.
 export const RACE_LEADER_NOTIFICATION_MS = 5_000;
-// Duration (ms) to show an FIA stewards race-control banner on the track map.
 export const FIA_STEWARDS_NOTIFICATION_MS = 5_000;
 // Lap used to derive the track outline (a clean early lap; falls back to lap 3, then any).
 export const TRACK_OUTLINE_LAP = 2;

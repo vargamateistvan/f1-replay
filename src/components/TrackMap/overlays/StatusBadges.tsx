@@ -1,5 +1,7 @@
 import type { CSSProperties } from "react";
 import { DriverHeadshot } from "@/components/DriverHeadshot";
+import { FOCUS_RING } from "@/components/Button/buttonClass";
+import { TooltipCard } from "@/components/TooltipCard/TooltipCard";
 import { START_LIGHT_COUNT } from "@/constants";
 import { teamColor } from "@/utils/color";
 import type { StatusBadge } from "../statusBadges";
@@ -34,6 +36,70 @@ function ChequeredSwatch() {
   );
 }
 
+function BadgeTooltip({ badge }: { badge: StatusBadge }) {
+  if (!badge.tooltip) return null;
+  return (
+    <div className="pointer-events-none absolute top-full left-1/2 z-tooltip mt-1 hidden w-max max-w-[min(90vw,22rem)] -translate-x-1/2 group-hover:block group-focus-within:block">
+      <TooltipCard
+        title={badge.tooltip.title}
+        text={badge.tooltip.text}
+        accentClassName={badge.fiaLogo ? "bg-blue" : undefined}
+        className="relative block normal-case tracking-normal"
+      />
+    </div>
+  );
+}
+
+function StatusBadgeChip({ badge }: { badge: StatusBadge }) {
+  const interactive = badge.tooltip != null;
+  return (
+    <div
+      className={`relative ${interactive ? "group pointer-events-auto" : ""}`}
+    >
+      <div
+        tabIndex={interactive ? 0 : undefined}
+        className={`border px-2 py-0.5 text-tiny font-black uppercase tracking-eyebrow flex items-center gap-1.5 shadow-md rounded-sm ${interactive ? FOCUS_RING : ""}`}
+        style={{
+          background: badge.bg,
+          borderColor: badge.border,
+          color: badge.text,
+        }}
+        aria-describedby={interactive ? `${badge.key}-tooltip` : undefined}
+      >
+        {badge.driver && (
+          <DriverHeadshot
+            driver={badge.driver}
+            accent={teamColor(badge.driver.team_colour)}
+            size="xs"
+          />
+        )}
+        {badge.chequered && <ChequeredSwatch />}
+        {badge.fiaLogo && (
+          <img
+            src="/fia-logo.png"
+            alt=""
+            className="h-5 w-auto shrink-0"
+            draggable={false}
+          />
+        )}
+        <span
+          className={
+            badge.fiaLogo ? "max-w-[min(90vw,28rem)] truncate" : undefined
+          }
+        >
+          {badge.label}
+        </span>
+        {badge.chequered && <ChequeredSwatch />}
+      </div>
+      {badge.tooltip && (
+        <div id={`${badge.key}-tooltip`}>
+          <BadgeTooltip badge={badge} />
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Status chips stacked at the top centre of the map. */
 export function StatusBadges({ badges, positioned = true }: { badges: readonly StatusBadge[]; positioned?: boolean }) {
   if (!badges.length) return null;
@@ -61,37 +127,7 @@ export function StatusBadges({ badges, positioned = true }: { badges: readonly S
             ))}
           </div>
         ) : (
-          <div
-            key={badge.key}
-            className="border px-2 py-0.5 text-tiny font-black uppercase tracking-eyebrow flex items-center gap-1.5 shadow-md rounded-sm"
-            style={{
-              background: badge.bg,
-              borderColor: badge.border,
-              color: badge.text,
-            }}
-            title={badge.fiaLogo ? badge.label : undefined}
-          >
-            {badge.driver && (
-              <DriverHeadshot
-                driver={badge.driver}
-                accent={teamColor(badge.driver.team_colour)}
-                size="xs"
-              />
-            )}
-            {badge.chequered && <ChequeredSwatch />}
-            {badge.fiaLogo && (
-              <img
-                src="/fia-logo.png"
-                alt=""
-                className="h-5 w-auto shrink-0"
-                draggable={false}
-              />
-            )}
-            <span className={badge.fiaLogo ? "max-w-[min(90vw,28rem)] truncate" : undefined}>
-              {badge.label}
-            </span>
-            {badge.chequered && <ChequeredSwatch />}
-          </div>
+          <StatusBadgeChip key={badge.key} badge={badge} />
         ),
       )}
     </div>

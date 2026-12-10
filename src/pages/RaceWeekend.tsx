@@ -123,6 +123,7 @@ import {
   activeFiaStewardsMessageAt,
   buildFiaStewardsEvents,
 } from "@/utils/fiaStewards";
+import { mapStatusNotificationMs } from "@/utils/mapStatusNotification";
 import { deriveRetiredDrivers } from "@/utils/retirement";
 import { battlingFrom, latestIntervalSeconds } from "@/utils/battles";
 import { latestIntervalRows } from "@/utils/intervals";
@@ -1333,6 +1334,11 @@ export default function RaceWeekend() {
     return leader;
   }, [raceLeaderEvents, tSlow]);
 
+  const mapStatusNotificationDurationMs = useMemo(
+    () => mapStatusNotificationMs(RACE_LEADER_NOTIFICATION_MS, playbackSpeed),
+    [playbackSpeed],
+  );
+
   const raceLeaderDriver = useMemo(() => {
     if (
       !isMapVisible ||
@@ -1346,7 +1352,10 @@ export default function RaceWeekend() {
     let activeLeaderNum: number | null = null;
     for (const ev of raceLeaderEvents) {
       if (ev.ms > currentT) break;
-      if (currentT >= ev.ms && currentT < ev.ms + RACE_LEADER_NOTIFICATION_MS) {
+      if (
+        currentT >= ev.ms &&
+        currentT < ev.ms + mapStatusNotificationDurationMs
+      ) {
         activeLeaderNum = ev.driverNumber;
       }
     }
@@ -1354,7 +1363,14 @@ export default function RaceWeekend() {
     return (
       drivers.data.find((d) => d.driver_number === activeLeaderNum) ?? null
     );
-  }, [raceLeaderEvents, drivers.data, sessionStartMs, tSlow, isMapVisible]);
+  }, [
+    raceLeaderEvents,
+    drivers.data,
+    sessionStartMs,
+    tSlow,
+    isMapVisible,
+    mapStatusNotificationDurationMs,
+  ]);
 
   const fiaStewardsEvents = useMemo(
     () =>
@@ -1369,9 +1385,12 @@ export default function RaceWeekend() {
     return activeFiaStewardsMessageAt(
       fiaStewardsEvents,
       tSlow,
-      FIA_STEWARDS_NOTIFICATION_MS,
+      mapStatusNotificationMs(
+        FIA_STEWARDS_NOTIFICATION_MS,
+        playbackSpeed,
+      ),
     );
-  }, [fiaStewardsEvents, tSlow, isMapVisible]);
+  }, [fiaStewardsEvents, tSlow, isMapVisible, playbackSpeed]);
 
   // Current session global/sector track flag state at playhead.
   const trackFlagState = useMemo<TrackFlagState | null>(() => {

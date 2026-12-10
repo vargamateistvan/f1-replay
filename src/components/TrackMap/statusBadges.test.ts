@@ -109,6 +109,7 @@ describe("buildStatusBadges", () => {
     expect(badges[1]).toMatchObject({
       label: "RACE LEADER: #44",
       driver: leader,
+      tooltip: { title: "Race leader" },
     });
   });
 
@@ -128,6 +129,10 @@ describe("buildStatusBadges", () => {
     expect(badges[1]).toMatchObject({
       label: "PENALTY FOR CAR 41",
       fiaLogo: true,
+      tooltip: {
+        title: "FIA stewards",
+        text: "PENALTY FOR CAR 41",
+      },
     });
   });
 });
