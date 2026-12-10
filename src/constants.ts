@@ -2,6 +2,7 @@
 // Grouped by domain. Prefer importing from here over re-declaring literals.
 
 import { TOKEN_HEX } from "./designTokens";
+import type { ToastKind } from "./timeline/events";
 import type { RaceControlKind } from "./timeline/raceControl";
 
 // ── Seasons ───────────────────────────────────────────────────────────────────
@@ -960,6 +961,80 @@ export const TOAST_AUTO_DISMISS_MS = 8_000;
 export const CATCHUP_REPLAY_LEAD_MS = 5_000;
 /** Minimum forward jump (session ms) that opens the "While you were away" summary. */
 export const CATCHUP_JUMP_THRESHOLD_MS = 60_000;
+
+const toastChipPlural = (n: number, one: string, many = `${one}s`) =>
+  `${n} ${n > 1 ? many : one}`;
+
+/** Catch-up summary and toast-event commentary rows: badge colours and filter chips. */
+export const TOAST_KIND_CHIP_META: Record<
+  ToastKind,
+  {
+    color: string;
+    text: string;
+    chipTone: "blue" | "orange" | "red" | "green" | "purple" | "teal" | "neutral";
+    badge: string | null;
+    mkChipLabel: (n: number) => string;
+  }
+> = {
+  pit: {
+    color: "#3d78ff",
+    text: "#fff",
+    chipTone: "blue",
+    badge: "PIT",
+    mkChipLabel: (n) => toastChipPlural(n, "pit stop"),
+  },
+  flag: {
+    color: TOKEN_HEX.orange,
+    text: "#000",
+    chipTone: "orange",
+    badge: null,
+    mkChipLabel: (n) => toastChipPlural(n, "flag"),
+  },
+  penalty: {
+    color: TOKEN_HEX.f1red,
+    text: "#fff",
+    chipTone: "red",
+    badge: "PENALTY",
+    mkChipLabel: (n) => toastChipPlural(n, "penalty", "penalties"),
+  },
+  overtake: {
+    color: "#22c55e",
+    text: "#000",
+    chipTone: "green",
+    badge: null,
+    mkChipLabel: (n) => toastChipPlural(n, "overtake"),
+  },
+  fastest_lap: {
+    color: TOKEN_HEX.purple,
+    text: "#fff",
+    chipTone: "purple",
+    badge: "FASTEST",
+    mkChipLabel: (n) => toastChipPlural(n, "fastest lap"),
+  },
+  undercut: {
+    color: TOKEN_HEX.teal,
+    text: "#000",
+    chipTone: "teal",
+    badge: null,
+    mkChipLabel: (n) => toastChipPlural(n, "undercut"),
+  },
+  investigation: {
+    color: TOKEN_HEX.orange,
+    text: "#000",
+    chipTone: "orange",
+    badge: "INVESTIGATION",
+    mkChipLabel: (n) => toastChipPlural(n, "investigation"),
+  },
+  radio: {
+    color: "#6b6b7a",
+    text: "#fff",
+    chipTone: "neutral",
+    badge: "RADIO",
+    mkChipLabel: (n) => `${n} radio`,
+  },
+};
+
+export const TOAST_KIND_ORDER = Object.keys(TOAST_KIND_CHIP_META) as ToastKind[];
 
 // ── Race analysis (tyre degradation) ──────────────────────────────────────────
 /** A lap this much slower than its stint's median is traffic or a mistake, not pace. */

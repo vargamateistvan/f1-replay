@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useId, useState, type FocusEvent } from "react";
-import { RotateCcw, X } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import type { Driver } from "@/api/types";
 import { RACE_CONTROL_FILTER_GROUPS, RC_TICKER_FRESH_MS } from "@/constants";
 import type { NormalizedRaceControlEvent } from "@/timeline/raceControl";
@@ -17,7 +17,8 @@ import {
 import { TOKEN_HEX } from "@/designTokens";
 import { useSettings } from "@/stores/settings";
 import { useTimingHistory } from "@/stores/timingHistory";
-import { Chip } from "@/components/UI";
+import { CommentaryChipFilters } from "@/components/CommentaryPanels/CommentaryChipFilters";
+import { TimingHistoryPanelHeader } from "@/components/LiveTiming/TimingHistoryPanelHeader";
 import { jumpToSessionTime } from "@/components/LiveTiming/timingHistoryJump";
 
 interface Props {
@@ -213,23 +214,14 @@ export function RaceControlTicker({
           aria-label="Recent race control messages"
           className="absolute right-0 top-full z-popover w-[min(560px,92vw)] overflow-hidden rounded-sm border border-panel bg-surface shadow-2xl"
         >
-          <div className="flex h-6 items-center justify-between gap-2 bg-f1red px-2 text-white">
-            <span className="text-tiny font-black uppercase tracking-caps">
-              Race Control
-            </span>
-            {pinned && <span className="font-mono text-tiny" role="status">Pinned</span>}
-            <span className="ml-auto font-mono text-tiny uppercase tracking-wider">
-              {recentEvents.length} messages
-            </span>
-            <button
-              type="button"
-              onClick={closePanel}
-              aria-label="Close recent messages"
-              className="flex h-5 w-5 shrink-0 items-center justify-center border border-white/30 transition-colors hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
-            >
-              <X size={12} aria-hidden="true" />
-            </button>
-          </div>
+          <TimingHistoryPanelHeader
+            title="Race Control"
+            meta={`${recentEvents.length} messages`}
+            pinned={pinned}
+            pinnedBeforeMeta
+            closeLabel="Close recent messages"
+            onClose={closePanel}
+          />
           <RaceControlHistory
             recentEvents={recentEvents}
             drivers={drivers}
@@ -274,17 +266,16 @@ function RaceControlHistory({
   return (
     <div className="flex max-h-[min(24rem,60dvh)] flex-col">
       <div className="shrink-0 space-y-1.5 border-b border-panel px-2 py-2">
-        <div role="group" aria-label="Filter race control messages" className="flex flex-wrap gap-1.5">
-          {groups.map((group) => (
-            <Chip
-              key={group.key}
-              label={`${group.label} (${group.count})`}
-              tone={group.tone}
-              active={activeGroups.has(group.key)}
-              onToggle={() => toggleGroup(group.key)}
-            />
-          ))}
-        </div>
+        <CommentaryChipFilters
+          ariaLabel="Filter race control messages"
+          items={groups.map((group) => ({
+            key: group.key,
+            label: `${group.label} (${group.count})`,
+            tone: group.tone,
+          }))}
+          active={activeGroups}
+          onToggle={toggleGroup}
+        />
         <p className="font-mono text-tiny normal-case tracking-normal text-muted">
           {visibleEvents.length} of {recentEvents.length} messages
         </p>

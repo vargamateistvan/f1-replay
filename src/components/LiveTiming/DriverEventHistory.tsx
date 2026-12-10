@@ -1,17 +1,12 @@
 import { useMemo, useState, type ReactNode } from "react";
 import type { Driver, Lap, Overtake, Pit, RaceControl, Stint, TeamRadio } from "@/api/types";
 import { CommentaryDriver, CommentaryRow } from "@/components/CommentaryPanels/CommentaryRow";
-import {
-  COMMENTARY_EMPTY_CLASS,
-  COMMENTARY_GROUP_CLASS,
-  COMMENTARY_GROUP_HEADER_CLASS,
-  COMMENTARY_GROUP_ITEMS_CLASS,
-  commentaryGroupLabel,
-} from "@/components/CommentaryPanels/commentaryList";
+import { COMMENTARY_EMPTY_CLASS } from "@/components/CommentaryPanels/commentaryList";
 import { raceControlEventAccent, raceControlEventBadge } from "@/components/RaceControl/eventStyle";
 import { PitBattleLine, PitFeed } from "@/components/Pits/PitFeed";
 import { RadioPlayback } from "@/components/RadioAudio";
-import { Chip } from "@/components/UI";
+import { CommentaryChipFilters } from "@/components/CommentaryPanels/CommentaryChipFilters";
+import { CommentaryLapGroupedList } from "@/components/CommentaryPanels/CommentaryLapGroupedList";
 import { useSettings } from "@/stores/settings";
 import { DRIVER_HISTORY_EVENT_FILTERS } from "@/constants";
 import { buildDriverEvents, type DriverEvent } from "@/utils/driverEvents";
@@ -235,34 +230,24 @@ function DriverEvents({
 
   return (
     <div className="space-y-2 px-2 pb-2 normal-case tracking-normal">
-      <div
-        role="group"
-        aria-label="Filter driver events"
-        className="flex flex-wrap gap-1.5 border-b border-panel pb-2"
-      >
-        {presentFilters.map((filter) => (
-          <Chip
-            key={filter.kind}
-            label={`${filter.label} (${counts[filter.kind]})`}
-            tone={filter.tone}
-            active={activeKinds.has(filter.kind)}
-            onToggle={() => toggleKind(filter.kind)}
-          />
-        ))}
-      </div>
+      <CommentaryChipFilters
+        ariaLabel="Filter driver events"
+        items={presentFilters.map((filter) => ({
+          key: filter.kind,
+          label: `${filter.label} (${counts[filter.kind]})`,
+          tone: filter.tone,
+        }))}
+        active={activeKinds}
+        onToggle={toggleKind}
+        className="border-b border-panel pb-2"
+      />
       {visibleEvents.length === 0 && (
         <p className={COMMENTARY_EMPTY_CLASS}>No events match the selected filters</p>
       )}
-      {lapGroups.map((group, index) => (
-        <div key={`${group.lapNumber ?? "session"}-${index}`} className={COMMENTARY_GROUP_CLASS}>
-          <div className={COMMENTARY_GROUP_HEADER_CLASS}>
-            {commentaryGroupLabel(undefined, group.lapNumber)}
-          </div>
-          <div className={COMMENTARY_GROUP_ITEMS_CLASS}>
-            {group.events.map(renderEvent)}
-          </div>
-        </div>
-      ))}
+      <CommentaryLapGroupedList
+        groups={lapGroups}
+        renderEvent={(event) => renderEvent(event)}
+      />
     </div>
   );
 }

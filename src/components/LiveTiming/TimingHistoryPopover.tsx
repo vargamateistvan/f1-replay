@@ -7,7 +7,6 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { X } from "lucide-react";
 import type { Driver } from "@/api/types";
 import { buttonClass } from "@/components/Button/buttonClass";
 import { DriverHeadshot } from "@/components/DriverHeadshot/DriverHeadshot";
@@ -18,6 +17,7 @@ import {
   TIMING_HISTORY_CLOSE_DELAY_MS,
   TIMING_HISTORY_VIEWPORT_PAD,
 } from "@/constants";
+import { TimingHistoryPanelHeader } from "./TimingHistoryPanelHeader";
 
 export function TimingHistoryPopover({
   enabled: dialogEnabled,
@@ -189,30 +189,16 @@ export function TimingHistoryPopover({
           onBlurCapture={(event) => handleBlur(event.relatedTarget)}
           onClick={(event) => event.stopPropagation()}
         >
-          <div className="flex h-6 items-center justify-between gap-2 bg-f1red px-2 text-white">
-            <span className="min-w-0 truncate text-tiny font-black uppercase tracking-caps">
-              {title}
-            </span>
-            <span className="ml-auto shrink-0 text-caption font-bold uppercase tracking-wider">
-              {identity}
-            </span>
-            {pinned && (
-              <span className="shrink-0 rounded-sm border border-white/30 px-1 text-micro font-bold uppercase tracking-caps" role="status">
-                Pinned
-              </span>
-            )}
-            <button
-              type="button"
-              onClick={() => {
-                anchorRef.current?.focus();
-                useTimingHistory.getState().close(panelId);
-              }}
-              aria-label={closeLabel}
-              className="flex h-5 w-5 shrink-0 items-center justify-center border border-white/30 transition-colors hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
-            >
-              <X size={12} aria-hidden="true" />
-            </button>
-          </div>
+          <TimingHistoryPanelHeader
+            title={title}
+            meta={identity}
+            pinned={pinned}
+            closeLabel={closeLabel}
+            onClose={() => {
+              anchorRef.current?.focus();
+              useTimingHistory.getState().close(panelId);
+            }}
+          />
           {driver && <DriverProfileStrip driver={driver} chartToggle={chartToggle} chartsVisible={chartsVisible} />}
           <div className="max-h-[min(24rem,60dvh)] overflow-y-auto overscroll-contain pt-2">
             {content}

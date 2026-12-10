@@ -509,7 +509,7 @@ Pit rejoin projection (`mapShowPitRejoin`) controls on-track bands, ghosts and r
 
 ### Toast event queue (`timeline/events.ts`, `hooks/useEventToasts.ts`)
 
-- `buildToastEvents()` merges laps, pits, race control, overtakes, team radio and resolved pit battles (`undercut`, at the end of the rival's out-lap) into a single sorted `ToastEvent[]`. A new toast kind also needs `KIND_STYLES` in `CatchupSummary`, a toast component in `EventToastStack`, a `toast*` setting and the filter in `RaceWeekend`.
+- `buildToastEvents()` merges laps, pits, race control, overtakes, team radio and resolved pit battles (`undercut`, at the end of the rival's out-lap) into a single sorted `ToastEvent[]`. A new toast kind also needs `TOAST_KIND_CHIP_META` in `constants.ts`, a row in `CommentaryPanels/ToastEventRow.tsx`, a toast component in `EventToastStack`, a `toast*` setting and the filter in `RaceWeekend`.
 - `useEventToasts` advances forward through the array as `t` increases; on a backwards seek or large forward jump (`> TOAST_JUMP_THRESHOLD_MS`) the seen-set and queue are cleared.
 - A `useCatchupSummary` hook fires when `t` jumps ≥ `CATCHUP_JUMP_THRESHOLD_MS`, collecting all crossed events into a summary modal.
 
