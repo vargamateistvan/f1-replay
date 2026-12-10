@@ -131,6 +131,7 @@ export function KeyMoments({
                   ms={m.ms}
                   rowClickable
                   onJump={onJump}
+                  jumpLabel={m.label}
                   badge={{
                     label: cfg.badge,
                     style: { backgroundColor: cfg.badgeBg, color: cfg.badgeText },

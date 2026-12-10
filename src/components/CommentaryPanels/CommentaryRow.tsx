@@ -15,6 +15,7 @@ import {
 import {
   COMMENTARY_JUMP_BUTTON_CLASS,
   CommentaryJumpButton,
+  jumpButtonHoverTitle,
 } from "@/components/CommentaryPanels/CommentaryJumpButton";
 
 export type CommentaryBadge = Readonly<{
@@ -74,6 +75,7 @@ export function CommentaryRow({
   compact = false,
   className = "",
 }: Props) {
+  const jumpTitle = onJump ? jumpButtonHoverTitle(ms) : undefined;
   const accentStyle =
     typeof accent === "string" ? { backgroundColor: accent } : accent;
   const rowClass = [
@@ -153,6 +155,7 @@ export function CommentaryRow({
         data-commentary-row=""
         onClick={() => onJump(Math.max(0, ms))}
         className={rowClass}
+        title={jumpTitle}
       >
         {content}
       </button>
