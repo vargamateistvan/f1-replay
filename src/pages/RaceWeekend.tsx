@@ -405,8 +405,6 @@ export default function RaceWeekend() {
   );
   const prevSelectionKeyRef = useRef<string | null>(null);
   const hasAutoShownResultsRef = useRef(false);
-  const resultsModalAutoOpenedRef = useRef(false);
-  const shouldResumeAfterResultsCloseRef = useRef(false);
 
   const sessions = useSessions(meetingKey);
 
@@ -2139,56 +2137,25 @@ export default function RaceWeekend() {
   }, [effectiveDuration, raceControl.data, sessionName, sessionStartMs, t]);
 
   function openResultsDialog() {
-    resultsModalAutoOpenedRef.current = false;
-    shouldResumeAfterResultsCloseRef.current = false;
     setIsResultsDialogOpen(true);
   }
 
   function closeResultsDialog() {
     setIsResultsDialogOpen(false);
-
-    const shouldResume =
-      resultsModalAutoOpenedRef.current &&
-      shouldResumeAfterResultsCloseRef.current &&
-      t < playbackDurationMs;
-
-    resultsModalAutoOpenedRef.current = false;
-    shouldResumeAfterResultsCloseRef.current = false;
-
-    if (shouldResume) {
-      setTimelinePlaying(true);
-    }
   }
 
   useEffect(() => {
     if (!showFinalClassification) {
       setIsResultsDialogOpen(false);
       hasAutoShownResultsRef.current = false;
-      resultsModalAutoOpenedRef.current = false;
-      shouldResumeAfterResultsCloseRef.current = false;
       return;
     }
 
     if (!sessionResult.isError && !hasAutoShownResultsRef.current) {
       hasAutoShownResultsRef.current = true;
-      resultsModalAutoOpenedRef.current = true;
-      shouldResumeAfterResultsCloseRef.current =
-        timelinePlaying && t < playbackDurationMs;
-
       setIsResultsDialogOpen(true);
-
-      if (timelinePlaying) {
-        setTimelinePlaying(false);
-      }
     }
-  }, [
-    playbackDurationMs,
-    sessionResult.isError,
-    setTimelinePlaying,
-    showFinalClassification,
-    t,
-    timelinePlaying,
-  ]);
+  }, [sessionResult.isError, showFinalClassification]);
 
   useEffect(() => {
     if (!isQualiSession(sessionName) || !qualiPhase) {
