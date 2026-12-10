@@ -1,4 +1,6 @@
 import { useMemo, type ReactNode } from "react";
+import { lapStartSessionMsForDriver } from "./timingHistoryJump";
+import { TIMING_HISTORY_JUMP_HEAD_CELL, TimingHistoryJumpCell } from "./TimingHistoryJumpCell";
 import type { Driver } from "@/api/types";
 import { useSettings } from "@/stores/settings";
 import { formatTimeSeconds } from "@/utils/time";
@@ -17,11 +19,15 @@ import {
 type HistoryProps = Omit<Parameters<typeof buildDriverLapHistory>[0], "sector">;
 
 function LapHistoryTable({
-  driverNumber, laps, stints, deletedLaps, cutoffUtcMs, lapStartCutoffMs,
-}: HistoryProps) {
+  driverNumber, laps, stints, deletedLaps, cutoffUtcMs, lapStartCutoffMs, sessionStartMs,
+}: HistoryProps & { sessionStartMs: number }) {
   const rows = useMemo(() => buildDriverLapHistory({
     driverNumber, laps, stints, deletedLaps, cutoffUtcMs, lapStartCutoffMs,
   }), [driverNumber, laps, stints, deletedLaps, cutoffUtcMs, lapStartCutoffMs]);
+  const lapStarts = useMemo(
+    () => lapStartSessionMsForDriver(laps, driverNumber, sessionStartMs),
+    [driverNumber, laps, sessionStartMs],
+  );
   const series = useMemo(() => buildTimingHistorySeries(rows.map((row) => ({
     lap: row.lap, seconds: row.deleted || row.outLap ? null : row.seconds,
   }))), [rows]);
@@ -58,6 +64,9 @@ function LapHistoryTable({
             <th scope="col" className={`${TRACKER_HISTORY_HEAD_CELL} text-right`}>Δ PB</th>
             <th scope="col" className={`${TRACKER_HISTORY_HEAD_CELL} text-left`}>Tyres</th>
             <th scope="col" className={`${TRACKER_HISTORY_HEAD_CELL} text-left`}>Status</th>
+            <th scope="col" className={TIMING_HISTORY_JUMP_HEAD_CELL}>
+              <span className="sr-only">Jump</span>
+            </th>
           </tr>
         </thead>
         {rows.map((row) => {
@@ -65,7 +74,7 @@ function LapHistoryTable({
             ? `${row.tyre.compound}, ${row.tyre.age} lap${row.tyre.age === 1 ? "" : "s"} old at lap start`
             : undefined;
           return (
-            <TimingHistoryLapGroup key={row.lap} lap={row.lap} columns={4}>
+            <TimingHistoryLapGroup key={row.lap} lap={row.lap} columns={5}>
               <tr className={`${TRACKER_HISTORY_ROW} ${row.sessionFastest ? "bg-purple-tint" : row.personalBest || row.previousPersonalBest ? "bg-green-tint" : ""}`}>
                 <td className={`${TRACKER_HISTORY_CELL} whitespace-nowrap text-right ${row.deleted ? "text-muted line-through" : row.sessionFastest ? "text-purple-fg" : row.personalBest || row.previousPersonalBest ? "text-green-fg" : ""}`}>
                   {formatTimeSeconds(row.seconds) ?? "—"}
@@ -84,6 +93,7 @@ function LapHistoryTable({
                 <td className={`${TRACKER_HISTORY_CELL} font-sans text-tiny`}>
                   <LapStatus row={row} />
                 </td>
+                <TimingHistoryJumpCell ms={lapStarts.get(row.lap)} label={`lap ${row.lap}`} />
               </tr>
             </TimingHistoryLapGroup>
           );
@@ -94,8 +104,8 @@ function LapHistoryTable({
 }
 
 export function DriverLapHistory({
-  driver, mode, children, ...props
-}: HistoryProps & { driver?: Driver; mode: "best" | "last"; children: ReactNode }) {
+  driver, mode, sessionStartMs, children, ...props
+}: HistoryProps & { driver?: Driver; mode: "best" | "last"; sessionStartMs: number; children: ReactNode }) {
   const enabled = useSettings((state) => state.timingLapHistoryEnabled);
   const identity = driver?.name_acronym ?? String(props.driverNumber);
   const label = mode === "best" ? "Best lap" : "Last lap";
@@ -110,7 +120,7 @@ export function DriverLapHistory({
       dialogLabel={`Lap history for ${identity}`}
       closeLabel="Close lap history"
       chartToggle
-      content={<LapHistoryTable {...props} />}
+      content={<LapHistoryTable {...props} sessionStartMs={sessionStartMs} />}
     >
       {children}
     </TimingHistoryPopover>

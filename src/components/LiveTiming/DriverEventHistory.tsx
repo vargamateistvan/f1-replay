@@ -21,6 +21,7 @@ import { formatTimeSeconds } from "@/utils/time";
 import { toSafeExternalUrl } from "@/utils/url";
 import type { PitBattle } from "@/utils/undercut";
 import { TimingHistoryPopover } from "./TimingHistoryPopover";
+import { jumpToSessionTime } from "./timingHistoryJump";
 
 interface Props {
   driverNumber: number;
@@ -144,6 +145,8 @@ function DriverEvents({
                 accent={raceControlEventAccent(event.entry, driver?.team_colour)}
                 titleLines="all"
                 title={event.entry.description}
+                jumpLabel={event.entry.description}
+                onJump={jumpToSessionTime}
                 className={event.entry.kind === "penalty" ? "bg-red/[0.08]" : ""}
               />
             );
@@ -155,6 +158,7 @@ function DriverEvents({
                 entries={[event.entry]} pitBattles={pitBattles}
                 stints={stints} drivers={drivers} sessionStartMs={sessionStartMs}
                 sessionTimeMs={sessionTimeMs}
+                onJump={jumpToSessionTime}
               />
             );
           case "pit_battle":
@@ -164,6 +168,8 @@ function DriverEvents({
                 badge={{ label: "Pits", className: "bg-teal text-teal-on" }}
                 title={event.entry.kind === "undercut" ? "Undercut battle" : "Overcut battle"}
                 meta={`Lap ${event.entry.firstStopLap}`}
+                jumpLabel={`${event.entry.kind} battle`}
+                onJump={jumpToSessionTime}
               >
                 <PitBattleLine battle={event.entry} driverByNumber={driverMap} />
               </CommentaryRow>
@@ -177,6 +183,8 @@ function DriverEvents({
                 badge={{ label: gained ? "Pass" : "Passed", className: gained ? "bg-green text-green-on" : "bg-yellow text-yellow-on" }}
                 title={<>{gained ? "Overtook " : "Passed by "}<CommentaryDriver driver={driverMap.get(rivalNumber)} driverNumber={rivalNumber} /></>}
                 meta={event.entry.position !== null ? `P${event.entry.position}` : undefined}
+                jumpLabel={gained ? "overtake" : "passed"}
+                onJump={jumpToSessionTime}
               />
             );
           }
@@ -187,6 +195,8 @@ function DriverEvents({
                 badge={{ label: event.fastest ? "Fastest" : "PB", className: event.fastest ? "bg-purple text-purple-on" : "bg-green text-green-on" }}
                 title={event.fastest ? "Session fastest lap" : "Personal best lap"}
                 meta={formatLapTime(event.lapTime)}
+                jumpLabel={event.fastest ? "session fastest lap" : "personal best lap"}
+                onJump={jumpToSessionTime}
               />
             );
           case "radio": {
@@ -214,6 +224,8 @@ function DriverEvents({
                     }}
                   />
                 }
+                jumpLabel="team radio"
+                onJump={jumpToSessionTime}
               />
             );
           }

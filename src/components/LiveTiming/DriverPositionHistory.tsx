@@ -1,4 +1,6 @@
 import { useMemo, type ReactNode } from "react";
+import { lapStartSessionMsByLap } from "./timingHistoryJump";
+import { TIMING_HISTORY_JUMP_HEAD_CELL, TimingHistoryJumpCell } from "./TimingHistoryJumpCell";
 import type { Driver } from "@/api/types";
 import { useSettings } from "@/stores/settings";
 import { buildPositionHistory, type PositionHistoryOptions } from "./positionHistory";
@@ -22,11 +24,15 @@ function PlacesChange({ value }: { value: number | null }) {
 }
 
 function HistoryTable({
-  drivers, driverNumber, laps, positions, gridPosition, pits, overtakes, cutoffUtcMs,
-}: HistoryProps) {
+  drivers, driverNumber, laps, positions, gridPosition, pits, overtakes, cutoffUtcMs, sessionStartMs,
+}: HistoryProps & { sessionStartMs: number }) {
   const history = useMemo(() => buildPositionHistory({
     driverNumber, laps, positions, gridPosition, pits, overtakes, cutoffUtcMs,
   }), [driverNumber, laps, positions, gridPosition, pits, overtakes, cutoffUtcMs]);
+  const lapStarts = useMemo(
+    () => lapStartSessionMsByLap(laps, sessionStartMs),
+    [laps, sessionStartMs],
+  );
   const driverName = (number: number | null) =>
     drivers.find((driver) => driver.driver_number === number)?.name_acronym ?? String(number);
   const net = history.startPosition !== null && history.currentPosition !== null
@@ -55,10 +61,13 @@ function HistoryTable({
                 <th scope="col" className={`${TRACKER_HISTORY_HEAD_CELL} text-right`}>Change</th>
                 <th scope="col" className={`${TRACKER_HISTORY_HEAD_CELL} text-right`}>Net</th>
                 <th scope="col" className={`${TRACKER_HISTORY_HEAD_CELL} text-left`}>Events</th>
+                <th scope="col" className={TIMING_HISTORY_JUMP_HEAD_CELL}>
+                  <span className="sr-only">Jump</span>
+                </th>
               </tr>
             </thead>
             {changedRows.map((row) => (
-              <TimingHistoryLapGroup key={row.lap} lap={row.lap} columns={4}>
+              <TimingHistoryLapGroup key={row.lap} lap={row.lap} columns={5}>
                 <tr className={TRACKER_HISTORY_ROW}>
                   <td className={`${TRACKER_HISTORY_CELL} text-right`}>{row.position === null ? "—" : `P${row.position}`}</td>
                   <td className={`${TRACKER_HISTORY_CELL} text-right`}><PlacesChange value={row.change} /></td>
@@ -71,6 +80,7 @@ function HistoryTable({
                       </div>
                     ))}
                   </td>
+                  <TimingHistoryJumpCell ms={lapStarts.get(row.lap)} label={`lap ${row.lap} position change`} />
                 </tr>
               </TimingHistoryLapGroup>
             ))}
@@ -82,8 +92,8 @@ function HistoryTable({
 }
 
 export function DriverPositionHistory({
-  enabled, children, ...props
-}: HistoryProps & { enabled: boolean; children: ReactNode }) {
+  enabled, sessionStartMs, children, ...props
+}: HistoryProps & { enabled: boolean; sessionStartMs: number; children: ReactNode }) {
   const historyEnabled = useSettings((state) => state.timingPositionHistoryEnabled);
   const driver = props.drivers.find((entry) => entry.driver_number === props.driverNumber);
   const identity = driver?.name_acronym ?? String(props.driverNumber);
@@ -97,7 +107,7 @@ export function DriverPositionHistory({
       triggerLabel={`Position change for ${identity}: show lap history`}
       dialogLabel={`Position history for ${identity}`}
       closeLabel="Close position history"
-      content={<HistoryTable {...props} />}
+      content={<HistoryTable {...props} sessionStartMs={sessionStartMs} />}
     >
       {children}
     </TimingHistoryPopover>

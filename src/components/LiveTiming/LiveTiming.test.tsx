@@ -685,6 +685,7 @@ describe("LiveTiming", () => {
     fireEvent.click(radioFilter);
     expect(dialog.querySelector("audio")).toBeNull();
     expect(within(dialog).getByRole("button", { name: /Play team radio/ })).toBeInTheDocument();
+    expect(within(dialog).getAllByRole("button", { name: /Jump to/i }).length).toBeGreaterThan(0);
     expect(onSelectDriver).not.toHaveBeenCalled();
     fireEvent.click(trigger);
     expect(onSelectDriver).toHaveBeenCalledExactlyOnceWith(1);

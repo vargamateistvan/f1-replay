@@ -1,4 +1,6 @@
 import { useMemo, type ReactNode } from "react";
+import { lapStartSessionMsByLap } from "./timingHistoryJump";
+import { TIMING_HISTORY_JUMP_HEAD_CELL, TimingHistoryJumpCell } from "./TimingHistoryJumpCell";
 import type { Driver, Interval, Lap, Pit, Position, RaceControl } from "@/api/types";
 import type { DriverTimeIndex, DriverTimeSeries } from "@/utils/driverTimeIndex";
 import { parseIntervalSeconds } from "@/utils/intervals";
@@ -32,10 +34,14 @@ interface HistoryProps {
 }
 
 function HistoryTable(props: HistoryProps) {
-  const { driverNumber, mode, laps, intervals, positions, cutoffUtcMs, drivers } = props;
+  const { driverNumber, mode, laps, intervals, positions, cutoffUtcMs, drivers, sessionStartMs } = props;
   const rows = useMemo(
     () => buildGapHistory(driverNumber, mode, laps, intervals, positions, cutoffUtcMs),
     [driverNumber, mode, laps, intervals, positions, cutoffUtcMs],
+  );
+  const lapStarts = useMemo(
+    () => lapStartSessionMsByLap(laps, sessionStartMs),
+    [laps, sessionStartMs],
   );
   if (rows.length === 0) {
     return <p className="px-3 pb-3 text-small text-muted">No completed lap history yet.</p>;
@@ -72,12 +78,15 @@ function HistoryTable(props: HistoryProps) {
             )}
             <th scope="col" className={`${TRACKER_HISTORY_HEAD_CELL} text-right`}>{mode === "gap" ? "Gap" : "Interval"}</th>
             <th scope="col" className={`${TRACKER_HISTORY_HEAD_CELL} text-right`}>Change</th>
+            <th scope="col" className={TIMING_HISTORY_JUMP_HEAD_CELL}>
+              <span className="sr-only">Jump</span>
+            </th>
           </tr>
         </thead>
         {mode === "gap"
           ? rows.map((row) => (
-            <TimingHistoryLapGroup key={row.lap} lap={row.lap} columns={3}>
-              {gapRow(row, drivers, mode)}
+            <TimingHistoryLapGroup key={row.lap} lap={row.lap} columns={4}>
+              {gapRow(row, drivers, mode, lapStarts)}
             </TimingHistoryLapGroup>
           ))
           : groupByCarAhead(rows).map((group) => {
@@ -88,7 +97,7 @@ function HistoryTable(props: HistoryProps) {
             return (
               <tbody key={`${group.reference ?? "none"}-${group.rows[0]?.lap}`} aria-label={name}>
                 <tr>
-                  <th scope="rowgroup" colSpan={3} className="sticky top-0 z-10 bg-track p-0 text-left">
+                  <th scope="rowgroup" colSpan={4} className="sticky top-0 z-10 bg-track p-0 text-left">
                     <div className={`${COMMENTARY_GROUP_HEADER_CLASS} font-sans normal-case tracking-normal`}>
                       {group.reference === null
                         ? <span className="text-muted">—</span>
@@ -97,11 +106,11 @@ function HistoryTable(props: HistoryProps) {
                   </th>
                 </tr>
                 <tr>
-                  <td colSpan={3} className="p-0 pt-2">
+                  <td colSpan={4} className="p-0 pt-2">
                     {chart(group.rows, group.reference === null ? "unknown car" : name)}
                   </td>
                 </tr>
-                {group.rows.map((row) => gapRow(row, drivers, mode))}
+                {group.rows.map((row) => gapRow(row, drivers, mode, lapStarts))}
               </tbody>
             );
           })}
@@ -120,7 +129,12 @@ function groupByCarAhead(rows: readonly GapHistoryRow[]) {
   return groups;
 }
 
-function gapRow(row: GapHistoryRow, drivers: Driver[], mode: GapHistoryMode) {
+function gapRow(
+  row: GapHistoryRow,
+  drivers: Driver[],
+  mode: GapHistoryMode,
+  lapStarts: ReadonlyMap<number, number>,
+) {
   const seconds = parseIntervalSeconds(row.value);
   const driver = drivers.find((entry) => entry.driver_number === row.reference);
   return (
@@ -139,6 +153,10 @@ function gapRow(row: GapHistoryRow, drivers: Driver[], mode: GapHistoryMode) {
       <td className={`${TRACKER_HISTORY_CELL} text-right ${row.change === null || row.change === 0 ? "text-muted" : row.change < 0 ? "text-green-fg" : "text-red-fg"}`}>
         {row.change === null ? "—" : `${row.change > 0 ? "+" : ""}${row.change.toFixed(3)}`}
       </td>
+      <TimingHistoryJumpCell
+        ms={lapStarts.get(row.lap)}
+        label={`lap ${row.lap} ${mode}`}
+      />
     </tr>
   );
 }

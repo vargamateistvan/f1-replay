@@ -470,6 +470,7 @@ describe("SessionInfoBar", () => {
     expect(ticker).toHaveAttribute("aria-expanded", "true");
     expect(within(dialog).getByText("GREEN FLAG")).toBeInTheDocument();
     expect(within(dialog).getByText("YELLOW IN SECTOR 1")).toBeInTheDocument();
+    expect(within(dialog).getAllByRole("button", { name: /Jump to/ }).length).toBeGreaterThan(0);
     expect(within(dialog).queryByText("FUTURE RED FLAG")).not.toBeInTheDocument();
     expect(within(dialog).queryByText("Recent messages")).not.toBeInTheDocument();
     expect(within(dialog).queryByText("At the current playhead")).not.toBeInTheDocument();

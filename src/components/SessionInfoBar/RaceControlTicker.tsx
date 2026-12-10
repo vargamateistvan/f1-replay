@@ -18,6 +18,7 @@ import { TOKEN_HEX } from "@/designTokens";
 import { useSettings } from "@/stores/settings";
 import { useTimingHistory } from "@/stores/timingHistory";
 import { Chip } from "@/components/UI";
+import { jumpToSessionTime } from "@/components/LiveTiming/timingHistoryJump";
 
 interface Props {
   event: NormalizedRaceControlEvent;
@@ -229,7 +230,11 @@ export function RaceControlTicker({
               <X size={12} aria-hidden="true" />
             </button>
           </div>
-          <RaceControlHistory recentEvents={recentEvents} drivers={drivers} />
+          <RaceControlHistory
+            recentEvents={recentEvents}
+            drivers={drivers}
+            onJump={onJumpToSessionTime ?? jumpToSessionTime}
+          />
         </div>
       )}
     </div>
@@ -239,7 +244,8 @@ export function RaceControlTicker({
 function RaceControlHistory({
   recentEvents,
   drivers,
-}: Pick<Props, "recentEvents" | "drivers">) {
+  onJump,
+}: Pick<Props, "recentEvents" | "drivers"> & { onJump: (ms: number) => void }) {
   const [activeGroups, setActiveGroups] = useState(
     () => new Set(RACE_CONTROL_FILTER_GROUPS.map((group) => group.key)),
   );
@@ -310,6 +316,8 @@ function RaceControlHistory({
                 titleLines={2}
                 className={`normal-case tracking-normal ${recentEvent.kind === "penalty" ? "bg-red/[0.08] hover:bg-red/[0.12]" : ""}`}
                 title={recentEvent.description}
+                jumpLabel={recentEvent.description}
+                onJump={onJump}
               />
             </Fragment>
           );

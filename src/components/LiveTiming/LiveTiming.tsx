@@ -2373,6 +2373,7 @@ export function LiveTiming({
                         deletedLaps={deletedLaps}
                         cutoffUtcMs={currentT}
                         lapStartCutoffMs={untimedFromAbs}
+                        sessionStartMs={sessionStartMs}
                       >
                         {fmtTime(bestLap?.lap_duration ?? null)}
                       </DriverLapHistory>
@@ -2393,6 +2394,7 @@ export function LiveTiming({
                         deletedLaps={deletedLaps}
                         cutoffUtcMs={currentT}
                         lapStartCutoffMs={untimedFromAbs}
+                        sessionStartMs={sessionStartMs}
                       >
                         {fmtTime(lastLap?.lap_duration ?? null)}
                       </DriverLapHistory>
@@ -2461,6 +2463,7 @@ export function LiveTiming({
                         deletedLaps={deletedLaps}
                         cutoffUtcMs={currentT}
                         lapStartCutoffMs={untimedFromAbs}
+                        sessionStartMs={sessionStartMs}
                       >
                         <span className="flex flex-col items-center gap-1">
                           <SectorBar
@@ -2492,6 +2495,7 @@ export function LiveTiming({
                         deletedLaps={deletedLaps}
                         cutoffUtcMs={currentT}
                         lapStartCutoffMs={untimedFromAbs}
+                        sessionStartMs={sessionStartMs}
                       >
                         <span className="flex flex-col items-center gap-1">
                           <SectorBar
@@ -2523,6 +2527,7 @@ export function LiveTiming({
                         deletedLaps={deletedLaps}
                         cutoffUtcMs={currentT}
                         lapStartCutoffMs={untimedFromAbs}
+                        sessionStartMs={sessionStartMs}
                       >
                         <span className="flex flex-col items-center gap-1">
                           <SectorBar
@@ -2562,6 +2567,7 @@ export function LiveTiming({
                         pits={pits}
                         overtakes={overtakes}
                         cutoffUtcMs={currentT}
+                        sessionStartMs={sessionStartMs}
                       >
                         {gainedContent}
                       </DriverPositionHistory>

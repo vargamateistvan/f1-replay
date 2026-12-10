@@ -1,4 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
+import { lapStartSessionMsForDriver } from "./timingHistoryJump";
+import { TIMING_HISTORY_JUMP_HEAD_CELL, TimingHistoryJumpCell } from "./TimingHistoryJumpCell";
 import type { Driver } from "@/api/types";
 import { Segmented } from "@/components/UI";
 import { useSettings } from "@/stores/settings";
@@ -19,12 +21,16 @@ type HistoryProps = Omit<Parameters<typeof buildDriverLapHistory>[0], "sector"> 
 const SECTORS = [1, 2, 3] as const;
 
 function SectorHistoryTable({
-  sector, driverNumber, laps, stints, deletedLaps, cutoffUtcMs, lapStartCutoffMs,
-}: HistoryProps) {
+  sector, driverNumber, laps, stints, deletedLaps, cutoffUtcMs, lapStartCutoffMs, sessionStartMs,
+}: HistoryProps & { sessionStartMs: number }) {
   const [activeSector, setActiveSector] = useState(sector);
   const histories = useMemo(() => SECTORS.map((sector) => buildDriverLapHistory({
     driverNumber, laps, stints, deletedLaps, cutoffUtcMs, lapStartCutoffMs, sector,
   })), [driverNumber, laps, stints, deletedLaps, cutoffUtcMs, lapStartCutoffMs]);
+  const lapStarts = useMemo(
+    () => lapStartSessionMsForDriver(laps, driverNumber, sessionStartMs),
+    [driverNumber, laps, sessionStartMs],
+  );
   const rows = [...new Map(histories.flat().map((row) => [row.lap, row])).values()]
     .sort((a, b) => b.lap - a.lap);
   if (rows.length === 0) {
@@ -71,6 +77,9 @@ function SectorHistoryTable({
               <th key={sector} scope="col" className={`${TRACKER_HISTORY_HEAD_CELL} text-right`}>S{sector}</th>
             ))}
             <th scope="col" className={`${TRACKER_HISTORY_HEAD_CELL} text-left`}>Tyres</th>
+            <th scope="col" className={TIMING_HISTORY_JUMP_HEAD_CELL}>
+              <span className="sr-only">Jump</span>
+            </th>
           </tr>
         </thead>
         {rows.map((row) => {
@@ -81,7 +90,7 @@ function SectorHistoryTable({
             <TimingHistoryLapGroup
               key={row.lap}
               lap={row.lap}
-              columns={4}
+              columns={5}
               detail={row.deleted ? <span className="text-red-fg">Deleted</span>
                 : row.outLap ? <span className="text-muted">Out lap</span> : undefined}
             >
@@ -111,6 +120,7 @@ function SectorHistoryTable({
                     </span>
                   ) : <span className="text-muted">—</span>}
                 </td>
+                <TimingHistoryJumpCell ms={lapStarts.get(row.lap)} label={`lap ${row.lap}`} />
               </tr>
             </TimingHistoryLapGroup>
           );
@@ -121,8 +131,8 @@ function SectorHistoryTable({
 }
 
 export function DriverSectorHistory({
-  driver, children, ...props
-}: HistoryProps & { driver?: Driver; children: ReactNode }) {
+  driver, sessionStartMs, children, ...props
+}: HistoryProps & { driver?: Driver; sessionStartMs: number; children: ReactNode }) {
   const enabled = useSettings((state) => state.timingSectorHistoryEnabled);
   const identity = driver?.name_acronym ?? String(props.driverNumber);
   return (
@@ -135,7 +145,7 @@ export function DriverSectorHistory({
       dialogLabel={`Sector history for ${identity}`}
       closeLabel="Close sector history"
       chartToggle
-      content={<SectorHistoryTable {...props} />}
+      content={<SectorHistoryTable {...props} sessionStartMs={sessionStartMs} />}
     >
       {children}
     </TimingHistoryPopover>

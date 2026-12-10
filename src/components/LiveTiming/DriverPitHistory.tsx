@@ -4,6 +4,7 @@ import { PitFeed } from "@/components/Pits/PitFeed";
 import { useSettings } from "@/stores/settings";
 import type { PitBattle } from "@/utils/undercut";
 import { TimingHistoryPopover } from "./TimingHistoryPopover";
+import { jumpToSessionTime } from "./timingHistoryJump";
 
 export function DriverPitHistory({
   driver,
@@ -48,6 +49,7 @@ export function DriverPitHistory({
           drivers={drivers}
           sessionTimeMs={sessionTimeMs}
           sessionStartMs={sessionStartMs}
+          onJump={jumpToSessionTime}
         />
       }
     >
