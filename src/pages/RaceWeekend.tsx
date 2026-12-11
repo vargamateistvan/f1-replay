@@ -2679,6 +2679,7 @@ export default function RaceWeekend() {
         leaderNumber={isRaceSession ? currentLeaderNumber : null}
         showTrackScreenshot={trackScreenshotPngEnabled}
         weatherOverlay={mapShowWeather ? weatherAtT : null}
+        weatherEntries={mapShowWeather ? (weather.data ?? []) : []}
         weather={weatherAtT}
         activeTrackVehicles={activeTrackVehicles}
         raceLeader={
@@ -2727,6 +2728,7 @@ export default function RaceWeekend() {
         showCompass={mapShowCompass}
         showTrackScreenshot={trackScreenshotPngEnabled}
         weatherOverlay={mapShowWeather ? weatherAtT : null}
+        weatherEntries={mapShowWeather ? (weather.data ?? []) : []}
         weather={weatherAtT}
         activeTrackVehicles={activeTrackVehicles}
         safetyCarSirenOn={safetyCarSirenOn}

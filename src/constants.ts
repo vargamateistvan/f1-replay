@@ -332,6 +332,9 @@ export const DEFAULT_SESSION_MS = 7_200_000;
 
 // ── Weather history ──────────────────────────────────────────────────────────
 export const WEATHER_CHART_HEIGHT = 200;
+export const WEATHER_WIDGET_SPARKLINE_HEIGHT = 36;
+/** Scroll cap for the map widget history block (px). */
+export const WEATHER_WIDGET_HISTORY_MAX_HEIGHT_PX = 280;
 
 // ── Special track vehicles ──────────────────────────────────────────────────--
 // OpenF1 reports the safety cars and the medical car through the `location`

@@ -101,7 +101,7 @@ export function MapWidget({
     if (event.button !== 0 || !ref.current || drag.current) return;
     suppressClick.current = false;
     const target = event.target instanceof Element ? event.target : event.currentTarget;
-    if (target.closest("input, textarea, select, [contenteditable]:not([contenteditable='false']), [role='slider']")) return;
+    if (target.closest("input, textarea, select, [contenteditable]:not([contenteditable='false']), [role='slider'], [data-map-widget-scroll]")) return;
     const widget = ref.current.getBoundingClientRect();
     drag.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, left: widget.left, top: widget.top, active: false };
     target.setPointerCapture(event.pointerId);

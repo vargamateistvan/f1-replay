@@ -1,8 +1,10 @@
-import { memo, useMemo } from "react";
+import { memo, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import {
+  ChevronDown,
   Clock3,
   CloudRain,
+  LineChart,
   Sun,
   Droplets,
   Gauge,
@@ -24,13 +26,17 @@ import {
   parseGmtOffsetToMinutes,
   windDir,
 } from "../trackMapFormat";
+import { WEATHER_WIDGET_HISTORY_MAX_HEIGHT_PX } from "@/constants";
+import { buildWeatherHistoryRows } from "@/utils/weatherHistory";
+import { WeatherWidgetHistory } from "@/components/Weather/WeatherWidgetHistory";
 import { WidgetCloseButton } from "./WidgetCloseButton";
 
-function panelClass(raining: boolean): string {
+function panelClass(raining: boolean, wide = false): string {
   const tint = raining
     ? "border-l-blue"
     : "border-l-line";
-  return `hidden md:block w-56 overflow-hidden rounded-sm border border-panel border-l-2 bg-surface/70 text-fg shadow-sm backdrop-blur-sm ${tint}`;
+  const width = wide ? "w-[min(calc(100vw-1.5rem),20rem)]" : "w-56";
+  return `hidden md:block ${width} max-w-full overflow-hidden rounded-sm border border-panel border-l-2 bg-surface/70 text-fg shadow-sm backdrop-blur-sm ${tint}`;
 }
 
 const HEADER_CLASS = "flex items-center gap-1.5 border-b border-panel px-2 py-1 text-caption font-black uppercase tracking-caps text-fg/80";
@@ -114,24 +120,58 @@ export function TrackClockPanel({
 export const WeatherPanel = memo(function WeatherPanel({
   weather,
   metricSystem,
+  weatherEntries = [],
+  sessionStartMs = 0,
+  sessionTimeMs = 0,
 }: {
   weather: Weather;
   metricSystem: UnitSystem;
+  weatherEntries?: readonly Weather[];
+  sessionStartMs?: number;
+  sessionTimeMs?: number;
 }) {
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const historyRows = useMemo(
+    () =>
+      sessionStartMs > 0
+        ? buildWeatherHistoryRows(weatherEntries, sessionStartMs, metricSystem)
+        : [],
+    [weatherEntries, sessionStartMs, metricSystem],
+  );
+  const historyAvailable = historyRows.length >= 2;
   const raining = weather.rainfall > 0;
   const tempUnit = temperatureUnitLabel(metricSystem);
   return (
-    <div className={panelClass(raining)} aria-label="Track weather">
+    <div className={panelClass(raining, historyOpen && historyAvailable)} aria-label="Track weather">
       <div className={HEADER_CLASS}>
         {raining
           ? <CloudRain size={10} strokeWidth={2.2} aria-hidden="true" />
           : <Sun size={10} strokeWidth={2.2} aria-hidden="true" />}
         Track Weather
-        <span className={`ml-auto rounded-sm border px-1 text-tiny font-bold ${
+        <span className={`rounded-sm border px-1 text-tiny font-bold ${
+          historyAvailable ? "" : "ml-auto "
+        }${
           raining ? "border-blue-line bg-blue-tint text-blue-fg" : "border-panel bg-sunken text-muted"
         }`}>
           {raining ? "Rain" : "Dry"}
         </span>
+        {historyAvailable && (
+          <button
+            type="button"
+            className="pointer-events-auto ml-auto flex h-5 items-center gap-0.5 rounded-sm border border-panel px-1 text-muted transition-colors hover:border-line hover:text-fg"
+            aria-expanded={historyOpen}
+            aria-label={historyOpen ? "Hide weather history charts" : "Show weather history charts"}
+            onClick={() => setHistoryOpen((open) => !open)}
+          >
+            <LineChart size={10} strokeWidth={2.2} aria-hidden="true" />
+            <ChevronDown
+              size={10}
+              strokeWidth={2.4}
+              aria-hidden="true"
+              className={`transition-transform ${historyOpen ? "rotate-180" : ""}`}
+            />
+          </button>
+        )}
         <WidgetCloseButton setting="mapShowWeather" label="track weather" />
       </div>
       <div className="grid grid-cols-2 divide-x divide-panel">
@@ -175,6 +215,22 @@ export const WeatherPanel = memo(function WeatherPanel({
           </PanelRow>
         </div>
       </div>
+      {historyAvailable && historyOpen && (
+        <div
+          data-map-widget-scroll
+          className="pointer-events-auto cursor-default space-y-2 overflow-y-auto overscroll-contain border-t border-panel bg-sunken/30 px-2 py-1.5 pr-1"
+          style={{ maxHeight: WEATHER_WIDGET_HISTORY_MAX_HEIGHT_PX }}
+        >
+            <WeatherWidgetHistory
+              rows={historyRows}
+              sessionTimeMs={sessionTimeMs}
+              metricSystem={metricSystem}
+            />
+          <p className="pb-0.5 text-micro text-muted">
+            Red line follows the playhead. Blue shading marks wet readings.
+          </p>
+        </div>
+      )}
     </div>
   );
 });

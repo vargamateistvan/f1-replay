@@ -1,6 +1,6 @@
 # F1 Replay — Agent Documentation
 
-> Last updated: 2026-12-10
+> Last updated: 2026-12-11
 > The single source of truth for agents. Provides concise, agent-readable architecture notes, conventions, and guardrails. `docs/` holds mostly historical plans — see Section 12 before trusting one.
 
 ---
@@ -28,6 +28,7 @@
 | 2D / ring weather effects                        | `components/TrackMap/layers/RainLayer.tsx`, `mapWeatherEffectsEnabled` in `stores/settings.ts`; toggle in map quick settings and Track Map settings |
 | Map quick settings                               | `components/TrackMap/overlays/QuickTrackSettings.tsx`: single gear button in all map toolbars opens common and view-specific persisted toggles, including 2D corner kerbs (off by default); All track settings opens the full dialog |
 | Arrange map widgets                              | `components/TrackMap/overlays/MapWidgetLayout.tsx` / `useMapWidgetLayout.ts`: directly draggable widgets with pointer/touch and arrow-key movement, a grid shown during drags with snapped positions, per-view and desktop/phone local layouts, toolbar reset; 3D widgets stay clear of Mapbox attribution. Pit now, track weather and track time have close buttons that turn off their settings; restore them through map quick settings |
+| Map weather widget history                       | `components/TrackMap/overlays/InfoPanels.tsx` map `WeatherPanel`: header toggle reveals compact sparkline tiles (`components/Weather/WeatherWidgetHistory.tsx`, rows in `utils/weatherHistory.ts`); Commentary's Weather tab uses `WeatherSessionCharts.tsx` |
 | Tracker tab quick settings                       | On phones, `QuickTrackSettings` sits beside the race-control ticker inside the Timing tab and controls timing columns for the current viewport; one Sectors switch toggles S1/S2/S3 together, matching full settings. Map quick settings stay in the map toolbar. All timing settings opens the full dialog |
 | Pit rejoin / pit window (all map views)           | `utils/pitRejoin.ts`, `components/TrackRing/pitWindow.ts`, `components/TrackMap/usePitWindow.ts` (2D + 3D), colours `PIT_WINDOW_COLOR` / `PIT_MARKER_COLOR`; independent `mapShowPitRejoin` projection and `mapShowPitNowWidget` summary settings |
 | FIA stewards map banner                          | `utils/fiaStewards.ts`, `utils/mapStatusNotification.ts`, `components/TrackMap/statusBadges.ts`, `public/fia-logo.png`; `mapShowFiaStewards` + `FIA_STEWARDS_NOTIFICATION_MS` (× playback speed) |
@@ -262,6 +263,7 @@ src/
     mapStatusNotification.ts — `mapStatusNotificationMs()`: base notification window × playback speed for map badges
     lapDeletions.ts     — parseLapDeletions() / deletedLapKeys(): race-control lap-time deletions (track limits) and reinstatements, matched on driver + lap time (the message's LAP number is one ahead of OpenF1's)
     weather.ts          — weatherAtSessionTime()
+    weatherHistory.ts   — buildWeatherHistoryRows() for map widget + commentary weather charts
     time.ts             — formatTimeSeconds(): durations as m:ss:mmm or ss:mmm
     chartLabels.ts      — spreadLabels(): non-overlapping 1D label placement (chart end labels)
     standingRestart.ts  — standingRestartSearches() (red flag → "STANDING START" → search window), leaderAt(), detectLightsOut() (leader's last stationary grid sample)

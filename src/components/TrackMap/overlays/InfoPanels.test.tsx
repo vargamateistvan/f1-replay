@@ -1,11 +1,12 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import type { Weather } from "@/api/types";
 import { useSettings } from "@/stores/settings";
 import { TrackClockPanel, WeatherPanel } from "./InfoPanels";
 import { PitRejoinPanel } from "./PitRejoinPanel";
 import { QuickTrackSettings } from "./QuickTrackSettings";
 import { formatTrackClock } from "../trackMapFormat";
+
 
 const weather: Weather = {
   session_key: 1,
@@ -66,6 +67,33 @@ describe("map information cards", () => {
     expect(screen.getByLabelText("Track weather")).toHaveClass("w-56", "rounded-sm", "bg-surface/70");
     expect(screen.getByText("Track Weather")).toHaveClass("text-caption", "text-fg/80");
     expect(screen.getByText("40%")).toHaveClass("text-caption");
+  });
+
+  it("shows a session sparkline and expandable charts when history exists", async () => {
+    const sessionStartMs = Date.parse(weather.date);
+    const later = {
+      ...weather,
+      date: new Date(sessionStartMs + 60_000).toISOString(),
+      track_temperature: 44,
+    };
+    render(
+      <WeatherPanel
+        weather={weather}
+        metricSystem="metric"
+        weatherEntries={[weather, later]}
+        sessionStartMs={sessionStartMs}
+        sessionTimeMs={30_000}
+      />,
+    );
+    expect(screen.queryByText("Temperature")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Show weather history charts" }));
+    await waitFor(() => {
+      expect(screen.getByText("Temperature")).toBeInTheDocument();
+      expect(screen.getByLabelText(/Temperature trend/)).toBeInTheDocument();
+      expect(screen.getByLabelText(/Wind speed trend/)).toBeInTheDocument();
+      expect(screen.getByLabelText("Wet and dry periods")).toBeInTheDocument();
+    });
+    expect(screen.getByLabelText("Track weather")).toHaveClass("max-w-full");
   });
 
   it("preserves imperial conversion and highlights rain", () => {

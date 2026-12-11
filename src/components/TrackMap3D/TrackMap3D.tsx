@@ -333,6 +333,7 @@ interface Props {
   readonly safetyCarSirenOn?: boolean;
   /** Weather panel data (null when the panel setting is off). */
   readonly weatherOverlay?: Weather | null;
+  readonly weatherEntries?: readonly Weather[];
   /** Weather at the playhead for map effects (rain), independent of the panel. */
   readonly weather?: Weather | null;
   readonly trackFlagState?: TrackFlagState | null;
@@ -392,6 +393,7 @@ export function TrackMap3D({
   activeCompounds,
   safetyCarSirenOn = false,
   weatherOverlay = null,
+  weatherEntries = [],
   weather = null,
   trackFlagState = null,
   pitLaneStatus = null,
@@ -1914,7 +1916,13 @@ export function TrackMap3D({
         )}
         {weatherOverlay && (
           <MapWidget layout={widgetLayout} id="weather" label="weather" className="hidden md:block">
-            <WeatherPanel weather={weatherOverlay} metricSystem={metricSystem} />
+            <WeatherPanel
+              weather={weatherOverlay}
+              metricSystem={metricSystem}
+              weatherEntries={weatherEntries}
+              sessionStartMs={sessionStartMs}
+              sessionTimeMs={t}
+            />
           </MapWidget>
         )}
       </div>

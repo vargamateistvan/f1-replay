@@ -145,6 +145,7 @@ interface Props {
   /** Current race leader; stale 0 s gaps on other cars are ignored. */
   readonly leaderNumber?: number | null;
   readonly weatherOverlay?: Weather | null;
+  readonly weatherEntries?: readonly Weather[];
   readonly weather?: Weather | null;
   readonly trackFlagState?: TrackFlagState | null;
   readonly pitLaneStatus?: PitLaneStatus | null;
@@ -202,6 +203,7 @@ export function TrackMap({
   showPitNowWidget = true,
   leaderNumber = null,
   weatherOverlay = null,
+  weatherEntries = [],
   weather = null,
   trackFlagState = null,
   pitLaneStatus = null,
@@ -1091,7 +1093,13 @@ export function TrackMap({
         )}
         {weatherOverlay && (
           <MapWidget layout={widgetLayout} id="weather" label="weather" className="hidden md:block">
-            <WeatherPanel weather={weatherOverlay} metricSystem={metricSystem} />
+            <WeatherPanel
+              weather={weatherOverlay}
+              metricSystem={metricSystem}
+              weatherEntries={weatherEntries}
+              sessionStartMs={sessionStartMs}
+              sessionTimeMs={t}
+            />
           </MapWidget>
         )}
       </div>
