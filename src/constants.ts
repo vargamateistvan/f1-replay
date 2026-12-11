@@ -866,6 +866,22 @@ export const QUERY_PERSIST_GC_INTERVAL_MS = 24 * 60 * 60 * 1000;
 // ── Race control ticker (session info bar) ────────────────────────────────────
 /** A race control message counts as "new" (pulse dot, entrance flash) for this long. */
 export const RC_TICKER_FRESH_MS = 30_000;
+/** Inner padding when the table cell uses `p-0` so the trigger fills the cell. */
+export const TIMING_HISTORY_CELL_PAD = {
+  default: "px-1 py-0 sm:px-1.5",
+  defaultLoose: "px-1 py-3 sm:px-1.5",
+  driver: "px-1 py-0.5 sm:px-1.5",
+  driverLoose: "py-3 px-0 sm:px-0.5",
+  gap: "px-1 py-0 sm:px-2",
+  gapLoose: "px-1 py-3 sm:px-2",
+  sector: "px-0 py-0",
+  sectorWide: "px-1 py-0",
+  sectorLoose: "px-0 py-3",
+  sectorWideLoose: "px-1 py-3",
+} as const;
+
+export type TimingHistoryCellPad = keyof typeof TIMING_HISTORY_CELL_PAD;
+
 /** Pause on a timing cell before opening its hover preview (pointer only). */
 export const TIMING_HISTORY_OPEN_DELAY_MS = 400;
 /** Grace period when moving from a timing cell into its history panel. */

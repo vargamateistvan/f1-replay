@@ -8,7 +8,7 @@ import { RadioPlayback } from "@/components/RadioAudio";
 import { CommentaryChipFilters } from "@/components/CommentaryPanels/CommentaryChipFilters";
 import { CommentaryLapGroupedList } from "@/components/CommentaryPanels/CommentaryLapGroupedList";
 import { useSettings } from "@/stores/settings";
-import { DRIVER_HISTORY_EVENT_FILTERS } from "@/constants";
+import { DRIVER_HISTORY_EVENT_FILTERS, type TimingHistoryCellPad } from "@/constants";
 import { buildDriverEvents, type DriverEvent } from "@/utils/driverEvents";
 import { buildLapLookup, lapNumberAtMs } from "@/utils/lapLookup";
 import { teamColor } from "@/utils/color";
@@ -32,6 +32,7 @@ interface Props {
   sessionTimeMs: number;
   lapStartCutoffMs?: number;
   onSelectDriver?: (driverNumber: number) => void;
+  cellPad?: TimingHistoryCellPad;
   children: ReactNode;
 }
 
@@ -43,6 +44,7 @@ export function DriverEventHistory(props: Props) {
     <TimingHistoryPopover
       enabled={enabled}
       alignStart
+      cellPad={props.cellPad}
       title="Driver events"
       identity={identity}
       driver={driver}

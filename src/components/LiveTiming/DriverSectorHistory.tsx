@@ -131,13 +131,19 @@ function SectorHistoryTable({
 }
 
 export function DriverSectorHistory({
-  driver, sessionStartMs, children, ...props
-}: HistoryProps & { driver?: Driver; sessionStartMs: number; children: ReactNode }) {
+  driver, sessionStartMs, children,   sectorCellPad = "sector", ...props
+}: HistoryProps & {
+  driver?: Driver;
+  sessionStartMs: number;
+  sectorCellPad?: "sector" | "sectorWide" | "sectorLoose" | "sectorWideLoose";
+  children: ReactNode;
+}) {
   const enabled = useSettings((state) => state.timingSectorHistoryEnabled);
   const identity = driver?.name_acronym ?? String(props.driverNumber);
   return (
     <TimingHistoryPopover
       enabled={enabled}
+      cellPad={sectorCellPad}
       title="Sector history"
       identity={identity}
       driver={driver}

@@ -3,6 +3,7 @@ import { lapStartSessionMsByLap } from "./timingHistoryJump";
 import { TIMING_HISTORY_JUMP_HEAD_CELL, TimingHistoryJumpCell } from "./TimingHistoryJumpCell";
 import type { Driver } from "@/api/types";
 import { useSettings } from "@/stores/settings";
+import type { TimingHistoryCellPad } from "@/constants";
 import { buildPositionHistory, type PositionHistoryOptions } from "./positionHistory";
 import { TimingHistoryPopover } from "./TimingHistoryPopover";
 import { TimingHistoryLapGroup } from "./TimingHistoryLapGroup";
@@ -92,14 +93,20 @@ function HistoryTable({
 }
 
 export function DriverPositionHistory({
-  enabled, sessionStartMs, children, ...props
-}: HistoryProps & { enabled: boolean; sessionStartMs: number; children: ReactNode }) {
+  enabled, sessionStartMs, cellPad, children, ...props
+}: HistoryProps & {
+  enabled: boolean;
+  sessionStartMs: number;
+  cellPad?: TimingHistoryCellPad;
+  children: ReactNode;
+}) {
   const historyEnabled = useSettings((state) => state.timingPositionHistoryEnabled);
   const driver = props.drivers.find((entry) => entry.driver_number === props.driverNumber);
   const identity = driver?.name_acronym ?? String(props.driverNumber);
   return (
     <TimingHistoryPopover
       alignStart
+      cellPad={cellPad}
       enabled={enabled && historyEnabled}
       title="Position history"
       identity={identity}

@@ -3,6 +3,7 @@ import { lapStartSessionMsForDriver } from "./timingHistoryJump";
 import { TIMING_HISTORY_JUMP_HEAD_CELL, TimingHistoryJumpCell } from "./TimingHistoryJumpCell";
 import type { Driver } from "@/api/types";
 import { useSettings } from "@/stores/settings";
+import type { TimingHistoryCellPad } from "@/constants";
 import { formatTimeSeconds } from "@/utils/time";
 import { buildDriverLapHistory, buildTimingHistorySeries } from "./lapHistory";
 import { CompoundRing } from "./TyreBadge";
@@ -104,14 +105,21 @@ function LapHistoryTable({
 }
 
 export function DriverLapHistory({
-  driver, mode, sessionStartMs, children, ...props
-}: HistoryProps & { driver?: Driver; mode: "best" | "last"; sessionStartMs: number; children: ReactNode }) {
+  driver, mode, sessionStartMs, cellPad, children, ...props
+}: HistoryProps & {
+  driver?: Driver;
+  mode: "best" | "last";
+  sessionStartMs: number;
+  cellPad?: TimingHistoryCellPad;
+  children: ReactNode;
+}) {
   const enabled = useSettings((state) => state.timingLapHistoryEnabled);
   const identity = driver?.name_acronym ?? String(props.driverNumber);
   const label = mode === "best" ? "Best lap" : "Last lap";
   return (
     <TimingHistoryPopover
       alignEnd
+      cellPad={cellPad}
       enabled={enabled}
       title="Lap history"
       identity={identity}

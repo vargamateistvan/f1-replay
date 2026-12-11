@@ -21,6 +21,7 @@ import {
   PIT_LANE_FALLBACK_MS,
   TELEMETRY_SPEED_ALERT_KMH,
   TELEMETRY_SPEED_BAR_MAX_KMH,
+  type TimingHistoryCellPad,
 } from "@/constants";
 import { deriveFinishedDrivers } from "@/utils/finish";
 import {
@@ -1583,10 +1584,6 @@ export function LiveTiming({
     ? `${headerCellClass} text-left w-[4.75rem] min-[390px]:w-[5.25rem] sm:w-[4.5rem] lg:w-[4.75rem]`
     : `${headerCellClass} text-left w-[5.25rem] min-[390px]:w-[5.75rem] sm:w-[5rem] lg:w-[5.25rem]`;
 
-  const driverCellClass = compactDriverColumn
-    ? "py-3 px-0 sm:px-0.5"
-    : "py-3 px-0 sm:px-0.5";
-
   const sectorBarWidthClass = wideSectors ? "w-14" : "w-7";
   let rowCellPad = "py-3";
   if (leaderboardDense) rowCellPad = "py-0.5";
@@ -1594,7 +1591,6 @@ export function LiveTiming({
   const sectorHeaderWidthClass = wideSectors
     ? "w-[4rem] lg:w-[4.5rem]"
     : "w-[2.8rem] lg:w-[3rem]";
-  const sectorCellClass = `${rowCellPad} ${wideSectors ? "px-1" : "px-0"}`;
   const trackerTelemetryColumnsClass = compactDriverColumn && !fullWidthTable;
   const speedColumnClass = trackerTelemetryColumnsClass
     ? "hidden md:table-cell"
@@ -1630,15 +1626,19 @@ export function LiveTiming({
       ? "min-w-[52rem]"
       : "min-w-[58rem]";
 
-  const driverCellCompactClass = dense
-    ? "py-0.5 px-1 sm:px-1.5"
-    : "py-1 px-1 sm:px-1.5";
   const statusBadgeClass = dense
     ? "inline-flex h-3 items-center px-0.5 text-micro leading-none"
     : "inline-block text-micro px-1 py-0.5";
   let rowHeightClass = showTelemetry && !dense ? "h-auto sm:h-11" : "h-11";
   if (fullWidthTable) rowHeightClass = "h-8";
   else if (dense) rowHeightClass = "h-[30px]";
+
+  const historyCellPad: TimingHistoryCellPad = dense ? "default" : "defaultLoose";
+  const gapHistoryCellPad: TimingHistoryCellPad = dense ? "gap" : "gapLoose";
+  const sectorHistoryCellPad: TimingHistoryCellPad = wideSectors
+    ? dense ? "sectorWide" : "sectorWideLoose"
+    : dense ? "sector" : "sectorLoose";
+  const driverHistoryCellPad: TimingHistoryCellPad = dense ? "driver" : "driverLoose";
 
   const timingStripClass = "border-b border-panel bg-surface/80";
   const timingHeaderRowClass = TRACKER_HEADER_ROW;
@@ -2209,9 +2209,10 @@ export function LiveTiming({
                   {/* Driver */}
                   {(columns.driver || showMobileDriverColumn) && (
                     <td
-                      className={`${mobileDriverColumnClass} ${dense ? driverCellCompactClass : driverCellClass} align-middle`}
+                      className={`${mobileDriverColumnClass} align-middle p-0`}
                     >
                       <DriverEventHistory
+                        cellPad={driverHistoryCellPad}
                         driverNumber={num}
                         drivers={drivers}
                         raceControl={raceControl}
@@ -2362,9 +2363,10 @@ export function LiveTiming({
                   {/* Best lap time */}
                   {(columns.bestLap || showMobileBestLapColumn) && (
                     <td
-                      className={`${mobileBestLapColumnClass} ${rowCellPad} align-middle px-1 text-right font-mono transition-colors duration-300 ${dense ? "text-tiny min-[390px]:text-caption" : "text-caption min-[390px]:text-small"} tabular-nums sm:px-1.5 ${LAP_TIME_COLOUR[lapTier]} ${timingCellFlashClass(num, "bestLap")}`}
+                      className={`${mobileBestLapColumnClass} align-middle p-0 text-right font-mono transition-colors duration-300 ${dense ? "text-tiny min-[390px]:text-caption" : "text-caption min-[390px]:text-small"} tabular-nums ${LAP_TIME_COLOUR[lapTier]} ${timingCellFlashClass(num, "bestLap")}`}
                     >
                       <DriverLapHistory
+                        cellPad={historyCellPad}
                         driver={driver}
                         driverNumber={num}
                         mode="best"
@@ -2382,10 +2384,11 @@ export function LiveTiming({
 
                   {(columns.lastLap || showMobileLastLapColumn) && (
                     <td
-                      className={`${mobileLastLapColumnClass} ${rowCellPad} align-middle px-1 text-right font-mono transition-colors duration-300 ${dense ? "text-tiny min-[390px]:text-caption" : "text-caption min-[390px]:text-small"} tabular-nums sm:px-1.5 ${lastLapDeleted ? "text-muted line-through" : LAP_TIME_COLOUR[lapTimeTier(lastLap?.lap_duration ?? null, sessionBest.lap, bestLap?.lap_duration ?? null)]} ${timingCellFlashClass(num, "lastLap")}`}
+                      className={`${mobileLastLapColumnClass} align-middle p-0 text-right font-mono transition-colors duration-300 ${dense ? "text-tiny min-[390px]:text-caption" : "text-caption min-[390px]:text-small"} tabular-nums ${lastLapDeleted ? "text-muted line-through" : LAP_TIME_COLOUR[lapTimeTier(lastLap?.lap_duration ?? null, sessionBest.lap, bestLap?.lap_duration ?? null)]} ${timingCellFlashClass(num, "lastLap")}`}
                       title={lastLapDeleted ? "Lap time deleted" : undefined}
                     >
                       <DriverLapHistory
+                        cellPad={historyCellPad}
                         driver={driver}
                         driverNumber={num}
                         mode="last"
@@ -2404,10 +2407,11 @@ export function LiveTiming({
                   {/* Gap to leader */}
                   {(columns.gap || showMobileGapColumn) && (
                     <td
-                      className={`${mobileGapColumnClass} ${rowCellPad} align-middle px-1 text-right font-mono transition-colors duration-300 ${dense ? "text-tiny min-[390px]:text-caption" : "text-caption min-[390px]:text-small"} tabular-nums text-muted sm:px-2 ${timingCellToneClass(num, "gap")}`}
+                      className={`${mobileGapColumnClass} align-middle p-0 text-right font-mono transition-colors duration-300 ${dense ? "text-tiny min-[390px]:text-caption" : "text-caption min-[390px]:text-small"} tabular-nums text-muted ${timingCellToneClass(num, "gap")}`}
                       style={timingCellToneStyle(num, "gap")}
                     >
                       <DriverGapHistory
+                        cellPad={gapHistoryCellPad}
                         enabled={!isTimedSession(sessionName ?? "")}
                         driverNumber={num}
                         drivers={drivers}
@@ -2428,10 +2432,11 @@ export function LiveTiming({
                   {/* Interval to car ahead */}
                   {((showIntervalColumn && columns.interval) || showMobileIntervalColumn) && (
                     <td
-                      className={`${mobileIntervalColumnClass} ${rowCellPad} align-middle px-1 text-right font-mono transition-colors duration-300 ${dense ? "text-tiny min-[390px]:text-caption" : "text-caption min-[390px]:text-small"} tabular-nums text-muted sm:px-2 ${timingCellToneClass(num, "interval")}`}
+                      className={`${mobileIntervalColumnClass} align-middle p-0 text-right font-mono transition-colors duration-300 ${dense ? "text-tiny min-[390px]:text-caption" : "text-caption min-[390px]:text-small"} tabular-nums text-muted ${timingCellToneClass(num, "interval")}`}
                       style={timingCellToneStyle(num, "interval")}
                     >
                       <DriverGapHistory
+                        cellPad={gapHistoryCellPad}
                         enabled={!isTimedSession(sessionName ?? "")}
                         driverNumber={num}
                         drivers={drivers}
@@ -2452,12 +2457,13 @@ export function LiveTiming({
                   {/* Sector bars */}
                   {(columns.s1 || (showMobileSectorsColumns && showMobileS1Column)) && (
                     <td
-                      className={`${mobileS1ColumnClass} align-middle ${sectorCellClass}`}
+                      className={`${mobileS1ColumnClass} align-middle p-0`}
                     >
                       <DriverSectorHistory
                         driver={driver}
                         driverNumber={num}
                         sector={1}
+                        sectorCellPad={sectorHistoryCellPad}
                         laps={lapStartIndex}
                         stints={stints ?? []}
                         deletedLaps={deletedLaps}
@@ -2484,12 +2490,13 @@ export function LiveTiming({
                   )}
                   {(columns.s2 || (showMobileSectorsColumns && showMobileS2Column)) && (
                     <td
-                      className={`${mobileS2ColumnClass} align-middle ${sectorCellClass}`}
+                      className={`${mobileS2ColumnClass} align-middle p-0`}
                     >
                       <DriverSectorHistory
                         driver={driver}
                         driverNumber={num}
                         sector={2}
+                        sectorCellPad={sectorHistoryCellPad}
                         laps={lapStartIndex}
                         stints={stints ?? []}
                         deletedLaps={deletedLaps}
@@ -2516,12 +2523,13 @@ export function LiveTiming({
                   )}
                   {(columns.s3 || (showMobileSectorsColumns && showMobileS3Column)) && (
                     <td
-                      className={`${mobileS3ColumnClass} align-middle ${sectorCellClass}`}
+                      className={`${mobileS3ColumnClass} align-middle p-0`}
                     >
                       <DriverSectorHistory
                         driver={driver}
                         driverNumber={num}
                         sector={3}
+                        sectorCellPad={sectorHistoryCellPad}
                         laps={lapStartIndex}
                         stints={stints ?? []}
                         deletedLaps={deletedLaps}
@@ -2550,7 +2558,7 @@ export function LiveTiming({
                   {/* Position gain/loss from start */}
                   {(columns.posDelta || showMobilePosDeltaColumn) && (
                     <td
-                      className={`${mobilePosDeltaColumnClass} ${rowCellPad} align-middle px-1 text-left font-black ${dense ? "text-small" : "text-xs min-[390px]:text-sm"} tabular-nums sm:px-2`}
+                      className={`${mobilePosDeltaColumnClass} align-middle p-0 text-left font-black ${dense ? "text-small" : "text-xs min-[390px]:text-sm"} tabular-nums`}
                       title={
                         startPos !== null
                           ? `Started P${startPos}`
@@ -2558,6 +2566,7 @@ export function LiveTiming({
                       }
                     >
                       <DriverPositionHistory
+                        cellPad={historyCellPad}
                         enabled={!isTimedSession(sessionName ?? "")}
                         driverNumber={num}
                         drivers={drivers}
@@ -2577,9 +2586,10 @@ export function LiveTiming({
                   {/* Tyre: starting compound → current compound + age */}
                   {(columns.tyre || showMobileTyreColumn) && (
                     <td
-                      className={`${mobileTyreColumnClass} ${rowCellPad} align-middle px-1 sm:px-1.5`}
+                      className={`${mobileTyreColumnClass} align-middle p-0`}
                     >
                       <DriverPitHistory
+                        cellPad={historyCellPad}
                         driver={driver}
                         drivers={drivers}
                         pitBattles={pitBattles}
@@ -2607,9 +2617,10 @@ export function LiveTiming({
                   {/* Pit stops completed up to current playhead */}
                   {(columns.pit || showMobilePitCountColumn) && (
                     <td
-                      className={`${mobilePitCountColumnClass} ${rowCellPad} align-middle px-1 text-center font-mono ${dense ? "text-caption" : "text-small min-[390px]:text-compact"} tabular-nums text-muted sm:px-1.5`}
+                      className={`${mobilePitCountColumnClass} align-middle p-0 text-center font-mono ${dense ? "text-caption" : "text-small min-[390px]:text-compact"} tabular-nums text-muted`}
                     >
                       <DriverPitHistory
+                        cellPad={historyCellPad}
                         driver={driver}
                         drivers={drivers}
                         pitBattles={pitBattles}

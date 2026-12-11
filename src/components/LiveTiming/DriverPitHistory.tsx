@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { Driver, Pit, Stint } from "@/api/types";
 import { PitFeed } from "@/components/Pits/PitFeed";
 import { useSettings } from "@/stores/settings";
+import type { TimingHistoryCellPad } from "@/constants";
 import type { PitBattle } from "@/utils/undercut";
 import { TimingHistoryPopover } from "./TimingHistoryPopover";
 import { jumpToSessionTime } from "./timingHistoryJump";
@@ -16,6 +17,7 @@ export function DriverPitHistory({
   sessionTimeMs,
   sessionStartMs,
   label,
+  cellPad,
   children,
 }: {
   driver?: Driver;
@@ -27,6 +29,7 @@ export function DriverPitHistory({
   sessionTimeMs: number;
   sessionStartMs: number;
   label: string;
+  cellPad?: TimingHistoryCellPad;
   children: ReactNode;
 }) {
   const enabled = useSettings((s) => s.timingPitHistoryEnabled);
@@ -34,6 +37,7 @@ export function DriverPitHistory({
   return (
     <TimingHistoryPopover
       enabled={enabled}
+      cellPad={cellPad}
       title="Pit stops"
       identity={identity}
       driver={driver}

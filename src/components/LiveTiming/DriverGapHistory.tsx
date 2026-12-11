@@ -6,6 +6,7 @@ import type { DriverTimeIndex, DriverTimeSeries } from "@/utils/driverTimeIndex"
 import { parseIntervalSeconds } from "@/utils/intervals";
 import { TrackerDriverLabel } from "@/components/RaceChart/TrackerDriverLabel";
 import { useSettings } from "@/stores/settings";
+import type { TimingHistoryCellPad } from "@/constants";
 import { buildGapHistory, type GapHistoryMode, type GapHistoryRow } from "./gapHistory";
 import { TimingHistoryPopover } from "./TimingHistoryPopover";
 import { GapHistoryChart } from "./GapHistoryChart";
@@ -163,9 +164,10 @@ function gapRow(
 
 export function DriverGapHistory({
   enabled,
+  cellPad = "gap",
   children,
   ...props
-}: HistoryProps & { enabled: boolean; children: ReactNode }) {
+}: HistoryProps & { enabled: boolean; cellPad?: TimingHistoryCellPad; children: ReactNode }) {
   const historyEnabled = useSettings((state) => state.timingGapHistoryEnabled);
   const driver = props.drivers.find((entry) => entry.driver_number === props.driverNumber);
   const identity = driver?.name_acronym ?? String(props.driverNumber);
@@ -173,6 +175,7 @@ export function DriverGapHistory({
   return (
     <TimingHistoryPopover
       alignEnd
+      cellPad={cellPad}
       enabled={enabled && historyEnabled}
       title={`${label} history`}
       identity={identity}

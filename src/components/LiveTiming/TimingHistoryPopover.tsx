@@ -14,9 +14,11 @@ import { teamColor } from "@/utils/color";
 import { useTimingHistory } from "@/stores/timingHistory";
 import { useSettings } from "@/stores/settings";
 import {
+  TIMING_HISTORY_CELL_PAD,
   TIMING_HISTORY_CLOSE_DELAY_MS,
   TIMING_HISTORY_OPEN_DELAY_MS,
   TIMING_HISTORY_VIEWPORT_PAD,
+  type TimingHistoryCellPad,
 } from "@/constants";
 import { TimingHistoryPanelHeader } from "./TimingHistoryPanelHeader";
 
@@ -33,6 +35,7 @@ export function TimingHistoryPopover({
   alignStart = false,
   alignEnd = false,
   chartToggle = false,
+  cellPad = "default",
   children,
 }: {
   enabled: boolean;
@@ -48,6 +51,8 @@ export function TimingHistoryPopover({
   alignEnd?: boolean;
   /** Driver-row control that shows or hides this dialog's charts. */
   chartToggle?: boolean;
+  /** Cell interior padding when the `<td>` uses `p-0`. */
+  cellPad?: TimingHistoryCellPad;
   children: ReactNode;
 }) {
   const masterEnabled = useSettings((state) => state.timingHoverDialogsEnabled);
@@ -171,32 +176,42 @@ export function TimingHistoryPopover({
     }
   }
 
+  const alignClass = alignStart
+    ? "justify-start text-left"
+    : alignEnd
+      ? "justify-end text-right"
+      : "justify-center text-center";
+  const padClass = TIMING_HISTORY_CELL_PAD[cellPad];
+
   if (!enabled) return <>{children}</>;
 
   return (
     <>
-      <button
-        ref={anchorRef}
-        type="button"
-        aria-label={triggerLabel}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-controls={open ? panelId : undefined}
-        onMouseEnter={scheduleShow}
-        onMouseLeave={scheduleClose}
-        onFocus={showNow}
-        onBlur={(event) => handleBlur(event.relatedTarget)}
-        onClick={(event) => {
-          event.stopPropagation();
-          onActivate?.();
-          cancelOpen();
-          cancelClose();
-          useTimingHistory.getState().show(panelId, true);
-        }}
-        className={`flex w-full items-center rounded-sm hover:bg-fg/5 ${alignStart ? "justify-start text-left" : alignEnd ? "justify-end text-right" : "justify-center"}`}
-      >
-        {children}
-      </button>
+      <span className="relative block size-full min-h-full">
+        <button
+          ref={anchorRef}
+          type="button"
+          aria-label={triggerLabel}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          aria-controls={open ? panelId : undefined}
+          onMouseEnter={scheduleShow}
+          onMouseLeave={scheduleClose}
+          onFocus={showNow}
+          onBlur={(event) => handleBlur(event.relatedTarget)}
+          onClick={(event) => {
+            event.stopPropagation();
+            onActivate?.();
+            cancelOpen();
+            cancelClose();
+            useTimingHistory.getState().show(panelId, true);
+          }}
+          className={`absolute inset-0 z-10 flex size-full items-center rounded-sm hover:bg-fg/5 ${padClass} ${alignClass}`}
+        />
+        <span className={`relative flex size-full min-h-full items-center ${padClass} ${alignClass}`} aria-hidden="true">
+          {children}
+        </span>
+      </span>
       {open && createPortal(
         <div
           ref={panelRef}
