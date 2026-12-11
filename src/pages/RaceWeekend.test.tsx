@@ -16,6 +16,7 @@ import { lapsQueryKey } from "@/hooks/queryKeys";
 import * as media from "@/hooks/useMediaQuery";
 import * as map3dAvailability from "@/components/TrackMap3D/availability";
 import { CommentaryPanels } from "@/components/CommentaryPanels/CommentaryPanels";
+import { hoverTimingHistory } from "@/components/LiveTiming/timingHistoryHoverTest";
 import RaceWeekend from "./RaceWeekend";
 
 vi.mock("@/components/TrackMap/TrackMap", () => ({
@@ -242,7 +243,9 @@ describe("progressive replay startup", () => {
     expect(screen.getAllByRole("button", {
       name: "Replay from race control message: TRACK CLEAR",
     })).toHaveLength(1);
-    fireEvent.mouseEnter(ticker.parentElement!);
+    vi.useFakeTimers();
+    hoverTimingHistory(ticker.parentElement!);
+    vi.useRealTimers();
     expect(within(bar).getByRole("dialog", { name: "Recent race control messages" }))
       .toHaveTextContent("TRACK CLEAR");
     expect(bar).toHaveClass("z-50");

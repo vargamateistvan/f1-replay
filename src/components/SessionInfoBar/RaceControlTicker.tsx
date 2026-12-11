@@ -1,7 +1,11 @@
-import { Fragment, useEffect, useId, useState, type FocusEvent } from "react";
+import { Fragment, useEffect, useId, useRef, useState, type FocusEvent } from "react";
 import { RotateCcw } from "lucide-react";
 import type { Driver } from "@/api/types";
-import { RACE_CONTROL_FILTER_GROUPS, RC_TICKER_FRESH_MS } from "@/constants";
+import {
+  RACE_CONTROL_FILTER_GROUPS,
+  RC_TICKER_FRESH_MS,
+  TIMING_HISTORY_OPEN_DELAY_MS,
+} from "@/constants";
 import type { NormalizedRaceControlEvent } from "@/timeline/raceControl";
 import {
   COMMENTARY_BADGE_CLASS,
@@ -58,13 +62,27 @@ export function RaceControlTicker({
   const [isHovered, setIsHovered] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
   const panelId = useId();
-  const active = useTimingHistory((state) => state.activeId === panelId);
+  const openTimer = useRef<ReturnType<typeof setTimeout>>();
+  const activeId = useTimingHistory((state) => state.activeId);
   const pinned = useTimingHistory((state) => state.pinnedId === panelId);
-  const isOpen = historyEnabled && active;
+  const isOpen = historyEnabled && activeId === panelId;
+
+  function cancelOpen() {
+    clearTimeout(openTimer.current);
+  }
+
   useEffect(() => {
     if (!historyEnabled) useTimingHistory.getState().close(panelId);
-    return () => useTimingHistory.getState().close(panelId);
+    return () => {
+      cancelOpen();
+      useTimingHistory.getState().close(panelId);
+    };
   }, [historyEnabled, panelId]);
+
+  useEffect(() => {
+    if (activeId !== null && activeId !== panelId) cancelOpen();
+  }, [activeId, panelId]);
+
   const badge = raceControlEventBadge(event);
   const accent = raceControlEventAccent(event, driver?.team_colour);
   const ageMs = sessionTimeMs - event.ms;
@@ -82,7 +100,12 @@ export function RaceControlTicker({
 
   function openPanelFromHover() {
     setIsHovered(true);
-    if (historyEnabled) useTimingHistory.getState().show(panelId);
+    if (!historyEnabled) return;
+    cancelOpen();
+    openTimer.current = setTimeout(
+      () => useTimingHistory.getState().show(panelId),
+      TIMING_HISTORY_OPEN_DELAY_MS,
+    );
   }
 
   function openPanelFromFocus() {
@@ -178,6 +201,7 @@ export function RaceControlTicker({
       className="relative flex w-full min-w-0 flex-1"
       onMouseEnter={openPanelFromHover}
       onMouseLeave={() => {
+        cancelOpen();
         setIsHovered(false);
         if (!isFocused) useTimingHistory.getState().dismiss(panelId);
       }}

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { hoverTimingHistory } from "./timingHistoryHoverTest";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { createRef } from "react";
 import { LiveTiming } from "@/components/LiveTiming/LiveTiming";
@@ -41,7 +42,12 @@ function historyLap(lapNumber: number, seconds: number, driverNumber = 1): Lap {
 }
 
 describe("LiveTiming", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   beforeEach(() => {
+    vi.useFakeTimers();
     useSettings.setState({
       metricSystem: "metric",
       timingPitHistoryEnabled: true,
@@ -216,7 +222,7 @@ describe("LiveTiming", () => {
     const { rerender } = render(<LiveTiming {...props} />);
     const trigger = screen.getByRole("button", { name: `S${sector} for LEC: show sector history` });
     expect(trigger).toHaveClass("justify-center");
-    fireEvent.mouseEnter(trigger);
+    hoverTimingHistory(trigger);
     const dialog = screen.getByRole("dialog", { name: "Sector history for LEC" });
     expect(dialog).toHaveTextContent("No completed sector history yet.");
     rerender(<LiveTiming {...props} sessionTimeMs={20_000} />);
@@ -294,7 +300,7 @@ describe("LiveTiming", () => {
     const { rerender } = render(<LiveTiming {...props} />);
     const trigger = screen.getByRole("button", { name: `${label} for LEC: show lap history` });
     expect(trigger).toHaveClass("justify-end");
-    fireEvent.mouseEnter(trigger);
+    hoverTimingHistory(trigger);
     const dialog = screen.getByRole("dialog", { name: "Lap history for LEC" });
     expect(dialog).toHaveTextContent("Session PB 1:00:000 · Lap 1");
     const chart = within(dialog).getByRole("img", { name: "Lap time trend by lap" });
@@ -366,7 +372,7 @@ describe("LiveTiming", () => {
     const { rerender } = render(<LiveTiming {...props} onSelectDriver={onSelectDriver} />);
     const gap = screen.getByRole("button", { name: "Gap for LEC: show lap history" });
     expect(gap).toHaveClass("justify-end");
-    fireEvent.mouseEnter(gap);
+    hoverTimingHistory(gap);
     const dialog = screen.getByRole("dialog", { name: "Gap history for LEC" });
     const groups = within(dialog).getAllByRole("rowgroup").slice(1);
     expect(groups).toHaveLength(2);
@@ -416,7 +422,7 @@ describe("LiveTiming", () => {
       pits: [], sessionStartMs, sessionTimeMs: 120_000, showIntervalColumn: true,
     };
     const { rerender } = render(<LiveTiming {...props} />);
-    fireEvent.mouseEnter(screen.getByRole("button", { name: `${mode} for LEC: show lap history` }));
+    hoverTimingHistory(screen.getByRole("button", { name: `${mode} for LEC: show lap history` }));
     const dialog = screen.getByRole("dialog", { name: `${mode} history for LEC` });
     if (mode === "Gap") {
       const firstLap = within(dialog).getByRole("rowgroup", { name: "Lap 1" });
@@ -481,7 +487,7 @@ describe("LiveTiming", () => {
       sessionStartMs, sessionTimeMs: 150_000, showIntervalColumn: true,
     };
     const { rerender } = render(<LiveTiming {...props} />);
-    fireEvent.mouseEnter(screen.getByRole("button", { name: "Gap for LEC: show lap history" }));
+    hoverTimingHistory(screen.getByRole("button", { name: "Gap for LEC: show lap history" }));
     const dialog = screen.getByRole("dialog", { name: "Gap history for LEC" });
     const chart = within(dialog).getByRole("img", { name: "Gap trend by lap" });
     expect(chart.querySelectorAll("circle")).toHaveLength(2);
@@ -542,7 +548,7 @@ describe("LiveTiming", () => {
     };
     const { rerender } = render(<LiveTiming {...props} />);
     const trigger = screen.getByRole("button", { name: "Position change for LEC: show lap history" });
-    fireEvent.mouseEnter(trigger);
+    hoverTimingHistory(trigger);
     const dialog = screen.getByRole("dialog", { name: "Position history for LEC" });
     expect(dialog).toHaveTextContent("Started P5");
     expect(dialog).toHaveTextContent("Now P4");
@@ -645,7 +651,7 @@ describe("LiveTiming", () => {
       />,
     );
     const trigger = screen.getByRole("button", { name: "Driver VER: show events" });
-    fireEvent.mouseEnter(trigger);
+    hoverTimingHistory(trigger);
     const dialog = screen.getByRole("dialog", { name: "Events for VER" });
     const overtakesFilter = within(dialog).getByRole("button", { name: "Overtakes (2)" });
     expect(overtakesFilter).toHaveAttribute("aria-pressed", "false");
@@ -711,7 +717,7 @@ describe("LiveTiming", () => {
         sessionStartMs={Date.parse("2024-01-01T00:00:00Z")} sessionTimeMs={120_000}
       />,
     );
-    fireEvent.mouseEnter(screen.getByRole("button", { name: "Driver VER: show events" }));
+    hoverTimingHistory(screen.getByRole("button", { name: "Driver VER: show events" }));
     const dialog = screen.getByRole("dialog", { name: "Events for VER" });
     expect(within(dialog).getByText("Lap 1")).toBeInTheDocument();
     expect(within(dialog).getByText(formatted)).toBeInTheDocument();
@@ -730,7 +736,7 @@ describe("LiveTiming", () => {
         }]}
       />,
     );
-    fireEvent.mouseEnter(screen.getByRole("button", { name: "Driver VER: show events" }));
+    hoverTimingHistory(screen.getByRole("button", { name: "Driver VER: show events" }));
     const dialog = screen.getByRole("dialog", { name: "Events for VER" });
     const bestLaps = within(dialog).getByRole("button", { name: "Best laps (1)" });
     const radio = within(dialog).getByRole("button", { name: "Radio (1)" });
@@ -761,7 +767,7 @@ describe("LiveTiming", () => {
       />,
     );
     const trigger = screen.getByRole("button", { name: "Driver VER: show events" });
-    fireEvent.mouseEnter(trigger);
+    hoverTimingHistory(trigger);
     let dialog = screen.getByRole("dialog", { name: "Events for VER" });
     expect(within(dialog).getByText("Overtook")).toBeInTheDocument();
     expect(within(dialog).queryByText("Team radio")).not.toBeInTheDocument();
@@ -769,7 +775,7 @@ describe("LiveTiming", () => {
     expect(within(dialog).getByText("Team radio")).toBeInTheDocument();
     expect(useSettings.getState().timingDriverHistoryDefaultFilters).toEqual(["overtake"]);
     fireEvent.click(within(dialog).getByRole("button", { name: "Close driver events" }));
-    fireEvent.mouseEnter(trigger);
+    hoverTimingHistory(trigger);
     dialog = screen.getByRole("dialog", { name: "Events for VER" });
     expect(within(dialog).queryByText("Team radio")).not.toBeInTheDocument();
   });
@@ -785,7 +791,7 @@ describe("LiveTiming", () => {
         }]}
       />,
     );
-    fireEvent.mouseEnter(screen.getByRole("button", { name: "Driver VER: show events" }));
+    hoverTimingHistory(screen.getByRole("button", { name: "Driver VER: show events" }));
     const dialog = screen.getByRole("dialog", { name: "Events for VER" });
     expect(within(dialog).getByText("No events match the selected filters")).toBeInTheDocument();
     expect(within(dialog).queryByText("Overtook")).not.toBeInTheDocument();
@@ -827,7 +833,7 @@ describe("LiveTiming", () => {
         }))}
       />,
     );
-    fireEvent.mouseEnter(screen.getByRole("button", { name: "Driver VER: show events" }));
+    hoverTimingHistory(screen.getByRole("button", { name: "Driver VER: show events" }));
     const dialog = screen.getByRole("dialog", { name: "Events for VER" });
     const lap11 = within(dialog).getByText("Lap 11");
     const lap10 = within(dialog).getByText("Lap 10");
@@ -902,7 +908,7 @@ describe("LiveTiming", () => {
       const trigger = screen.getByRole("button", {
         name: `${label} for VER: show pit stops`,
       });
-      fireEvent.mouseEnter(trigger);
+      hoverTimingHistory(trigger);
       const dialog = screen.getByRole("dialog", { name: "Pit stops for VER" });
       expect(within(dialog).getByText("Lap 10")).toBeInTheDocument();
       expect(within(dialog).getByText("Stop 2.4")).toBeInTheDocument();
@@ -938,7 +944,7 @@ describe("LiveTiming", () => {
         columnVisibility={{ pit: true }}
       />,
     );
-    fireEvent.mouseEnter(screen.getByRole("button", { name: "Pit count for VER: show pit stops" }));
+    hoverTimingHistory(screen.getByRole("button", { name: "Pit count for VER: show pit stops" }));
     expect(screen.getByText("No pit stops yet - scrub forward")).toBeInTheDocument();
     fireEvent.pointerDown(document.body);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();

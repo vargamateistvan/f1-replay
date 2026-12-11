@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { TIMING_HISTORY_CLOSE_DELAY_MS } from "@/constants";
+import { TIMING_HISTORY_CLOSE_DELAY_MS, TIMING_HISTORY_OPEN_DELAY_MS } from "@/constants";
 import { SessionInfoBar } from "@/components/SessionInfoBar";
+import { hoverTimingHistory } from "./timingHistoryHoverTest";
 import { TimingHistoryPopover } from "./TimingHistoryPopover";
 import { useSettings } from "@/stores/settings";
 import { useTimingHistory } from "@/stores/timingHistory";
@@ -29,6 +30,7 @@ function History({ name, enabled = true, onAction = () => {} }: {
 afterEach(() => vi.useRealTimers());
 beforeEach(() => {
   useSettings.getState().reset();
+  vi.useFakeTimers();
 });
 
 describe("TimingHistoryPopover", () => {
@@ -69,15 +71,25 @@ describe("TimingHistoryPopover", () => {
     act(() => useSettings.getState().setSetting("timingHoverDialogsEnabled", true));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Open Laps" })).not.toBeInTheDocument();
-    fireEvent.mouseEnter(screen.getByRole("button", { name: "Open Gap" }));
+    hoverTimingHistory(screen.getByRole("button", { name: "Open Gap" }));
     expect(screen.getByRole("dialog", { name: "Gap" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Close Gap" }));
-    fireEvent.mouseEnter(ticker);
+    hoverTimingHistory(ticker);
     expect(screen.getByRole("dialog", { name: "Recent race control messages" })).toBeInTheDocument();
   });
 
+  it("waits before opening on pointer hover", () => {
+    render(<History name="Gap" />);
+    const gap = screen.getByRole("button", { name: "Open Gap" });
+    fireEvent.mouseEnter(gap);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(TIMING_HISTORY_OPEN_DELAY_MS - 1));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(1));
+    expect(screen.getByRole("dialog", { name: "Gap" })).toBeInTheDocument();
+  });
+
   it("keeps normal hover/focus previews dismissible and shows one preview at a time", () => {
-    vi.useFakeTimers();
     render(<><History name="Gap" /><History name="Laps" /></>);
     const gap = screen.getByRole("button", { name: "Open Gap" });
     const laps = screen.getByRole("button", { name: "Open Laps" });
@@ -85,7 +97,7 @@ describe("TimingHistoryPopover", () => {
     fireEvent.mouseLeave(gap);
     act(() => vi.advanceTimersByTime(TIMING_HISTORY_CLOSE_DELAY_MS));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    fireEvent.mouseEnter(gap);
+    hoverTimingHistory(gap);
     fireEvent.focus(laps);
     expect(screen.queryByRole("dialog", { name: "Gap" })).not.toBeInTheDocument();
     expect(screen.getByRole("dialog", { name: "Laps" })).toBeInTheDocument();
@@ -97,7 +109,6 @@ describe("TimingHistoryPopover", () => {
   });
 
   it("switches pinned dialogs on another cell's click but not hover or focus", () => {
-    vi.useFakeTimers();
     const onAction = vi.fn();
     render(<><History name="Gap" onAction={onAction} /><History name="Laps" /></>);
     const gap = screen.getByRole("button", { name: "Open Gap" });
@@ -140,7 +151,7 @@ describe("TimingHistoryPopover", () => {
     expect(onAction).toHaveBeenCalledOnce();
     fireEvent.click(within(reopened).getByRole("button", { name: "Close Gap" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    fireEvent.mouseEnter(laps);
+    hoverTimingHistory(laps);
     expect(screen.getByRole("dialog", { name: "Laps" })).toBeInTheDocument();
   });
 
@@ -148,12 +159,12 @@ describe("TimingHistoryPopover", () => {
     const { rerender } = render(<><History key="gap" name="Gap" /><History key="laps" name="Laps" /></>);
     fireEvent.click(screen.getByRole("button", { name: "Open Gap" }));
     rerender(<><History key="gap" name="Gap" enabled={false} /><History key="laps" name="Laps" /></>);
-    fireEvent.mouseEnter(screen.getByRole("button", { name: "Open Laps" }));
+    hoverTimingHistory(screen.getByRole("button", { name: "Open Laps" }));
     expect(screen.getByRole("dialog", { name: "Laps" })).toBeInTheDocument();
     rerender(<><History key="gap" name="Gap" /><History key="laps" name="Laps" /></>);
     fireEvent.click(screen.getByRole("button", { name: "Open Gap" }));
     rerender(<><History key="laps" name="Laps" /></>);
-    fireEvent.mouseEnter(screen.getByRole("button", { name: "Open Laps" }));
+    hoverTimingHistory(screen.getByRole("button", { name: "Open Laps" }));
     expect(screen.getByRole("dialog", { name: "Laps" })).toBeInTheDocument();
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
@@ -177,7 +188,7 @@ describe("TimingHistoryPopover", () => {
       </>,
     );
     const ticker = screen.getByRole("button", { name: "Replay from race control message: GREEN FLAG" });
-    fireEvent.mouseEnter(ticker);
+    hoverTimingHistory(ticker);
     expect(screen.getByRole("dialog", { name: "Recent race control messages" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Open Gap" }));
     fireEvent.mouseEnter(ticker);
@@ -205,7 +216,7 @@ describe("TimingHistoryPopover", () => {
     const reopened = screen.getByRole("dialog", { name: "Recent race control messages" });
     expect(within(reopened).getByRole("status")).toHaveTextContent("Pinned");
     fireEvent.click(within(reopened).getByRole("button", { name: "Close recent messages" }));
-    fireEvent.mouseEnter(screen.getByRole("button", { name: "Open Gap" }));
+    hoverTimingHistory(screen.getByRole("button", { name: "Open Gap" }));
     expect(screen.getByRole("dialog", { name: "Gap" })).toBeInTheDocument();
   });
 });

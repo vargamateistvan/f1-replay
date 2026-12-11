@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   fireEvent,
   render,
@@ -6,6 +6,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { hoverTimingHistory } from "@/components/LiveTiming/timingHistoryHoverTest";
 import { SessionInfoBar } from "@/components/SessionInfoBar";
 import type { Driver, Lap, RaceControl } from "@/api/types";
 
@@ -24,13 +25,19 @@ vi.mock("@/stores/settings", () => ({
 }));
 
 describe("SessionInfoBar", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   beforeEach(() => {
+    vi.useFakeTimers();
     state.lightMode = false;
     state.timingHoverDialogsEnabled = true;
     state.timingRaceControlHistoryEnabled = true;
   });
 
   it("covers formation lap, jump dialog and callbacks", async () => {
+    vi.useRealTimers();
     const onShowEliminations = vi.fn();
     const onShowResults = vi.fn();
     const onJumpToSessionTime = vi.fn();
@@ -415,7 +422,7 @@ describe("SessionInfoBar", () => {
     expect(screen.getByText("Penalty")).toHaveClass("bg-red-tint");
     expect(screen.queryByText("HAM")).not.toBeInTheDocument();
 
-    fireEvent.mouseEnter(screen.getByText("5 SECOND TIME PENALTY FOR CAR 44 (HAM)"));
+    hoverTimingHistory(screen.getByText("5 SECOND TIME PENALTY FOR CAR 44 (HAM)"));
     const dialog = screen.getByRole("dialog", { name: "Recent race control messages" });
     expect(within(dialog).queryByText("HAM")).not.toBeInTheDocument();
     expect(within(dialog).getByText("Penalty")).toHaveClass("bg-red-tint");
@@ -462,7 +469,7 @@ describe("SessionInfoBar", () => {
     const ticker = screen.getByRole("button", {
       name: "Replay from race control message: GREEN FLAG",
     });
-    fireEvent.mouseEnter(ticker);
+    hoverTimingHistory(ticker);
 
     const dialog = screen.getByRole("dialog", {
       name: "Recent race control messages",
@@ -494,7 +501,7 @@ describe("SessionInfoBar", () => {
     const { rerender } = render(<SessionInfoBar {...props} />);
     const ticker = screen.getByRole("button", { name: seekAvailable
       ? "Replay from race control message: Message 10" : "Show recent race control messages" });
-    fireEvent.mouseEnter(ticker);
+    hoverTimingHistory(ticker);
     fireEvent.click(ticker);
     const dialog = screen.getByRole("dialog", { name: "Recent race control messages" });
     expect(within(dialog).getByRole("status")).toHaveTextContent("Pinned");
@@ -629,7 +636,7 @@ describe("SessionInfoBar", () => {
     const ticker = screen.getByRole("button", {
       name: "Replay from race control message: GREEN FLAG",
     });
-    fireEvent.mouseEnter(ticker);
+    hoverTimingHistory(ticker);
     fireEvent.focus(ticker);
     fireEvent.click(ticker);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -653,7 +660,7 @@ describe("SessionInfoBar", () => {
       />,
     );
 
-    fireEvent.mouseEnter(screen.getByRole("button", {
+    hoverTimingHistory(screen.getByRole("button", {
       name: "Replay from race control message: Control message 22",
     }));
     const dialog = screen.getByRole("dialog");

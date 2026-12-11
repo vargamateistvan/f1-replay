@@ -863,6 +863,8 @@ export const QUERY_PERSIST_GC_INTERVAL_MS = 24 * 60 * 60 * 1000;
 // ── Race control ticker (session info bar) ────────────────────────────────────
 /** A race control message counts as "new" (pulse dot, entrance flash) for this long. */
 export const RC_TICKER_FRESH_MS = 30_000;
+/** Pause on a timing cell before opening its hover preview (pointer only). */
+export const TIMING_HISTORY_OPEN_DELAY_MS = 400;
 /** Grace period when moving from a timing cell into its history panel. */
 export const TIMING_HISTORY_CLOSE_DELAY_MS = 500;
 export const TIMING_HISTORY_VIEWPORT_PAD = 12;
