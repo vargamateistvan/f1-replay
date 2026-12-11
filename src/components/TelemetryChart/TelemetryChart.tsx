@@ -114,6 +114,8 @@ interface Props {
   readonly height?: number;
   readonly interactiveControls?: boolean;
   readonly onHoverX?: (x: number | null) => void;
+  /** Programmatic x cursor for lap replay. Does not emit onHoverX. */
+  readonly activeX?: number | null;
   /** Enables delta shading: positive values favor each series, negative the reference. */
   readonly deltaReferenceColor?: string;
 }
@@ -206,6 +208,7 @@ function TelemetryChartImpl({
   height = 180,
   interactiveControls = false,
   onHoverX,
+  activeX = null,
   deltaReferenceColor,
   legendUnit,
   legendDecimals,
@@ -219,6 +222,8 @@ function TelemetryChartImpl({
 }: Props) {
   const theme = themeForTitle(title);
   const chartInstanceIdRef = useRef(nextChartInstanceId++);
+  const onHoverXRef = useRef(onHoverX);
+  onHoverXRef.current = onHoverX;
   const suppressBroadcastRef = useRef(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const chartAreaRef = useRef<HTMLDivElement>(null);
@@ -457,16 +462,17 @@ function TelemetryChartImpl({
     };
 
     const onSetCursor = (u: uPlot) => {
-      if (!onHoverX) return;
+      const notify = onHoverXRef.current;
+      if (!notify) return;
 
       const idx = u.cursor?.idx;
       if (idx == null || idx < 0 || idx >= xData.length) {
-        onHoverX(null);
+        notify(null);
         return;
       }
 
       const x = xData[idx];
-      onHoverX(Number.isFinite(x) ? x : null);
+      notify(Number.isFinite(x) ? x : null);
     };
 
     if (nextPlot.hooks) {
@@ -481,7 +487,7 @@ function TelemetryChartImpl({
     }
 
     return () => {
-      onHoverX?.(null);
+      onHoverXRef.current?.(null);
       plotRef.current?.destroy();
       plotRef.current = null;
     };
@@ -492,7 +498,6 @@ function TelemetryChartImpl({
     title,
     yMin,
     yMax,
-    onHoverX,
     legendUnit,
     legendDecimals,
     distanceUnit,
@@ -530,6 +535,19 @@ function TelemetryChartImpl({
       window.removeEventListener(X_SYNC_EVENT, onSync);
     };
   }, []);
+
+  useEffect(() => {
+    if (activeX === null || !Number.isFinite(activeX)) return;
+    const plot = plotRef.current;
+    if (!plot) return;
+    if (typeof plot.valToPos !== "function" || typeof plot.setCursor !== "function") {
+      return;
+    }
+    const left = plot.valToPos(activeX, "x", false);
+    if (!Number.isFinite(left)) return;
+    // fireHook false: a programmatic cursor must not seek via onHoverX (that pauses replay).
+    plot.setCursor({ left, top: 0 }, false);
+  }, [activeX, xData]);
 
   // Resize observer
   useEffect(() => {

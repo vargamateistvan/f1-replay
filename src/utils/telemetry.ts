@@ -1,5 +1,72 @@
 import type { TelemetrySample } from '@/hooks/useCarDataForLap'
 
+/** Interpolate telemetry at a lap-relative time (seconds from lap start). */
+export function interpolateTelemetryAtTime(
+  samples: TelemetrySample[],
+  timeS: number,
+): TelemetrySample | null {
+  if (samples.length === 0) return null
+  const last = samples[samples.length - 1]!
+  if (timeS >= last.timeS) return last
+  const first = samples[0]!
+  if (timeS <= first.timeS) return first
+
+  let lo = 0
+  let hi = samples.length - 1
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2)
+    if (samples[mid]!.timeS < timeS) lo = mid + 1
+    else hi = mid
+  }
+
+  const right = samples[lo]!
+  const left = samples[Math.max(0, lo - 1)]!
+  const span = Math.max(1e-6, right.timeS - left.timeS)
+  const alpha = Math.max(0, Math.min(1, (timeS - left.timeS) / span))
+  const lerp = (a: number, b: number) => a + (b - a) * alpha
+
+  return {
+    distM: lerp(left.distM, right.distM),
+    timeS: lerp(left.timeS, right.timeS),
+    speed: lerp(left.speed, right.speed),
+    throttle: lerp(left.throttle, right.throttle),
+    brake: lerp(left.brake, right.brake),
+    rpm: lerp(left.rpm, right.rpm),
+    gear: Math.round(lerp(left.gear, right.gear)),
+    drs: lerp(left.drs, right.drs),
+  }
+}
+
+/** Map distance along the lap to lap-relative time (seconds). */
+export function timeSForDistM(
+  samples: TelemetrySample[],
+  targetDistM: number,
+): number | null {
+  if (samples.length === 0) return null
+  const last = samples[samples.length - 1]!
+  if (targetDistM >= last.distM) return last.timeS
+  if (targetDistM <= samples[0]!.distM) return samples[0]!.timeS
+
+  let lo = 0
+  let hi = samples.length - 1
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2)
+    if (samples[mid]!.distM < targetDistM) lo = mid + 1
+    else hi = mid
+  }
+
+  const right = samples[lo]!
+  const left = samples[Math.max(0, lo - 1)]!
+  const span = Math.max(1e-6, right.distM - left.distM)
+  const alpha = Math.max(0, Math.min(1, (targetDistM - left.distM) / span))
+  return left.timeS + (right.timeS - left.timeS) * alpha
+}
+
+export function lapDurationSeconds(samples: TelemetrySample[]): number {
+  if (samples.length === 0) return 0
+  return samples[samples.length - 1]!.timeS
+}
+
 // Resample `other`'s samples onto `ref`'s distance axis via linear interpolation,
 // so two laps sampled at different points can be compared point-for-point.
 export function resampleToAxis(ref: TelemetrySample[], other: TelemetrySample[]): TelemetrySample[] {

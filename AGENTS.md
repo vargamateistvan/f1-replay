@@ -44,7 +44,7 @@
 | Schedule calendar / world map                    | `pages/Schedule.tsx` (`?layout=calendar`) for the month-column race calendar; `components/ScheduleMap` (`?layout=map&round=<meeting_key>`, lazy chunk), `utils/worldMap.ts` (projection, camera, clustering), `data/circuitLocations.ts` (from georef origins), `data/worldLand.ts` (`scripts/bake-world-map.mjs`); tuning in `SCHEDULE_MAP_*` constants. Cards/Map/Calendar and Your time/Track time selections persist as `scheduleViewMode` / `scheduleTimeMode` in settings; explicit `layout` / `time` links override the saved preferences |
 | Session highlight videos                          | `scripts/fetch-highlights.mjs` → `data/session-highlights.json` (`utils/highlights.ts` title matching), `data/sessionHighlights.ts`, `components/HighlightsDialog` (opened from `pages/Schedule.tsx` session rows), `lib/youtubePlayer.ts`, `.github/workflows/update-highlights.yml`. FOM blocks most embeds, so the dialog's thumbnail + YouTube link fallback is the common path |
 | Standings / profiles                              | `hooks/useStandings.ts`, `utils/standings.ts`, `utils/championship.ts`, `pages/Standings.tsx` (top three in `components/StandingsPodium`, title banner in `components/TitleOutlook`) |
-| Telemetry comparison                              | `pages/Telemetry.tsx`, `components/TelemetryChart`, `components/CornerAnalysis`, `utils/telemetry.ts` |
+| Telemetry comparison                              | `pages/Telemetry.tsx`, `hooks/useTelemetryLapPlayback.ts`, `components/Telemetry/TelemetryLapPlaybackBar.tsx`, `components/TelemetryChart`, `components/CornerAnalysis`, `utils/telemetry.ts` |
 | Landing page (logo click)                         | `pages/Home.tsx` (`/home` = `HOME_PATH` in `utils/url.ts`): feature cards for every page, About/version/release details, support links; `Nav` logo + `MobileNav` "Home & About" open it. `/` stays the replay (Driver Tracker) |
 | SEO / new route                                   | `routes.tsx`, `seo-routes.json`, `components/Seo/seo.ts` (Pitfall 10)                        |
 | Analytics event                                   | `lib/analytics.ts` (`trackEvent` → GA4 + Amplitude) + document it in `docs/ANALYTICS_EVENTS.md` |
@@ -220,6 +220,7 @@ src/
     useLiveHistory.ts   — Shared live event history pagination, cache hydration and incomplete-history status
     useAudioProgress.ts — 0–1 progress of an <audio> element (radio clips)
     useReleaseDate.ts   — Shared GitHub latest-release date (footer and Home About section)
+    useTelemetryLapPlayback.ts — RAF lap replay cursor for the Telemetry page (Driver A anchor lap)
     usePushNotifications.ts — Device push setup/reconciliation, permission on explicit gesture, test delivery and retryable unsubscribe; separate from replay toasts
     usePageSeo.ts       — Overrides route SEO defaults once a data-driven page (driver/team profile) has loaded
     queryKeys.ts        — Shared query-key builders (`lapsQueryKey`)

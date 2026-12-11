@@ -27,7 +27,15 @@ import { useDrivers, useLaps, useSessions, useStints, useWeather } from "@/hooks
 import { useNumberParam, useStringParam } from "@/hooks/useSearchParamState";
 import { TELEMETRY_CORNER_ZONE_SETTINGS, useSettings } from "@/stores/settings";
 import { teamColor, telemetryComparisonColors } from "@/utils/color";
-import { computeDelta, resampleToAxis, smooth } from "@/utils/telemetry";
+import {
+  computeDelta,
+  interpolateTelemetryAtTime,
+  resampleToAxis,
+  smooth,
+  timeSForDistM as telemetryTimeSForDistM,
+} from "@/utils/telemetry";
+import { useTelemetryLapPlayback } from "@/hooks/useTelemetryLapPlayback";
+import { TelemetryLapPlaybackBar } from "@/components/Telemetry/TelemetryLapPlaybackBar";
 import {
   shortDistanceUnitLabel,
   speedUnitLabel,
@@ -387,6 +395,12 @@ export default function Telemetry() {
   const dataC = useCarDataForLap(sessionKey, driverC, selectedLapC);
   const [hoveredDistM, setHoveredDistM] = useState<number | null>(null);
 
+  const lapPlaybackResetKey = [
+    driverA ?? "na",
+    selectedLapA ?? "na",
+    smoothing ? "smooth" : "raw",
+  ].join(":");
+
   const session = sessions.data?.find((s) => s.session_key === sessionKey);
 
   useEffect(() => {
@@ -480,6 +494,28 @@ export default function Telemetry() {
     }
     return out;
   }, [laps.data]);
+
+  const anchorLapDurationS = useMemo(() => {
+    if (driverA === null || selectedLapA === null) return null;
+    return lapLookup.get(`${driverA}:${selectedLapA}`)?.lap_duration ?? null;
+  }, [driverA, selectedLapA, lapLookup]);
+
+  const {
+    playing: lapPlaying,
+    speed: lapSpeed,
+    timeS: lapTimeS,
+    durationS: lapDurationS,
+    distM: lapDistM,
+    togglePlay: toggleLapPlay,
+    pause: pauseLapPlay,
+    setSpeed: setLapSpeed,
+    seekDistM: seekLapDistM,
+    seekTimeS: seekLapTimeS,
+  } = useTelemetryLapPlayback({
+    samples: dataA.data ?? undefined,
+    fallbackDurationS: anchorLapDurationS,
+    resetKey: lapPlaybackResetKey,
+  });
 
   // Wait for the session so its circuit_key can select baked geometry;
   // otherwise a deep link derives the outline from GPS (extra requests).
@@ -871,40 +907,6 @@ export default function Telemetry() {
     [cornerZoneVisibility],
   );
 
-  // For a given set of raw samples, find the interpolated telemetry at a given timeS
-  const sampleAtTimeS = useCallback(
-    (rawSamples: TelemetrySample[], timeS: number): TelemetrySample | null => {
-      if (rawSamples.length === 0) return null;
-      const last = rawSamples[rawSamples.length - 1]!;
-      if (timeS >= last.timeS) return last;
-      const first = rawSamples[0]!;
-      if (timeS <= first.timeS) return first;
-      let lo = 0;
-      let hi = rawSamples.length - 1;
-      while (lo < hi) {
-        const mid = Math.floor((lo + hi) / 2);
-        if (rawSamples[mid]!.timeS < timeS) lo = mid + 1;
-        else hi = mid;
-      }
-      const right = rawSamples[lo]!;
-      const left = rawSamples[Math.max(0, lo - 1)]!;
-      const span = Math.max(1e-6, right.timeS - left.timeS);
-      const alpha = Math.max(0, Math.min(1, (timeS - left.timeS) / span));
-      const lerp = (a: number, b: number) => a + (b - a) * alpha;
-      return {
-        distM: lerp(left.distM, right.distM),
-        timeS: lerp(left.timeS, right.timeS),
-        speed: lerp(left.speed, right.speed),
-        throttle: lerp(left.throttle, right.throttle),
-        brake: lerp(left.brake, right.brake),
-        rpm: lerp(left.rpm, right.rpm),
-        gear: Math.round(lerp(left.gear, right.gear)),
-        drs: lerp(left.drs, right.drs),
-      };
-    },
-    [],
-  );
-
   // Dialog-specific hover: driven by mouse position on the large SVG
   const [dialogHoveredDistM, setDialogHoveredDistM] = useState<number | null>(null);
 
@@ -968,35 +970,12 @@ export default function Telemetry() {
     [],
   );
 
-  // For a given set of raw samples, find timeS at Driver A's hovered distM.
-  const timeSForDistM = useCallback(
-    (rawSamples: TelemetrySample[], targetDistM: number): number | null => {
-      if (rawSamples.length === 0) return null;
-      const last = rawSamples[rawSamples.length - 1]!;
-      if (targetDistM >= last.distM) return last.timeS;
-      if (targetDistM <= rawSamples[0]!.distM) return rawSamples[0]!.timeS;
-      let lo = 0;
-      let hi = rawSamples.length - 1;
-      while (lo < hi) {
-        const mid = Math.floor((lo + hi) / 2);
-        if (rawSamples[mid]!.distM < targetDistM) lo = mid + 1;
-        else hi = mid;
-      }
-      const right = rawSamples[lo]!;
-      const left = rawSamples[Math.max(0, lo - 1)]!;
-      const span = Math.max(1e-6, right.distM - left.distM);
-      const alpha = Math.max(0, Math.min(1, (targetDistM - left.distM) / span));
-      return left.timeS + (right.timeS - left.timeS) * alpha;
-    },
-    [],
-  );
-
   // Build markers for a given distM on Driver A's axis, returning full telemetry per driver
   const buildTrackMarkers = useCallback(
     (distM: number | null): TrackMarker[] => {
       if (distM === null || !trackPreview || xDist.length < 2) return [];
       const timeSAtHover = dataA.data
-        ? timeSForDistM(dataA.data, distM)
+        ? telemetryTimeSForDistM(dataA.data, distM)
         : null;
       if (timeSAtHover === null) return [];
 
@@ -1015,7 +994,7 @@ export default function Telemetry() {
         const progress = Math.max(0, Math.min(1, driverDistM / driverLapMaxDist));
         const point = interpolateTrackPoint(trackPreview.points, progress * trackPreview.totalDist);
         if (!point) continue;
-        const sample = sampleAtTimeS(entry.rawData, timeSAtHover);
+        const sample = interpolateTelemetryAtTime(entry.rawData, timeSAtHover);
         const lap = entry.lapNo !== null ? lapLookup.get(`${entry.driver}:${entry.lapNo}`) : undefined;
         markers.push({
           driver: entry.driver,
@@ -1051,13 +1030,21 @@ export default function Telemetry() {
       }
       return markers;
     },
-    [trackPreview, xDist, dataA.data, dataB.data, dataC.data, driverA, driverB, driverC, colorFor, acr, timeSForDistM, distMForDriverAtSameTime, sampleAtTimeS, selectedLapA, selectedLapB, selectedLapC, lapLookup, stints.data],
+    [trackPreview, xDist, dataA.data, dataB.data, dataC.data, driverA, driverB, driverC, colorFor, acr, distMForDriverAtSameTime, selectedLapA, selectedLapB, selectedLapC, lapLookup, stints.data],
   );
 
+  const markerDistM = hoveredDistM ?? lapDistM;
+
   const hoveredTrackPoints = useMemo(
-    () => (hoveredDistM !== null ? buildTrackMarkers(hoveredDistM) : []),
-    [hoveredDistM, buildTrackMarkers],
+    () => (markerDistM !== null ? buildTrackMarkers(markerDistM) : []),
+    [markerDistM, buildTrackMarkers],
   );
+
+  useEffect(() => {
+    if (lapPlaying && lapDistM !== null) {
+      setDialogHoveredDistM(lapDistM);
+    }
+  }, [lapPlaying, lapDistM]);
 
   const miniSectorWinnerSegments = useMemo<Array<{ color: string; d: string }>>(() => {
     if (!trackPreview || trackPreview.points.length < 2) return [];
@@ -1197,15 +1184,23 @@ export default function Telemetry() {
     [dialogHoveredDistM, buildTrackMarkers],
   );
 
-  const handleChartHoverX = useCallback((value: number | null) => {
-    setHoveredDistM((prev) => {
-      if (prev === value) return prev;
-      if (prev !== null && value !== null && Math.abs(prev - value) < 0.5) {
-        return prev;
+  const handleChartHoverX = useCallback(
+    (value: number | null) => {
+      if (value !== null) {
+        seekLapDistM(value);
       }
-      return value;
-    });
-  }, []);
+      setHoveredDistM((prev) => {
+        if (prev === value) return prev;
+        if (prev !== null && value !== null && Math.abs(prev - value) < 0.5) {
+          return prev;
+        }
+        return value;
+      });
+    },
+    [seekLapDistM],
+  );
+
+  const chartActiveX = hoveredDistM ?? lapDistM;
 
   const plotSlots = useMemo<PlotSlot[]>(() => {
     const out: PlotSlot[] = [];
@@ -1709,7 +1704,10 @@ export default function Telemetry() {
             // Convert track outline dist back to Driver A's distM axis
             const driverAMaxDist = dataA.data[dataA.data.length - 1]!.distM;
             const progress = trackDist / trackPreview.totalDist;
-            setDialogHoveredDistM(progress * driverAMaxDist);
+            const distM = progress * driverAMaxDist;
+            pauseLapPlay();
+            seekLapDistM(distM);
+            setDialogHoveredDistM(distM);
           };
 
           return (
@@ -2379,6 +2377,30 @@ export default function Telemetry() {
                 </div>
               </div>
 
+              <TelemetryLapPlaybackBar
+                playing={lapPlaying}
+                speed={lapSpeed}
+                timeS={lapTimeS}
+                durationS={lapDurationS}
+                disabled={noTelemetry}
+                onTogglePlay={() => {
+                  if (!lapPlaying) {
+                    setHoveredDistM(null);
+                    trackEvent("telemetry_lap_replay_play", {
+                      speed: lapSpeed,
+                    });
+                  }
+                  toggleLapPlay();
+                }}
+                onSeekStart={() => seekLapTimeS(0)}
+                onSeekEnd={() => seekLapTimeS(lapDurationS)}
+                onSetSpeed={(next) => {
+                  setLapSpeed(next);
+                  trackEvent("telemetry_lap_replay_speed", { speed: next });
+                }}
+                onSeekTimeS={seekLapTimeS}
+              />
+
               <SplitsTable rows={splitRows} fastest={fastest} />
 
               <div ref={speedChartAnchorRef} className="scroll-mt-2">
@@ -2395,6 +2417,7 @@ export default function Telemetry() {
                   height={280}
                   interactiveControls
                   onHoverX={handleChartHoverX}
+                  activeX={chartActiveX}
                   legendUnit={speedUnit}
                   distanceUnit={distanceUnit}
                   distanceScale={distanceScale}
@@ -2412,6 +2435,7 @@ export default function Telemetry() {
                 height={210}
                 interactiveControls
                 onHoverX={handleChartHoverX}
+                activeX={chartActiveX}
                 legendUnit="%"
                 distanceUnit={distanceUnit}
                 distanceScale={distanceScale}
@@ -2428,6 +2452,7 @@ export default function Telemetry() {
                 height={200}
                 interactiveControls
                 onHoverX={handleChartHoverX}
+                activeX={chartActiveX}
                 legendUnit="%"
                 distanceUnit={distanceUnit}
                 distanceScale={distanceScale}
@@ -2444,6 +2469,7 @@ export default function Telemetry() {
                 height={210}
                 interactiveControls
                 onHoverX={handleChartHoverX}
+                activeX={chartActiveX}
                 legendUnit="gear"
                 legendDecimals={0}
                 distanceUnit={distanceUnit}
@@ -2461,6 +2487,7 @@ export default function Telemetry() {
                 height={220}
                 interactiveControls
                 onHoverX={handleChartHoverX}
+                activeX={chartActiveX}
                 legendUnit="rpm"
                 distanceUnit={distanceUnit}
                 distanceScale={distanceScale}
@@ -2488,6 +2515,7 @@ export default function Telemetry() {
                     height={220}
                     interactiveControls
                     onHoverX={handleChartHoverX}
+                    activeX={chartActiveX}
                     legendUnit="s"
                     distanceUnit={distanceUnit}
                     distanceScale={distanceScale}

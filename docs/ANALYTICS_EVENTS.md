@@ -340,6 +340,14 @@ playback/driver interactions. Tour completion is not required for activation.
   - Params: `slot`, `preset`
   - Trigger: best/latest quick action
 
+- `telemetry_lap_replay_play`
+  - Params: `speed`
+  - Trigger: Play lap on the Telemetry comparison charts
+
+- `telemetry_lap_replay_speed`
+  - Params: `speed`
+  - Trigger: Cycle Telemetry lap replay speed (same `SPEEDS` as session playback)
+
 ### Home (Landing) Page
 
 - `home_link_clicked`

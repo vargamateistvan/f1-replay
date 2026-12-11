@@ -1,5 +1,12 @@
 import { describe, it, expect } from 'vitest'
-import { resampleToAxis, computeDelta, smooth } from './telemetry'
+import {
+  resampleToAxis,
+  computeDelta,
+  smooth,
+  interpolateTelemetryAtTime,
+  timeSForDistM,
+  lapDurationSeconds,
+} from './telemetry'
 import type { TelemetrySample } from '@/hooks/useCarDataForLap'
 
 function sample(distM: number, timeS: number, speed = 0): TelemetrySample {
@@ -58,5 +65,30 @@ describe('smooth', () => {
 
   it('leaves a constant signal unchanged', () => {
     expect(smooth([7, 7, 7, 7])).toEqual([7, 7, 7, 7])
+  })
+})
+
+describe('interpolateTelemetryAtTime', () => {
+  it('interpolates distance and time between samples', () => {
+    const samples = [sample(0, 0, 100), sample(100, 10, 300)]
+    const mid = interpolateTelemetryAtTime(samples, 5)
+    expect(mid?.distM).toBeCloseTo(50)
+    expect(mid?.timeS).toBeCloseTo(5)
+    expect(mid?.speed).toBeCloseTo(200)
+  })
+})
+
+describe('timeSForDistM', () => {
+  it('maps lap distance back to time', () => {
+    const samples = [sample(0, 0), sample(100, 10)]
+    expect(timeSForDistM(samples, 50)).toBeCloseTo(5)
+  })
+})
+
+describe('lapDurationSeconds', () => {
+  it('uses the final sample time', () => {
+    expect(lapDurationSeconds([sample(0, 1.2), sample(50, 87.654)])).toBeCloseTo(
+      87.654,
+    )
   })
 })
