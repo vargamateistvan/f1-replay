@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Weather } from "@/api/types";
-import { buildWeatherHistoryRows } from "@/utils/weatherHistory";
+import { buildWeatherHistoryRows, nearestWeatherRow } from "@/utils/weatherHistory";
 
 const sessionStartMs = Date.parse("2024-01-01T00:00:00Z");
 const base: Weather = {
@@ -45,6 +45,19 @@ describe("buildWeatherHistoryRows", () => {
         rain: 1,
       },
     ]);
+  });
+
+  it("finds the closest sample to a session time", () => {
+    const rows = buildWeatherHistoryRows(
+      [
+        { ...base, date: "2024-01-01T00:00:00Z" },
+        { ...base, date: "2024-01-01T00:01:00Z", track_temperature: 28 },
+      ],
+      sessionStartMs,
+      "metric",
+    );
+    expect(nearestWeatherRow(rows, 10_000)?.track).toBe(30);
+    expect(nearestWeatherRow(rows, 50_000)?.track).toBe(28);
   });
 
   it("drops invalid and pre-session timestamps", () => {

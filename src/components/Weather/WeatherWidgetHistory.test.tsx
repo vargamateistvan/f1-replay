@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { WeatherWidgetHistory } from "./WeatherWidgetHistory";
 import type { WeatherChartRow } from "@/utils/weatherHistory";
 
@@ -21,6 +21,36 @@ describe("WeatherWidgetHistory", () => {
     expect(screen.getByText("Rain")).toBeInTheDocument();
     expect(container.querySelectorAll("svg")).toHaveLength(4);
     expect(container.querySelectorAll("line")).toHaveLength(4);
+  });
+
+  it("shows a tooltip for the nearest sample on hover", () => {
+    const { container } = render(
+      <WeatherWidgetHistory
+        rows={rows}
+        sessionTimeMs={30_000}
+        metricSystem="metric"
+      />,
+    );
+    const chart = container.querySelectorAll("[data-testid='weather-sparkline']")[0];
+    expect(chart).toBeTruthy();
+    Object.defineProperty(chart, "getBoundingClientRect", {
+      configurable: true,
+      value: () => ({
+        x: 0,
+        y: 0,
+        left: 0,
+        top: 0,
+        width: 200,
+        height: 36,
+        right: 200,
+        bottom: 36,
+        toJSON: () => ({}),
+      }),
+    });
+    fireEvent.pointerMove(chart!, { clientX: 10, clientY: 10 });
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Track 30.0°C");
+    fireEvent.pointerLeave(chart!);
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
   });
 
   it("returns nothing without enough samples", () => {
