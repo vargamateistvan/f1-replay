@@ -61,7 +61,7 @@ function yDomain(
   rows: readonly WeatherChartRow[],
   keys: readonly SeriesKey[],
   fixed?: readonly [number, number],
-): [number, number] {
+): readonly [number, number] {
   if (fixed) return fixed;
   const values = rows.flatMap((row) => keys.map((key) => row[key]));
   const rawMin = Math.min(...values);
