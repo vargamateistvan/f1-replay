@@ -134,7 +134,7 @@ interface ChartTheme {
   bg: string;
 }
 
-function themeForTitle(title: string): ChartTheme {
+export function telemetryPlotTheme(title: string): ChartTheme {
   const t = title.toLowerCase();
 
   if (t.includes("speed")) {
@@ -220,7 +220,7 @@ function TelemetryChartImpl({
   showCornerZoneLabels = false,
   cornerSpeedClasses = CORNER_SPEED_CLASS_ORDER,
 }: Props) {
-  const theme = themeForTitle(title);
+  const theme = telemetryPlotTheme(title);
   const chartInstanceIdRef = useRef(nextChartInstanceId++);
   const onHoverXRef = useRef(onHoverX);
   onHoverXRef.current = onHoverX;

@@ -7,6 +7,7 @@ import {
   TelemetryChart,
   type ChartCornerMarker,
 } from "@/components/TelemetryChart/TelemetryChart";
+import { DriverActionChart } from "@/components/TelemetryChart/DriverActionChart";
 import {
   buildCornerZones,
   type CornerSpeedClass,
@@ -1241,6 +1242,33 @@ export default function Telemetry() {
     colorFor,
   ]);
 
+  const actionLanes = useMemo(() => {
+    const slots = [
+      { num: driverA, data: dataA.data, index: 0, fallback: "A" },
+      { num: driverB, data: dataB.data, index: 1, fallback: "B" },
+      { num: driverC, data: dataC.data, index: 2, fallback: "C" },
+    ];
+    return slots.flatMap((slot) => {
+      if (slot.num == null || !slot.data?.length) return [];
+      return [
+        {
+          label: acr(slot.num, slot.fallback),
+          color: colorFor(slot.num, slot.index),
+          samples: slot.data,
+        },
+      ];
+    });
+  }, [
+    dataA.data,
+    dataB.data,
+    dataC.data,
+    driverA,
+    driverB,
+    driverC,
+    acr,
+    colorFor,
+  ]);
+
   const series = useCallback(
     (
       key: keyof Omit<TelemetrySample, "distM" | "timeS">,
@@ -2457,6 +2485,15 @@ export default function Telemetry() {
                 distanceUnit={distanceUnit}
                 distanceScale={distanceScale}
                 series={brakeSeries}
+              />
+              <DriverActionChart
+                lanes={actionLanes}
+                xData={xDist}
+                cornerMarkers={telemetryCornerMarkers}
+                onHoverX={handleChartHoverX}
+                activeX={chartActiveX}
+                distanceUnit={distanceUnit}
+                distanceScale={distanceScale}
               />
               <TelemetryChart
                 title="Gear"

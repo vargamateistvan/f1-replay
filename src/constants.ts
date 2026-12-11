@@ -850,6 +850,23 @@ export const TELEMETRY_TEAM_COLOR_MIX = [0.55, 0.75] as const;
 export const DRS_ELIGIBLE_VALUE = 8;
 /** OpenF1 car_data `drs` value from which the flap is open. */
 export const DRS_OPEN_MIN_VALUE = 10;
+/** Throttle at or above this, with the brake released, is full throttle. */
+export const DRIVER_ACTION_FULL_THROTTLE = 98;
+/** Throttle at or below this, with the brake released, is off the pedal. */
+export const DRIVER_ACTION_THROTTLE_OFF = 1;
+/** Brake above this percent counts as the pedal applied. */
+export const DRIVER_ACTION_BRAKE_MIN = 0;
+/** Full-throttle speed drop, km/h from the previous sample, that counts as clipping. */
+export const DRIVER_ACTION_CLIP_DROP_KMH = 0.5;
+/** Height of one driver's band on the telemetry state chart. */
+export const DRIVER_ACTION_ROW_PX = 28;
+/**
+ * uPlot's default y-axis gutter. The state chart uses the same inset so its
+ * distance scale lines up with the speed, throttle and brake plots.
+ */
+export const TELEMETRY_PLOT_GUTTER_LEFT_PX = 50;
+/** Right inset uPlot adds (half the default y-axis size) when no right axis is shown. */
+export const TELEMETRY_PLOT_GUTTER_RIGHT_PX = 25;
 
 // ── Deferred loading ──────────────────────────────────────────────────────────
 /** Max wait (ms) for an idle period before running deferred non-critical work. */
