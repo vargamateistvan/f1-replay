@@ -7,7 +7,7 @@ export const COMMENTARY_JUMP_BUTTON_CLASS =
   "flex h-6 w-6 shrink-0 items-center justify-center border border-panel text-muted transition-colors group-hover/commentary:border-muted group-hover/commentary:text-white hover:!border-f1red hover:bg-f1red hover:!text-white focus:outline-none focus-visible:ring-1 focus-visible:ring-f1red";
 
 const JUMP_BUTTON_TOOLTIP_CLASS =
-  "whitespace-nowrap border border-panel bg-track px-2.5 py-1.5 text-caption font-medium normal-case leading-4 tracking-normal text-fg shadow-[0_12px_28px_rgba(0,0,0,0.4)]";
+  "whitespace-nowrap border border-panel border-l-2 border-l-f1red bg-track px-2.5 py-1.5 text-caption font-medium normal-case leading-4 tracking-normal text-fg shadow-[0_12px_28px_rgba(0,0,0,0.4)]";
 
 export function jumpButtonAriaName(
   ms: number,
