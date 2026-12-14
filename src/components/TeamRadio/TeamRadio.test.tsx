@@ -38,7 +38,7 @@ describe("TeamRadio", () => {
   });
 
   it("covers empty states, play/stop toggle, and csv export", () => {
-    const { rerender, container } = render(
+    const { rerender } = render(
       <TeamRadioFeed
         entries={[]}
         sessionKey={null}
