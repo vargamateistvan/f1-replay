@@ -209,6 +209,8 @@ function DriverEvents({
                   <RadioPlayback
                     src={url}
                     playing={isPlaying}
+                    driverNumber={driverNumber}
+                    playbackId={event.id}
                     ariaLabel={`${isPlaying ? "Stop" : "Play"} team radio at ${event.entry.date}`}
                     onToggle={() => {
                       setFailedRadio(null);

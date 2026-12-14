@@ -74,11 +74,17 @@ export default {
           "0%": { transform: "scaleY(0.72)" },
           "100%": { transform: "scaleY(1)" },
         },
+        "radio-column-pulse": {
+          "0%, 100%": { opacity: "0.35" },
+          "50%": { opacity: "0.85" },
+        },
       },
       animation: {
         "rc-ticker-in": "rc-ticker-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both",
         "rc-ticker-flash": "rc-ticker-flash 1.6s ease-out both",
         "radio-wave": "radio-wave 0.85s ease-in-out infinite alternate",
+        "radio-column-pulse":
+          "radio-column-pulse 1.35s ease-in-out infinite",
       },
       fontFamily: FONT_FAMILIES,
     },

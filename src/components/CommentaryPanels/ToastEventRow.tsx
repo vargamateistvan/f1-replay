@@ -263,6 +263,8 @@ export function ToastEventCommentaryRow({
             <RadioPlayback
               src={recordingUrl}
               playing={isPlaying}
+              driverNumber={p.driverNumber}
+              playbackId={event.id}
               onToggle={() => recordingUrl && onToggleRadio(recordingUrl)}
               onEnded={() => recordingUrl && onToggleRadio(recordingUrl)}
             />

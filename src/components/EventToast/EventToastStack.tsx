@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import React, { useEffect, useRef, useState, type ReactNode } from "react";
 import type { ActiveToast } from "@/hooks/useEventToasts";
 import type { Driver } from "@/api/types";
 import { animateMotion, fadeUpMotion } from "@/lib/motion";
@@ -17,6 +17,7 @@ import { formatBattleGain, pitBattleHeadline } from "@/utils/undercut";
 import { toSafeExternalUrl } from "@/utils/url";
 import { beep, getAudioContext } from "@/lib/audio";
 import { RadioPlayback } from "@/components/RadioAudio";
+import { useRadioPlayback } from "@/stores/radioPlayback";
 import { COMMENTARY_BUTTON_CLASS } from "@/components/CommentaryPanels/commentaryList";
 import { TyreChange } from "@/components/TyreChange/TyreChange";
 
@@ -30,8 +31,6 @@ interface Props {
   radioAutoplay?: boolean;
   soundsEnabled?: boolean;
   maxVisible?: 2 | 4 | 6 | 8;
-  /** Called whenever the set of toast ids currently playing radio audio changes. */
-  onPlayingIdsChange?: (playingIds: Set<string>) => void;
 }
 
 const TOAST_SURFACE = "bg-surface/70 backdrop-blur-sm";
@@ -75,35 +74,10 @@ export function EventToastStack({
   radioAutoplay = false,
   soundsEnabled = false,
   maxVisible = 4,
-  onPlayingIdsChange,
 }: Props) {
   const driverMap = new Map(drivers.map((d) => [d.driver_number, d]));
   const visibleToasts = toasts.slice(0, maxVisible);
   const playedRef = useRef(new Set<string>());
-  const [playingIds, setPlayingIds] = useState<Set<string>>(new Set());
-
-  const handlePlayingChange = useCallback((id: string, playing: boolean) => {
-    setPlayingIds((prev) => {
-      const isPlaying = prev.has(id);
-      if (playing === isPlaying) return prev;
-      const next = new Set(prev);
-      if (playing) next.add(id);
-      else next.delete(id);
-      return next;
-    });
-  }, []);
-
-  useEffect(() => {
-    onPlayingIdsChange?.(playingIds);
-  }, [playingIds, onPlayingIdsChange]);
-
-  const guardedDismiss = useCallback(
-    (id: string) => {
-      if (playingIds.has(id)) return;
-      onDismiss(id);
-    },
-    [playingIds, onDismiss],
-  );
 
   useEffect(() => {
     if (!soundsEnabled) return;
@@ -151,10 +125,8 @@ export function EventToastStack({
               key={at.event.id}
               at={at}
               driverMap={driverMap}
-              onDismiss={guardedDismiss}
+              onDismiss={onDismiss}
               radioAutoplay={radioAutoplay}
-              onPlayingChange={handlePlayingChange}
-              playingIds={playingIds}
             />
           ))}
         </div>
@@ -257,15 +229,11 @@ function ToastCard({
   driverMap,
   onDismiss,
   radioAutoplay,
-  onPlayingChange,
-  playingIds,
 }: {
   at: ActiveToast;
   driverMap: Map<number, Driver>;
   onDismiss: (id: string) => void;
   radioAutoplay: boolean;
-  onPlayingChange?: (id: string, playing: boolean) => void;
-  playingIds: Set<string>;
 }) {
   const inner = (() => {
     if (at.event.kind === "radio")
@@ -275,7 +243,6 @@ function ToastCard({
           driverMap={driverMap}
           onDismiss={onDismiss}
           radioAutoplay={radioAutoplay}
-          onPlayingChange={onPlayingChange}
         />
       );
     if (
@@ -308,7 +275,6 @@ function ToastCard({
       id={at.event.id}
       onDismiss={onDismiss}
       kind={at.event.kind}
-      disabled={playingIds.has(at.event.id)}
     >
       {inner}
     </SwipeCard>
@@ -348,29 +314,33 @@ function RadioToast({
   driverMap,
   onDismiss,
   radioAutoplay,
-  onPlayingChange,
 }: {
   at: ActiveToast;
   driverMap: Map<number, Driver>;
   onDismiss: (id: string) => void;
   radioAutoplay: boolean;
-  onPlayingChange?: (id: string, playing: boolean) => void;
 }) {
-  const [playing, setPlaying] = useState(radioAutoplay);
+  const activeId = useRadioPlayback((s) => s.activeId);
+  const begin = useRadioPlayback((s) => s.begin);
+  const end = useRadioPlayback((s) => s.end);
   const p = at.event.payload as RadioPayload;
   const driver = driverMap.get(p.driverNumber);
   const color = teamColor(driver?.team_colour);
   const recordingUrl = toSafeExternalUrl(p.recordingUrl);
   const hasAudio = Boolean(recordingUrl);
+  const playing = activeId === at.event.id;
 
   useEffect(() => {
-    if (!hasAudio && playing) setPlaying(false);
-  }, [hasAudio, playing]);
-
-  useEffect(() => {
-    onPlayingChange?.(at.event.id, playing && hasAudio);
-    return () => onPlayingChange?.(at.event.id, false);
-  }, [playing, hasAudio, at.event.id, onPlayingChange]);
+    if (!radioAutoplay || !hasAudio || !recordingUrl) return;
+    begin(at.event.id, recordingUrl, p.driverNumber);
+  }, [
+    radioAutoplay,
+    hasAudio,
+    recordingUrl,
+    at.event.id,
+    p.driverNumber,
+    begin,
+  ]);
 
   return (
     <div className={`relative pointer-events-auto rounded-sm ${TOAST_SURFACE} border border-panel shadow-xl flex overflow-hidden w-full`}>
@@ -390,8 +360,13 @@ function RadioToast({
             <RadioPlayback
               src={recordingUrl}
               playing={playing}
-              onToggle={() => setPlaying((value) => !value)}
-              onEnded={() => setPlaying(false)}
+              driverNumber={p.driverNumber}
+              playbackId={at.event.id}
+              onToggle={() => {
+                if (playing) end(at.event.id);
+                else begin(at.event.id, recordingUrl, p.driverNumber);
+              }}
+              onEnded={() => {}}
             />
           ) : (
             <button type="button" disabled className={COMMENTARY_BUTTON_CLASS}>
@@ -400,11 +375,7 @@ function RadioToast({
           )}
         </div>
       </div>
-      <DismissBtn
-        id={at.event.id}
-        onDismiss={onDismiss}
-        disabled={playing}
-      />
+      <DismissBtn id={at.event.id} onDismiss={onDismiss} />
     </div>
   );
 }

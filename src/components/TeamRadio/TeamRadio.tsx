@@ -258,6 +258,8 @@ function RadioRow({
         <RadioPlayback
           src={recordingUrl}
           playing={isPlaying}
+          driverNumber={e.driver_number}
+          playbackId={recordingUrl ?? undefined}
           onToggle={() => recordingUrl && onPlay(recordingUrl)}
           onEnded={onEnded}
         />

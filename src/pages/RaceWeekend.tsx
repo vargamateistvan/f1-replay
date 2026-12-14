@@ -102,6 +102,8 @@ import {
 import { useEventToasts } from "@/hooks/useEventToasts";
 import { useCatchupSummary } from "@/hooks/useCatchupSummary";
 import { EventToastStack } from "@/components/EventToast/EventToastStack";
+import { RadioAudioHost } from "@/components/RadioAudio";
+import { useRadioPlayback } from "@/stores/radioPlayback";
 import { CatchupSummary } from "@/components/CatchupSummary/CatchupSummary";
 import { ResizeHandle } from "@/components/ResizeHandle";
 import { isSessionLive } from "@/utils/live";
@@ -1777,15 +1779,23 @@ export default function RaceWeekend() {
     settingToastUndercut,
   ]);
 
-  const [playingToastIds, setPlayingToastIds] = useState<Set<string>>(
-    () => new Set(),
-  );
   const { toasts, dismiss } = useEventToasts(
     filteredToastEvents,
     t,
     notificationMaxVisible,
-    playingToastIds,
   );
+  const playheadForRadioRef = useRef(t);
+  useEffect(() => {
+    if (t < playheadForRadioRef.current) {
+      const { activeId, end } = useRadioPlayback.getState();
+      if (activeId) end(activeId);
+    }
+    playheadForRadioRef.current = t;
+  }, [t]);
+  useEffect(() => {
+    const { activeId, end } = useRadioPlayback.getState();
+    if (activeId) end(activeId);
+  }, [sessionKey]);
   const {
     summary: catchupSummary,
     dismiss: dismissCatchup,
@@ -2802,7 +2812,6 @@ export default function RaceWeekend() {
             ? "expanded"
             : "single-row"
       }
-      onPlayingIdsChange={setPlayingToastIds}
     />
   );
 
@@ -2875,6 +2884,7 @@ export default function RaceWeekend() {
 
   return (
     <div className="relative flex flex-col overflow-x-clip pb-[calc(10.75rem+env(safe-area-inset-bottom))] sm:pb-[calc(8.5rem+env(safe-area-inset-bottom))] md:h-full md:min-h-0 md:flex-1 md:overflow-hidden md:pb-0">
+      <RadioAudioHost />
       <h1 className="sr-only">
         F1 Replay: Formula 1 race replay with live timing, track map and
         telemetry

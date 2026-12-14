@@ -76,6 +76,8 @@ import {
   TelemetryPedals,
   TelemetryShiftLights,
 } from "@/components/TelemetryReadouts/TelemetryReadouts";
+import { RadioPlayingIndicator } from "@/components/RadioAudio/RadioPlayback";
+import { useRadioPlayback } from "@/stores/radioPlayback";
 
 interface Props {
   readonly drivers: Driver[];
@@ -608,6 +610,12 @@ export function LiveTiming({
   const driverByNumber = useMemo(
     () => new Map(drivers.map((d) => [d.driver_number, d])),
     [drivers],
+  );
+
+  const radioPlaybackById = useRadioPlayback((s) => s.byId);
+  const playingRadioDrivers = useMemo(
+    () => new Set(Object.values(radioPlaybackById).map((s) => s.driverNumber)),
+    [radioPlaybackById],
   );
 
   // Timestamps are parsed once per data change; per-tick lookups below are
@@ -2239,23 +2247,29 @@ export function LiveTiming({
                               className={`w-[2px] ${dense ? "h-3" : "h-4"} shrink-0 rounded-sm`}
                               style={{ background: color }}
                             />
-                            {/* Surname in CAPS */}
-                            <span
-                              className={`min-w-0 truncate font-bold ${dense ? "text-tiny min-[390px]:text-caption" : "text-caption min-[390px]:text-small"} tracking-wider min-[390px]:tracking-wider uppercase ${disabledColor ? "text-fg/50" : "text-fg"}`}
-                            >
-                              {showFullLastName ? (
-                                <>
-                                  <span className="sm:hidden">
-                                    {mobileDriverLabel}
-                                  </span>
-                                  <span className="hidden sm:inline">
-                                    {driverLabel}
-                                  </span>
-                                </>
-                              ) : (
-                                driverLabel
-                              )}
-                            </span>
+                            {playingRadioDrivers.has(num) ? (
+                              <RadioPlayingIndicator
+                                driverNumber={num}
+                                label={`${driverLabel}: team radio playing`}
+                              />
+                            ) : (
+                              <span
+                                className={`min-w-0 truncate font-bold ${dense ? "text-tiny min-[390px]:text-caption" : "text-caption min-[390px]:text-small"} tracking-wider min-[390px]:tracking-wider uppercase ${disabledColor ? "text-fg/50" : "text-fg"}`}
+                              >
+                                {showFullLastName ? (
+                                  <>
+                                    <span className="sm:hidden">
+                                      {mobileDriverLabel}
+                                    </span>
+                                    <span className="hidden sm:inline">
+                                      {driverLabel}
+                                    </span>
+                                  </>
+                                ) : (
+                                  driverLabel
+                                )}
+                              </span>
+                            )}
                           </span>
 
                           {showTelemetry &&

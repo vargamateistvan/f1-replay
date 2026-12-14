@@ -748,6 +748,13 @@ export const RADIO_INTRO_LEAD_MS = 600;
 // Bar heights (px) for the team-radio play button's sunken meter. Playback
 // colours them from the left; the shape stays a waveform.
 export const RADIO_WAVE_BAR_HEIGHTS = [3, 6, 9, 12, 7, 10, 4, 8, 11, 5, 9, 6, 3, 7, 10, 4] as const;
+/** Team-radio Play control waveform width (px). */
+export const RADIO_PLAYBACK_METER_WIDTH_PX = 64;
+/** Scales the play meter into a `3ch` driver-code slot without widening the column. */
+export const RADIO_PLAYING_INDICATOR_SCALE_X = 0.4;
+export const RADIO_PLAYING_INDICATOR_SCALE_Y = 0.78;
+/** Outer slot height (px) for the timing driver-column radio meter. */
+export const RADIO_PLAYING_INDICATOR_SLOT_HEIGHT_PX = 18;
 
 // ── API rate limiting ───────────────────────────────────────────────────────--
 // OpenF1 free tier: 3 req/s and 30 req/min.
@@ -1086,6 +1093,8 @@ export const RACE_PACE_DEG_LOW = 0.03;
 export const RACE_PACE_DEG_HIGH = 0.08;
 /** Fits explaining less of the lap-time spread than this (r²) are shown as noisy. */
 export const RACE_PACE_NOISY_R2 = 0.2;
+/** Minimum clean laps in a practice stint before it counts as a long run. */
+export const WEEKEND_PACE_PRACTICE_MIN_LAPS = 5;
 
 // ── Race analysis (undercut / overcut) ────────────────────────────────────────
 /** Two cars count as fighting when this close on track (s) as the first one pits. */
