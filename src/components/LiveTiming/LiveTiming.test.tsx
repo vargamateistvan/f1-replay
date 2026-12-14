@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { createRef } from "react";
 import { LiveTiming } from "@/components/LiveTiming/LiveTiming";
 import { SETTINGS_DEFAULTS, useSettings } from "@/stores/settings";
+import { mountRadioAudioHost } from "@/test/radioTestUtils";
 import type {
   CarData,
   Driver,
@@ -617,6 +618,7 @@ describe("LiveTiming", () => {
   });
 
   it("shows elapsed driver events on hover and preserves click selection", () => {
+    mountRadioAudioHost();
     const onSelectDriver = vi.fn();
     const date = "2024-01-01T00:01:00Z";
     render(
@@ -662,16 +664,17 @@ describe("LiveTiming", () => {
     expect(within(dialog).getByText("Overtook")).toBeInTheDocument();
     expect(within(dialog).getByText("Passed by")).toBeInTheDocument();
     expect(within(dialog).getAllByRole("button", { name: /Play team radio/ })).toHaveLength(1);
-    expect(dialog.querySelector("audio")).toBeNull();
+    expect(document.body.querySelector("audio")).toBeNull();
     fireEvent.click(within(dialog).getByRole("button", { name: /Play team radio/ }));
-    expect(dialog.querySelector("audio")).toHaveAttribute("src", "https://example.com/radio.mp3");
+    const audio = document.body.querySelector("audio");
+    expect(audio).toHaveAttribute("src", "https://example.com/radio.mp3");
     const stopButton = within(dialog).getByRole("button", { name: /Stop team radio/ });
-    expect(stopButton).toHaveClass("w-[64px]");
-    Object.defineProperty(dialog.querySelector("audio"), "duration", { configurable: true, value: 10 });
-    dialog.querySelector("audio")!.currentTime = 5;
-    fireEvent.timeUpdate(dialog.querySelector("audio")!);
+    expect(stopButton).toHaveStyle({ width: "64px" });
+    Object.defineProperty(audio, "duration", { configurable: true, value: 10 });
+    Object.defineProperty(audio, "currentTime", { configurable: true, value: 5 });
+    fireEvent.timeUpdate(audio!);
     expect(stopButton.querySelector("[data-progress]")).toHaveAttribute("data-progress", "50");
-    fireEvent.error(dialog.querySelector("audio")!);
+    fireEvent.error(audio!);
     expect(within(dialog).getByText("Recording unavailable")).toBeInTheDocument();
     const filters = within(dialog).getByRole("group", { name: "Filter driver events" });
     expect(within(filters).getByRole("button", { name: "Overtakes (2)" })).toHaveAttribute("aria-pressed", "true");
@@ -683,13 +686,13 @@ describe("LiveTiming", () => {
     fireEvent.click(raceControlFilter);
     expect(within(dialog).getByText("CAR 1 (VER) INCIDENT NOTED")).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole("button", { name: /Play team radio/ }));
-    expect(dialog.querySelector("audio")).not.toBeNull();
+    expect(document.body.querySelector("audio")).not.toBeNull();
     const radioFilter = within(filters).getByRole("button", { name: "Radio (1)" });
     fireEvent.click(radioFilter);
-    expect(dialog.querySelector("audio")).toBeNull();
+    expect(document.body.querySelector("audio")).toBeNull();
     expect(within(dialog).queryByText("Team radio")).not.toBeInTheDocument();
     fireEvent.click(radioFilter);
-    expect(dialog.querySelector("audio")).toBeNull();
+    expect(document.body.querySelector("audio")).toBeNull();
     expect(within(dialog).getByRole("button", { name: /Play team radio/ })).toBeInTheDocument();
     expect(within(dialog).getAllByRole("button", { name: /Jump to/i }).length).toBeGreaterThan(0);
     expect(onSelectDriver).not.toHaveBeenCalled();

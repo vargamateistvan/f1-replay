@@ -16,6 +16,7 @@ import { formatTimeSeconds } from "@/utils/time";
 import { toSafeExternalUrl } from "@/utils/url";
 import type { PitBattle } from "@/utils/undercut";
 import { TimingHistoryPopover } from "./TimingHistoryPopover";
+import { useRadioPlayback } from "@/stores/radioPlayback";
 import { jumpToSessionTime } from "./timingHistoryJump";
 
 interface Props {
@@ -122,13 +123,17 @@ function DriverEvents({
       activeKinds.has(kind) &&
       presentFilters.filter((filter) => activeKinds.has(filter.kind)).length === 1
     ) return;
+    const turningOffRadio = kind === "radio" && activeKinds.has("radio");
     setActiveKinds((previous) => {
       const next = new Set(previous);
       if (next.has(kind)) next.delete(kind);
       else next.add(kind);
       return next;
     });
-    if (kind === "radio") setPlaying(null);
+    if (turningOffRadio) {
+      if (playing) useRadioPlayback.getState().end(playing);
+      setPlaying(null);
+    }
   }
 
   function renderEvent(event: DriverEvent) {

@@ -121,7 +121,7 @@ Driver-event dialogs have catch-up-style counted `Chip` filters for race control
 
 Race-control hover dialogs have counted `Chip` filters for Flags (including safety cars), Incidents (penalties/investigations), Session, DRS and Other. `RACE_CONTROL_FILTER_GROUPS` in `constants.ts` also supplies the full race-control feed's groups. Only groups with elapsed messages appear; filters and counts never expose future events. All groups start selected on each opening, with local choices retained across new messages and seeks while open or pinned. At least one available group stays selected when toggling; seeking before selected types shows an explicit recoverable empty state. Filtering removes empty lap headers without changing the ticker or its seek action.
 
-`RadioAudio/RadioPlayback.tsx` provides the shared Play/Stop button (quiet commentary control; idle shows the play icon and label, playback replaces them with the sound-wave meter) and `RadioAudio` lifecycle for Team Radio, catch-up summaries, driver-event dialogs and radio toasts. Bar heights live in `RADIO_WAVE_BAR_HEIGHTS`.
+`RadioAudio/RadioPlayback.tsx` provides the shared Play/Stop button (quiet commentary control; idle shows the play icon and label, playback replaces them with the sound-wave meter) for Team Radio, catch-up summaries, driver-event dialogs and radio toasts; `RadioAudioHost` on the replay page owns the singleton `RadioAudio` element so playback continues after toast dismissal. Bar heights live in `RADIO_WAVE_BAR_HEIGHTS`.
 
 Pit-history dialogs receive the same playhead-limited undercut/overcut battles as the elapsed pit commentary feed, even when that tab is closed or commentary is in All mode. Verdicts stay pending until resolved at the playhead.
 
@@ -193,6 +193,7 @@ src/
   stores/
     settings.ts         — Zustand persist store for all user preferences (AppSettings); 2D corner kerbs use `mapShowKerbs` (default off); ring pit-window outcomes use `mapRingShowPitWindowOutcomes` (default off)
     timingHistory.ts    — Non-persisted active/pinned timing-history dialog coordination, also shared by the race-control ticker
+    radioPlayback.ts    — Shared team-radio playback session + progress for `RadioAudioHost`, timing-column meter and toast-survivable audio
 
   hooks/
     useSession.ts       — All session-scoped TanStack Query hooks; secondary feeds accept an optional enabled gate without changing cache keys
@@ -398,6 +399,7 @@ Pit rejoin projection (`mapShowPitRejoin`) controls on-track bands, ghosts and r
 | `RaceChart`                                       | Shared parts of the tracker's lap/gap/strategy charts: `LapRangeToggle` (Elapsed/All), `DriverEndLabels` (team-coloured acronyms at the right edge, spread with `spreadLabels`; hover highlights, click focuses), `ChartTooltipCard`, plus the shared tracker table look (`trackerTable.ts`, `TrackerDriverLabel`, `TrackerEmptyState`) used by Timing, Strategy, Deg, Laps and Gap. Chart geometry in `RACE_CHART_*` (`constants.ts`); Recharts 3 layers by `zIndex`, not JSX order |
 | `Strategy`                                        | Tyre strategy chart (tracker tab `strategy`): rows in position order at the playhead (`positionByDriver`, any session type), filling available desktop height and scrolling when needed; current tyre age + `CompoundRing`, stint segments (letter + laps), pit ticks at the end of the in-lap (untimed lap-1 pre-race exits skipped), Elapsed/All (future laps dimmed); rows focus a driver (`focusDriver` / `onSelectDriver`) |
 | `TyreDeg`                                         | Tracker tab `deg`: per-compound field summary (`compoundPaceSummary`, noisy fits excluded), lap time vs tyre age scatter + fitted line per stint (dash style per selected driver), table grouped by driver in race order with deg bars; optional fuel correction (off by default) |
+| `WeekendPace`                                     | Tracker tab `pace`: one table per meeting — practice long-run medians, qualifying best laps (Δ to pole), optional sprint/race fitted stint pace on new tyres and race deg (s/lap); row click focuses the driver |
 | `FinalClassification`                             | Session classification (podium + table; Q1–Q3 for qualifying; race/sprint Time, Interval, Gap and driver Pts columns; constructor session points table below drivers). Winner time uses `h:mm:ss:mmm` without a leading zero on hours (`utils/sessionClassification.ts`). Optional `year` / `sessionKey` enable driver and constructor profile links in the podium and table (team below driver on mobile). `FinalClassificationDialog` uses `DialogHeader` and takes `meta` / `subtitle` / `status` (loading · error · ready) / `footer`; opened by `RaceWeekend` at the session end and by the Schedule page's Result buttons |
 | `KeyMoments`                                      | Timeline of significant events                                                           |
 | `RaceChapters`                                    | Lap-range navigation chips                                                               |
@@ -450,6 +452,7 @@ Pit rejoin projection (`mapShowPitRejoin`) controls on-track bands, ghosts and r
 | ------------- | -------------------- | -------------------------------- | --------------------------------------------------------- |
 | `useTimeline` | `timeline/clock.ts`  | No                               | Playback state: `t`, `playing`, `speed`, `sessionStartMs`, `realTimeWindows` (spans forced to 1x: race start and standing restart lights) |
 | `useTimingHistory` | `stores/timingHistory.ts` | No | Active timing-history preview and click-pinned dialog; blocks competing histories until closed |
+| `useRadioPlayback` | `stores/radioPlayback.ts` | No | Singleton team-radio `<audio>` session, meter progress and driver-column playing state |
 | `useSettings` | `stores/settings.ts` | Yes (localStorage via `persist`) | All `AppSettings` flags; `amplitudeSessionReplayEnabled` opts out of Amplitude Session Replay; `mapRingShowPitWindowOutcomes` is a ring-only toggle, default off; `mapFollowFocusedCar` (2D + 3D follow camera, quick-settings toggle) is off by default; `mapShowDriverHeatmap` (focused driver's speed / lap delta / braking overlays + legend, map quick settings toggle; off skips the lap's car data) is off by default; `replayWelcomeSeen` remembers that the first-use prompt was offered and survives settings reset |
 
 ### 6b. TanStack Query keys (convention)

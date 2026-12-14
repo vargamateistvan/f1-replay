@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { TeamRadioFeed } from "@/components/TeamRadio/TeamRadio";
+import { mountRadioAudioHost } from "@/test/radioTestUtils";
 import type { Driver, Lap, TeamRadio } from "@/api/types";
 
 const state = vi.hoisted(() => ({
@@ -109,9 +110,10 @@ describe("TeamRadio", () => {
 
     expect(screen.getAllByText("VER").some((el) => !el.closest("[aria-hidden]"))).toBe(true);
     expect(screen.getAllByText("Lap 1").length).toBeGreaterThan(0);
+    mountRadioAudioHost();
     fireEvent.click(screen.getByRole("button", { name: "Play" }));
     expect(screen.getByRole("button", { name: "Stop" })).toBeInTheDocument();
-    expect(container.querySelector("audio")).toBeInTheDocument();
+    expect(document.body.querySelector("audio")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Stop" }));
     expect(screen.getByRole("button", { name: "Play" })).toBeInTheDocument();

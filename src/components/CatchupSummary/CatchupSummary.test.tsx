@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { CatchupSummary } from "@/components/CatchupSummary/CatchupSummary";
+import { mountRadioAudioHost } from "@/test/radioTestUtils";
 import type { Driver } from "@/api/types";
 import { RADIO_WAVE_BAR_HEIGHTS } from "@/constants";
 import { useSettings } from "@/stores/settings";
@@ -156,6 +157,7 @@ describe("CatchupSummary", () => {
   });
 
   it("fills the radio button with playback progress like other radio players", () => {
+    mountRadioAudioHost();
     render(
       <CatchupSummary
         summary={
@@ -183,10 +185,11 @@ describe("CatchupSummary", () => {
     fireEvent.click(screen.getByRole("button", { name: "Play" }));
     const stopButton = screen.getByRole("button", { name: "Stop" });
     // The dialog is portalled to document.body.
-    const audio = document.body.querySelector("audio")!;
-    Object.defineProperty(audio, "duration", { value: 10 });
-    Object.defineProperty(audio, "currentTime", { value: 5 });
-    fireEvent.timeUpdate(audio);
+    const audio = document.body.querySelector("audio");
+    expect(audio).not.toBeNull();
+    Object.defineProperty(audio, "duration", { configurable: true, value: 10 });
+    Object.defineProperty(audio, "currentTime", { configurable: true, value: 5 });
+    fireEvent.timeUpdate(audio!);
 
     const fill = stopButton.querySelector("[data-progress]") as HTMLElement;
     expect(fill).toHaveAttribute("data-progress", "50");

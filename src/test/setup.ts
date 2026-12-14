@@ -1,11 +1,47 @@
 import "@testing-library/jest-dom/vitest";
 import { afterEach, vi } from "vitest";
 import { cleanup } from "@testing-library/react";
+import { useRadioPlayback } from "@/stores/radioPlayback";
+
+function installLocalStorageMock() {
+  const backing = new Map<string, string>();
+  const storage = {
+    get length() {
+      return backing.size;
+    },
+    clear() {
+      backing.clear();
+    },
+    getItem(key: string) {
+      return backing.get(key) ?? null;
+    },
+    setItem(key: string, value: string) {
+      backing.set(key, String(value));
+    },
+    removeItem(key: string) {
+      backing.delete(key);
+    },
+    key(index: number) {
+      return [...backing.keys()][index] ?? null;
+    },
+  };
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: storage,
+  });
+  Object.defineProperty(globalThis, "sessionStorage", {
+    configurable: true,
+    value: storage,
+  });
+}
+
+installLocalStorageMock();
 
 afterEach(() => {
+  useRadioPlayback.setState({ byId: {}, activeId: null });
   cleanup();
+  localStorage.clear();
 });
-
 
 class ResizeObserverMock {
   observe() {}
