@@ -232,6 +232,7 @@ src/
     live.ts             — isSessionLive() with ±30 min buffer
     pit.ts              — pitStopTime() helper
     pitRejoin.ts        — Pit-loss parsing, gap-to-leader snapshot, pit rejoin position projection (`rankAtGap` for a car already in the pits), pit window rivals (`pitWindowRivals`)
+    trackCarPositions.ts — `buildTrackCarPositions()`: GPS interpolation at playhead `t` plus ring pit-lane placement; shared by `TrackMap`/`MotionCarLayer` and follow-cam sampling
     raceControlFlags.ts — Flag severity, safety-car phase classification
     retirement.ts       — Retirement detection from race control
     session.ts          — Session utility helpers; raceLapCount() prefers the classified race distance over observed post-finish laps
