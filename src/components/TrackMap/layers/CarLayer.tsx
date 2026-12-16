@@ -20,7 +20,7 @@ export interface CarPosition {
   inPit?: boolean;
 }
 
-interface CarLayerProps {
+export interface CarLayerProps {
   geom: TrackGeometry;
   carPositions: readonly CarPosition[];
   driverByNumber: ReadonlyMap<number, Driver>;

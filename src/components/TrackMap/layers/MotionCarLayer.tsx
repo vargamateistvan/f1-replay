@@ -1,7 +1,7 @@
 import { memo, useEffect, useMemo, useRef } from "react";
 import type { LocationIndex } from "@/timeline/interpolate";
 import { getCurrentT, useTimeline } from "@/timeline/clock";
-import { projectToSvg, type TrackGeometry } from "../trackGeometry";
+import { projectToSvg } from "../trackGeometry";
 import type { RingModel } from "@/components/TrackRing/ringModel";
 import { buildTrackCarPositions } from "@/utils/trackCarPositions";
 import { CarLayer, type CarLayerProps } from "./CarLayer";
