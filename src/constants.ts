@@ -32,6 +32,8 @@ export const SCRUBBER_THUMB_PX = 16;
 // Cap a single RAF step so a throttled/backgrounded tab can't jump the playhead
 // across a whole location chunk when it refocuses (real ms, before speed scaling).
 export const MAX_FRAME_STEP_MS = 250;
+// Leaderboard / timing tower playhead refresh — step-based panels do not need 60 Hz.
+export const TIMING_TABLE_TICK_MS = 250;
 
 // ── Location replay chunks ──────────────────────────────────────────────────--
 // 5-minute windows keep each fetch ≤ ~22k rows (20 drivers × 3.7 Hz × 300 s).

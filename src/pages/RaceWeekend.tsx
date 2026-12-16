@@ -111,6 +111,7 @@ import { isAuthError } from "@/api/client";
 import {
   DEFAULT_SESSION_MS,
   DEFAULT_YEAR,
+  TIMING_TABLE_TICK_MS,
   LIVE_HISTORY_RETENTION_MS,
   FIA_STEWARDS_NOTIFICATION_MS,
   RACE_LEADER_NOTIFICATION_MS,
@@ -349,11 +350,18 @@ export default function RaceWeekend() {
   );
   const [commentaryTimeMode, setCommentaryTimeMode] =
     useStringParam<CommentaryTimeMode>("cmode", "elapsed");
-  const activeTrackerTab: TrackerTab = VALID_TRACKER_TABS.has(
+  const trackerTabFromUrl: TrackerTab = VALID_TRACKER_TABS.has(
     trackerTab as TrackerTab,
   )
     ? (trackerTab as TrackerTab)
-    : isCompactViewport ? "map" : "timing";
+    : isCompactViewport
+      ? "map"
+      : "timing";
+  // Desktop always shows the map beside the data panel — `ttab=map` is phone-only.
+  const activeTrackerTab: TrackerTab =
+    !isCompactViewport && trackerTabFromUrl === "map"
+      ? "timing"
+      : trackerTabFromUrl;
   const activeCommentaryTab: CommentaryTab = VALID_COMMENTARY_TABS.has(
     commentaryTab as CommentaryTab,
   )
@@ -522,6 +530,7 @@ export default function RaceWeekend() {
   const timelinePlaying = useTimeline((s) => s.playing);
   const playbackSpeed = useTimeline((s) => s.speed);
   const t = useCoarseTime();
+  const tTiming = useCoarseTime(TIMING_TABLE_TICK_MS);
   const tSlow = useCoarseTime(500);
   const sessionStartMs = session ? new Date(session.date_start).getTime() : 0;
   const sessionEndMs = session ? new Date(session.date_end).getTime() : 0;
@@ -1643,6 +1652,51 @@ export default function RaceWeekend() {
   const telemetryEnabled =
     (leaderboardTelemetry && currentView === "leaderboard") ||
     trackerTimingTelemetryEnabled;
+
+  const timingColumnVisibility = useMemo(
+    () => ({
+      position: trackerTimingShowPosition,
+      driver: trackerTimingShowDriver,
+      alerts: trackerTimingShowAlerts,
+      bestLap: trackerTimingShowBestLap,
+      lastLap: trackerTimingShowLastLap,
+      gap: trackerTimingShowGap,
+      interval: trackerTimingShowInterval,
+      s1: trackerTimingShowS1,
+      s2: trackerTimingShowS2,
+      s3: trackerTimingShowS3,
+      posDelta: trackerTimingShowPosDelta,
+      tyre: trackerTimingShowTyre,
+      pit: trackerTimingShowPit,
+      currentLap: trackerTimingShowLap,
+      speed: trackerTimingShowSpeed,
+      gear: trackerTimingShowGear,
+      rpm: trackerTimingShowRpm,
+      thrBrk: trackerTimingShowThrBrk,
+      drs: trackerTimingShowDrs,
+    }),
+    [
+      trackerTimingShowPosition,
+      trackerTimingShowDriver,
+      trackerTimingShowAlerts,
+      trackerTimingShowBestLap,
+      trackerTimingShowLastLap,
+      trackerTimingShowGap,
+      trackerTimingShowInterval,
+      trackerTimingShowS1,
+      trackerTimingShowS2,
+      trackerTimingShowS3,
+      trackerTimingShowPosDelta,
+      trackerTimingShowTyre,
+      trackerTimingShowPit,
+      trackerTimingShowLap,
+      trackerTimingShowSpeed,
+      trackerTimingShowGear,
+      trackerTimingShowRpm,
+      trackerTimingShowThrBrk,
+      trackerTimingShowDrs,
+    ],
+  );
   const allCarData = useAllCarDataWindow(
     sessionKey,
     sessionStartMs,
@@ -2395,7 +2449,7 @@ export default function RaceWeekend() {
     laps: laps.data ?? [],
     raceControl: raceControl.data ?? [],
     drivers: drivers.data ?? [],
-    sessionTimeMs: t,
+    sessionTimeMs: tTiming,
     sessionStartMs,
     sessionName,
     qualiPhase,
@@ -2449,7 +2503,7 @@ export default function RaceWeekend() {
       stints={stints.data ?? []}
       grid={grid.data ?? []}
       sessionName={session?.session_name}
-      sessionTimeMs={t}
+      sessionTimeMs={tTiming}
       sessionStartMs={sessionStartMs}
       isLoading={positions.isPending && sessionKey !== null}
       totalLapCount={totalLapCount}
@@ -2477,27 +2531,7 @@ export default function RaceWeekend() {
       showMobileSectorsColumns={
         timingMobileShowS1 || timingMobileShowS2 || timingMobileShowS3
       }
-      columnVisibility={{
-        position: trackerTimingShowPosition,
-        driver: trackerTimingShowDriver,
-        alerts: trackerTimingShowAlerts,
-        bestLap: trackerTimingShowBestLap,
-        lastLap: trackerTimingShowLastLap,
-        gap: trackerTimingShowGap,
-        interval: trackerTimingShowInterval,
-        s1: trackerTimingShowS1,
-        s2: trackerTimingShowS2,
-        s3: trackerTimingShowS3,
-        posDelta: trackerTimingShowPosDelta,
-        tyre: trackerTimingShowTyre,
-        pit: trackerTimingShowPit,
-        currentLap: trackerTimingShowLap,
-        speed: trackerTimingShowSpeed,
-        gear: trackerTimingShowGear,
-        rpm: trackerTimingShowRpm,
-        thrBrk: trackerTimingShowThrBrk,
-        drs: trackerTimingShowDrs,
-      }}
+      columnVisibility={timingColumnVisibility}
       compactDriverColumn
       combinedTelemetryColumn={trackerTimingCompactColumn}
       mobileStickyTopRef={isCompactViewport ? mobileTrackerHeaderRef : undefined}
@@ -2521,7 +2555,7 @@ export default function RaceWeekend() {
       stints={stints.data ?? []}
       grid={grid.data ?? []}
       sessionName={session?.session_name}
-      sessionTimeMs={t}
+      sessionTimeMs={tTiming}
       sessionStartMs={sessionStartMs}
       isLoading={positions.isPending && sessionKey !== null}
       totalLapCount={totalLapCount}
@@ -3100,8 +3134,8 @@ export default function RaceWeekend() {
             data-motion-card
             className="flex flex-col md:flex-1 md:min-h-0 md:overflow-hidden relative"
           >
-            {/* Phone layout: tab-switched (md:hidden) */}
-            <div className="md:hidden flex flex-col w-full">
+            {isCompactViewport ? (
+            <div className="flex flex-col w-full">
               {/* Pinned header: tabs and the phone track */}
               <div ref={mobileTrackerHeaderRef} className="sticky top-0 z-20 flex flex-col bg-track/95 backdrop-blur">
                 <div
@@ -3140,13 +3174,13 @@ export default function RaceWeekend() {
                     </button>
                   ))}
                 </div>
-                {isCompactViewport && activeTrackerTab === "timing" && (
+                {activeTrackerTab === "timing" && (
                   <div className="flex min-h-8 shrink-0 items-center border-b border-panel bg-track px-2">
                     {mobileRaceControlTicker}
                     {trackerSettingsButton}
                   </div>
                 )}
-                {isCompactViewport && activeTrackerTab === "map" && (
+                {activeTrackerTab === "map" && (
                   <div
                     data-testid="mobile-pinned-track"
                     className="flex h-[min(80vw,40dvh)] min-h-0 flex-col bg-sunken"
@@ -3189,7 +3223,7 @@ export default function RaceWeekend() {
                   </>
                 )}
 
-                {isCompactViewport && activeTrackerTab === "map" && (
+                {activeTrackerTab === "map" && (
                   <>
                     {mapViewMode !== "ring" &&
                       mapShowDriverHud &&
@@ -3216,7 +3250,7 @@ export default function RaceWeekend() {
                           drivers={drivers.data ?? []}
                           laps={laps.data ?? []}
                           pits={pits.data ?? []}
-                          sessionTimeMs={t}
+                          sessionTimeMs={tTiming}
                           sessionStartMs={sessionStartMs}
                           currentLap={currentLap}
                           positionByDriver={strategyPositions}
@@ -3253,7 +3287,7 @@ export default function RaceWeekend() {
                         positions={positions.data ?? []}
                         lapStarts={lapMarks}
                         sessionStartMs={sessionStartMs}
-                        sessionTimeMs={t}
+                        sessionTimeMs={tTiming}
                         currentLap={currentLap}
                         focusDriver={focusDriver}
                         onSelectDriver={toggleFocus}
@@ -3274,7 +3308,7 @@ export default function RaceWeekend() {
                         lapStarts={lapMarks}
                         currentLap={currentLap}
                         sessionStartMs={sessionStartMs}
-                        sessionTimeMs={t}
+                        sessionTimeMs={tTiming}
                         retiredDrivers={retiredDrivers}
                         focusDriver={focusDriver}
                         onSelectDriver={toggleFocus}
@@ -3284,12 +3318,11 @@ export default function RaceWeekend() {
                 )}
               </div>
             </div>
-
-            {/* Desktop layout: split panel (hidden md:flex) */}
+            ) : (
             <div
               data-motion-card
               ref={trackerDesktopSplitRef}
-              className="hidden md:flex flex-1 min-h-0 overflow-hidden"
+              className="flex flex-1 min-h-0 overflow-hidden"
             >
               {/* Left data panel */}
               <div
@@ -3313,6 +3346,7 @@ export default function RaceWeekend() {
                   ).map(([tab, label]) => (
                     <button
                       key={tab}
+                      type="button"
                       onClick={() => {
                         trackEvent("raceweekend_tracker_tab_changed", {
                           tab,
@@ -3320,6 +3354,7 @@ export default function RaceWeekend() {
                         });
                         setTrackerTab(tab);
                       }}
+                      aria-pressed={activeTrackerTab === tab}
                       className={`flex-1 px-2 text-caption font-bold uppercase tracking-wider transition-colors ${
                         activeTrackerTab === tab
                           ? "text-fg border-b-2 border-f1red bg-surface"
@@ -3354,7 +3389,7 @@ export default function RaceWeekend() {
                             drivers={drivers.data ?? []}
                             laps={laps.data ?? []}
                             pits={pits.data ?? []}
-                            sessionTimeMs={t}
+                            sessionTimeMs={tTiming}
                             sessionStartMs={sessionStartMs}
                             currentLap={currentLap}
                             positionByDriver={strategyPositions}
@@ -3387,7 +3422,7 @@ export default function RaceWeekend() {
                             positions={positions.data ?? []}
                             lapStarts={lapMarks}
                             sessionStartMs={sessionStartMs}
-                            sessionTimeMs={t}
+                            sessionTimeMs={tTiming}
                             currentLap={currentLap}
                             focusDriver={focusDriver}
                             onSelectDriver={toggleFocus}
@@ -3408,7 +3443,7 @@ export default function RaceWeekend() {
                             lapStarts={lapMarks}
                             currentLap={currentLap}
                             sessionStartMs={sessionStartMs}
-                            sessionTimeMs={t}
+                            sessionTimeMs={tTiming}
                             retiredDrivers={retiredDrivers}
                             focusDriver={focusDriver}
                             onSelectDriver={toggleFocus}
@@ -3434,14 +3469,14 @@ export default function RaceWeekend() {
                 data-tour={TOUR_TARGET.trackMap}
                 className="flex-1 min-w-0 bg-sunken flex flex-col"
               >
-                {!isCompactViewport && mapRaceControlTicker}
+                {mapRaceControlTicker}
                 <div className="relative flex-1 min-h-0">
-                  {!isCompactViewport && !isTourOpen && eventToastStack}
+                  {!isTourOpen && eventToastStack}
                   {drivers.isError ? (
                     <ErrorMessage message="Failed to load driver data" />
                   ) : (
                     <Suspense fallback={<PanelFallback />}>
-                      {!isCompactViewport && trackMap}
+                      {trackMap}
                     </Suspense>
                   )}
                   {(isLoadingSessionData || location.isPending) && (
@@ -3452,6 +3487,7 @@ export default function RaceWeekend() {
                 </div>
               </div>
             </div>
+            )}
           </div>
         </div>
       )}

@@ -8,11 +8,10 @@ import { useCoarseTime } from "@/hooks/useCoarseTime";
 import { useStartLightsSound } from "@/hooks/useStartLightsSound";
 import {
   computeTrackAutoRotationDeg,
-  isOffTrackPlaceholder,
   useTrackOutline,
 } from "@/hooks/useTrackMap";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
-import { buildDriverIndexes, interpolateXY } from "@/timeline/interpolate";
+import { buildDriverIndexes } from "@/timeline/interpolate";
 import {
   isActiveTrackFlag,
   projectToTimingSectors,
@@ -89,10 +88,10 @@ import {
   MarshalHeatmapLayer,
   MarshalSectorDots,
 } from "./layers/CircuitLayers";
-import { CarLayer, type CarPosition } from "./layers/CarLayer";
+import { MotionCarLayer } from "./layers/MotionCarLayer";
+import { buildTrackCarPositions } from "@/utils/trackCarPositions";
 import { MapBackground } from "./layers/MapBackground";
-import { SPECIAL_TRACK_VEHICLES } from "./layers/specialVehicles";
-import { buildRingModel, placeCar } from "../TrackRing/ringModel";
+import { buildRingModel } from "../TrackRing/ringModel";
 import { PitRejoinGhost } from "./layers/PitRejoinGhost";
 import { PitAccessLight } from "./layers/PitAccessLight";
 import { PitWindowBands, PitWindowMarkers } from "./layers/PitWindowLayer";
@@ -226,8 +225,10 @@ export function TrackMap({
   onEnter3d,
   onEnterRing,
 }: Props) {
-  const timelineT = useCoarseTime(100);
+  const chunkPlayheadT = useCoarseTime(100);
+  const timelineT = useCoarseTime(250);
   const t = previewTimeMs ?? timelineT;
+  const carMotionEnabled = previewTimeMs === undefined;
   const lightMode = useSettings((s) => s.lightMode);
   const metricSystem = useSettings((s) => s.metricSystem);
   const mapShowDriverAcronym = useSettings((s) => s.mapShowDriverAcronym);
@@ -322,7 +323,7 @@ export function TrackMap({
   const overlayBackground = overlayBackgroundColor(lightMode);
 
   // Rolling 5-min car_data window for the focused driver — drives the live HUD overlay.
-  const chunkIdx = chunkIndexFor(t);
+  const chunkIdx = chunkIndexFor(previewTimeMs ?? chunkPlayheadT);
   const { data: hudRawData } = useCarDataWindow(
     sessionKey,
     showFocusedHud ? focusDriver : null,
@@ -721,36 +722,21 @@ export function TrackMap({
 
   const { pathData } = trackGeometry;
 
-  // Interpolate each driver's position at the current playhead time t (session-relative ms).
-  // This runs per-frame — it's the only thing that should.
-  const carPositions: CarPosition[] = [];
-  for (const [num, idx] of locationIndexes) {
-    if (retiredDrivers?.has(num)) continue;
-    const pos = interpolateXY(idx, t);
-    if (!pos) continue;
-    // OpenF1 reports x = y = 0 for a vehicle that is not on track: the safety
-    // car that is not deployed for this event, the medical car in its bay, a
-    // car sitting in the garage. Drawing those puts a stack of markers on the
-    // circuit's coordinate origin.
-    if (isOffTrackPlaceholder(pos)) continue;
-    let inPit = false;
-    if (pitPlacementModel?.pit && !SPECIAL_TRACK_VEHICLES[num]) {
-      const { sx, sy } = projectToSvg(trackGeometry, pos.x, pos.y);
-      const placement = placeCar(pitPlacementModel, sx, sy, pitPlacementHints.current.get(num) ?? -1);
-      if (placement) {
-        pitPlacementHints.current.set(num, placement.segment);
-        inPit = placement.inPit;
-      }
-    }
-    carPositions.push({ num, ...pos, inPit });
-  }
+  const carPositionsForUi = buildTrackCarPositions({
+    locationIndexes,
+    retiredDrivers,
+    t,
+    trackGeometry,
+    pitPlacementModel,
+    pitSegmentHints: pitPlacementHints.current,
+  });
 
   // Follow-cam (opt-in from the toolbar): smoothly zooms/pans towards the
   // focused driver. If a focused car sample is temporarily missing, keep the
   // previous camera to avoid snap-back.
   const focusedPos =
     focusDriver !== null
-      ? carPositions.find((c) => c.num === focusDriver)
+      ? carPositionsForUi.find((c) => c.num === focusDriver)
       : undefined;
   let nextViewTarget: CameraView = { x: 0, y: 0, w: SVG_W, h: SVG_H };
   if (focusDriver !== null && followFocused) {
@@ -1009,9 +995,14 @@ export function TrackMap({
             />
           )}
 
-          <CarLayer
+          <MotionCarLayer
+            motionEnabled={carMotionEnabled}
+            seedTimeMs={t}
+            staticTimeMs={previewTimeMs}
+            locationIndexes={locationIndexes}
+            retiredDrivers={retiredDrivers}
+            pitPlacementModel={pitPlacementModel}
             geom={trackGeometry}
-            carPositions={carPositions}
             driverByNumber={driverByNumber}
             focusDriver={focusDriver}
             pulseDrivers={pulseDrivers}

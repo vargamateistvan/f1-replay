@@ -146,7 +146,7 @@ describe("progressive replay startup", () => {
     [false, "", "Timing"],
     [true, "&ttab=timing", "Timing"],
     [true, "&ttab=chart", "Laps"],
-    [false, "&ttab=map", "Track"],
+    [false, "&ttab=map", "Timing"],
   ])("selects the appropriate tracker tab for compact=%s and URL %s", async (compact, tab, selected) => {
     vi.spyOn(media, "useMediaQuery").mockReturnValue(compact);
     useSettings.setState({ replayWelcomeSeen: true });

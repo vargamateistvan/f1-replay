@@ -128,6 +128,7 @@ function CarMarker({
 
   return (
     <g
+      data-driver-num={num}
       transform={`translate(${sx.toFixed(1)},${sy.toFixed(1)})`}
       opacity={dimmed ? 0.3 : 1}
       onClick={() => {
