@@ -83,7 +83,7 @@ import { QuickTrackSettings } from "@/components/TrackMap/overlays/QuickTrackSet
 import { MapWidget, MapWidgetGrid } from "@/components/TrackMap/overlays/MapWidgetLayout";
 import { useMapWidgetLayout } from "@/components/TrackMap/overlays/useMapWidgetLayout";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
-import { useTimeline } from "@/timeline/clock";
+import { getCurrentT, useTimeline } from "@/timeline/clock";
 import { TOKEN_HEX } from "@/designTokens";
 import type { PitLaneStatus } from "@/timeline/raceControl";
 import {
@@ -423,10 +423,8 @@ export function TrackMap3D({
 }: Props) {
   const isCompactViewport = useMediaQuery("(max-width: 767px)");
   const widgetLayout = useMapWidgetLayout("3d", isCompactViewport);
-  const playing = useTimeline((s) => s.playing);
-  const smoothT = useTimeline((s) => s.t);
   const timelineT = useCoarseTime(100);
-  const t = previewTimeMs ?? (playing ? smoothT : timelineT);
+  const t = previewTimeMs ?? timelineT;
   const lightMode = useSettings((s) => s.lightMode);
   const metricSystem = useSettings((s) => s.metricSystem);
   const mapShowCornerNumbers = useSettings((s) => s.mapShowCornerNumbers);
@@ -1377,8 +1375,9 @@ export function TrackMap3D({
     };
 
     const step = (now: number) => {
-      const { t: timelinePlayhead } = useTimeline.getState();
-      const playhead = previewTimeMs ?? timelinePlayhead;
+      const store = useTimeline.getState();
+      // Zustand batches `t` to ~30 Hz; the clock's private playhead is 60 fps.
+      const playhead = previewTimeMs ?? (store.playing ? getCurrentT() : store.t);
       const live = liveRef.current;
 
       if ((playhead !== lastT || live.dirty) && canSendCars(carSync, now)) {

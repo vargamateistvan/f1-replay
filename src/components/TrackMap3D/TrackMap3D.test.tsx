@@ -123,13 +123,13 @@ vi.mock("@/hooks/useCarDataWindow", () => ({
 vi.mock("@/hooks/useStartLightsSound", () => ({ useStartLightsSound: vi.fn() }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 
+const clock = vi.hoisted(() => ({ t: 500, currentT: 500, playing: false }));
 vi.mock("@/timeline/clock", () => {
-  const state = { t: 500 };
   const useTimeline = Object.assign(
-    vi.fn((selector?: (s: typeof state) => unknown) => (selector ? selector(state) : state)),
-    { getState: () => state, subscribe: () => () => {} },
+    vi.fn((selector?: (s: typeof clock) => unknown) => (selector ? selector(clock) : clock)),
+    { getState: () => clock, subscribe: () => () => {} },
   );
-  return { useTimeline };
+  return { useTimeline, getCurrentT: () => clock.currentT };
 });
 
 // Mutable so a test can flip a setting; reset in beforeEach.
@@ -208,6 +208,9 @@ describe("TrackMap3D", () => {
     vi.mocked(mapboxToken).mockReturnValue("pk.test");
     Object.assign(settings, DEFAULT_SETTINGS);
     settings.setSetting.mockReset();
+    clock.t = 500;
+    clock.currentT = 500;
+    clock.playing = false;
   });
   afterEach(() => vi.restoreAllMocks());
 
@@ -583,6 +586,39 @@ describe("TrackMap3D", () => {
       expect(screen.getByTestId("director-cut-fade").style.transition).toBe("");
       matchMedia.mockRestore();
     });
+  });
+
+  it("moves cars with the 60 fps playhead during playback", async () => {
+    const { map } = renderMap();
+    act(() => map.emit("style.load"));
+    const carPoint = () => {
+      const data = map.getSource("map3d-cars")?.data as
+        | { features: Array<{ geometry: { coordinates: [number, number] } }> }
+        | undefined;
+      return data?.features[0]?.geometry.coordinates;
+    };
+    const flushFrames = async () => {
+      await act(async () => {
+        await new Promise<void>((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        });
+      });
+    };
+
+    await flushFrames();
+    const paused = carPoint();
+    expect(paused).toBeDefined();
+
+    clock.playing = true;
+    clock.t = 500;
+    clock.currentT = 1000;
+    act(() =>
+      map.emit("sourcedata", { sourceId: "map3d-cars", tile: {}, isSourceLoaded: true }),
+    );
+    await flushFrames();
+    const playing = carPoint();
+    expect(playing).toBeDefined();
+    expect(playing).not.toEqual(paused);
   });
 
   it("removes the map on unmount", () => {
