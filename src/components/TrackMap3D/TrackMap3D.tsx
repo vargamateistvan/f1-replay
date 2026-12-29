@@ -165,13 +165,7 @@ import {
   setTracksideVisibility,
 } from "./tracksideLayers";
 import { createFrameProbe, map3dDebugEnabled } from "./frameProbe";
-import {
-  cameraTime,
-  canSendCars,
-  createCarSync,
-  markCarsSent,
-  markCarsShown,
-} from "./carSync";
+import { createCarSync, markCarsSent, markCarsShown } from "./carSync";
 import {
   CAMERA_MODES,
   CAMERA_MODES_WITH_TV,
@@ -191,12 +185,18 @@ import {
   buildCarLayers,
   CAR_DOT_LAYER,
   CAR_MODEL_ID,
+  CAR_MODEL_LAYER,
   CAR_SOURCE,
   carScaleFor,
   clearCarIcons,
   ensureCarIcons,
   type CarFeatureInput,
 } from "./carLayers";
+import {
+  drawCarOverlay,
+  hitTestCarOverlay,
+  overlayCarsVisible,
+} from "./carOverlay";
 import {
   broadcastBearing,
   buildCornerPoints,
@@ -453,6 +453,8 @@ export function TrackMap3D({
   );
 
   const containerRef = useRef<HTMLDivElement>(null);
+  const carOverlayRef = useRef<HTMLCanvasElement>(null);
+  const overlayCarsRef = useRef<ReturnType<typeof buildCarFeatures> | null>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const [styleReady, setStyleReady] = useState(false);
   const [followSuspended, setFollowSuspended] = useState(false);
@@ -802,6 +804,19 @@ export function TrackMap3D({
     map.on("click", CAR_DOT_LAYER, (e) => {
       const num = Number(e.features?.[0]?.properties?.num);
       if (Number.isFinite(num)) onSelectRef.current?.(num);
+    });
+    map.on("click", (e) => {
+      if (!overlayCarsVisible()) return;
+      const cars = overlayCarsRef.current;
+      if (!cars) return;
+      const num = hitTestCarOverlay(
+        map,
+        cars,
+        carScaleRef.current,
+        e.point.x,
+        e.point.y,
+      );
+      if (num != null) onSelectRef.current?.(num);
     });
     map.on("mouseenter", CAR_DOT_LAYER, () => {
       map.getCanvas().style.cursor = "pointer";
@@ -1380,18 +1395,54 @@ export function TrackMap3D({
       const playhead = previewTimeMs ?? (store.playing ? getCurrentT() : store.t);
       const live = liveRef.current;
 
-      if ((playhead !== lastT || live.dirty) && canSendCars(carSync, now)) {
+      const overlayOn = overlayCarsVisible();
+      const pitMotion = pitOverlayMotionRef.current;
+      const pitHighlight =
+        pitMotion.showPitProjection && pitMotion.previewTimeMs === undefined
+          ? pitMotion.computeVisualAt?.(playhead)?.highlight
+          : undefined;
+      const cars = buildCarFeatures(geo, playhead, {
+        ...live,
+        pitWindowDrivers: pitHighlight ?? live.pitWindowDrivers,
+      });
+      overlayCarsRef.current = cars;
+
+      const overlay = carOverlayRef.current;
+      const container = containerRef.current;
+      if (overlay && container) {
+        const dpr = globalThis.devicePixelRatio || 1;
+        const width = container.clientWidth;
+        const height = container.clientHeight;
+        const pixelW = Math.round(width * dpr);
+        const pixelH = Math.round(height * dpr);
+        if (overlay.width !== pixelW || overlay.height !== pixelH) {
+          overlay.width = pixelW;
+          overlay.height = pixelH;
+          overlay.style.width = `${width}px`;
+          overlay.style.height = `${height}px`;
+        }
+        const ctx = overlay.getContext("2d");
+        if (ctx) {
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          drawCarOverlay(ctx, map, cars, carScaleRef.current, live.lightMode, now);
+        }
+      }
+      for (const layer of [
+        "map3d-car-shadows",
+        "map3d-car-pulse",
+        "map3d-car-siren",
+        CAR_DOT_LAYER,
+        "map3d-car-labels",
+        CAR_MODEL_LAYER,
+      ]) {
+        if (map.getLayer(layer)) {
+          map.setLayoutProperty(layer, "visibility", overlayOn ? "none" : "visible");
+        }
+      }
+
+      if (playhead !== lastT || live.dirty) {
         const source = map.getSource(CAR_SOURCE) as mapboxgl.GeoJSONSource | undefined;
         if (source) {
-          const pitMotion = pitOverlayMotionRef.current;
-          const pitHighlight =
-            pitMotion.showPitProjection && pitMotion.previewTimeMs === undefined
-              ? pitMotion.computeVisualAt?.(playhead)?.highlight
-              : undefined;
-          const cars = buildCarFeatures(geo, playhead, {
-            ...live,
-            pitWindowDrivers: pitHighlight ?? live.pitWindowDrivers,
-          });
           ensureCarIcons(map, cars, carScaleRef.current, live.lightMode, carIconsRef.current);
           source.setData(cars);
           markCarsSent(carSync, playhead, now);
@@ -1470,11 +1521,8 @@ export function TrackMap3D({
       }
       const idx = live.indexes.get(target);
       if (!idx) return;
-      // Aim at the instant the cars on screen show, not the live playhead or
-      // the last update sent: car updates take a couple of worker round trips
-      // to land, and a camera ahead of them makes the followed car shake (at
-      // 16× the chase camera would even pass it).
-      const camT = cameraTime(carSync, playhead);
+      // Overlay cars sit on the live playhead, so the camera aims there too.
+      const camT = playhead;
       const pos = interpolateXY(idx, camT);
       if (!pos || isOffTrackPlaceholder(pos)) return;
       const onboard = mode === "onboard";
@@ -1880,6 +1928,12 @@ export function TrackMap3D({
       {/* mapbox-gl.css forces `position: relative` on the container, so size it
           by flow (w/h-full), not by absolute insets. */}
       <div ref={containerRef} className="w-full h-full" />
+      <canvas
+        ref={carOverlayRef}
+        aria-hidden="true"
+        data-testid="map3d-car-overlay"
+        className="absolute inset-0 z-10 pointer-events-none"
+      />
       <MapWidgetGrid layout={widgetLayout} />
       <div
         ref={cutFadeRef}

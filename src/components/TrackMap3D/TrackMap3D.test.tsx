@@ -94,6 +94,11 @@ const { FakeMap } = vi.hoisted(() => {
     getPitch() {
       return 50;
     }
+    project(lngLat: [number, number] | { lng: number; lat: number }) {
+      const lng = Array.isArray(lngLat) ? lngLat[0] : lngLat.lng;
+      const lat = Array.isArray(lngLat) ? lngLat[1] : lngLat.lat;
+      return { x: lng * 100, y: lat * 100 };
+    }
   }
   return { FakeMap };
 });
