@@ -153,7 +153,9 @@ describe("TrackMap pit rejoin projection", () => {
 
     // Ghost sits where car 1 was 21 s ago: x = 10 + 9 * 2 (+ SVG padding).
     const ghost = screen.getByTestId("pit-rejoin-ghost");
-    expect(ghost.getAttribute("transform")).toBe("translate(52.0,44.0)");
+    expect(ghost.querySelector('[data-part="ghost-dots"]')?.getAttribute("transform")).toBe(
+      "translate(52.0,44.0)",
+    );
     expect(ghost.textContent).toBe("PIT P3");
   });
 

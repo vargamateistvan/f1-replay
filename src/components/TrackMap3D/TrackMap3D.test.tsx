@@ -217,10 +217,14 @@ describe("TrackMap3D", () => {
     [false, false],
   ])("independently shows pit projection=%s and widget=%s", (showPitProjection, showPitNowWidget) => {
     vi.spyOn(pitWindowHook, "usePitWindow").mockReturnValue({
-      projection: { position: 2, ahead: null, behind: null },
-      lossS: 20, condition: "normal", inPit: false,
-      ghost: { x: monaco.x[0]!, y: monaco.y[0]! },
-      behind: [], ahead: [], markers: [], highlight: new Set(),
+      window: {
+        projection: { position: 2, ahead: null, behind: null },
+        lossS: 20, condition: "normal", inPit: false,
+        ghost: { x: monaco.x[0]!, y: monaco.y[0]! },
+        behind: [], ahead: [], markers: [], highlight: new Set(),
+        labelTravel: { dx: 1, dy: 0 },
+      },
+      computeVisualAt: () => null,
     });
     const { map } = renderMap({ focusDriver: 16, showFocusedHud: false, showPitProjection, showPitNowWidget });
     act(() => map.emit("style.load"));

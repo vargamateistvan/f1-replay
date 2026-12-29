@@ -2,10 +2,10 @@ import { memo } from "react";
 import { PIT_MARKER_COLOR, PIT_WINDOW_COLOR } from "@/constants";
 import { PIT_CONDITION_LABEL } from "@/utils/pitRejoin";
 import type { MapPitWindow } from "../usePitWindow";
+import { PIT_MARKER_LABEL_PROPS, PIT_TICK_HALF, pitMarkerLabelAt } from "../pitMarkerLabel";
 import { projectToSvg, type TrackGeometry } from "../trackGeometry";
 
 const BAND_WIDTH = 14;
-const TICK_HALF = 8;
 
 function polyline(geom: TrackGeometry, points: MapPitWindow["behind"]): string {
   return points
@@ -73,35 +73,26 @@ export const PitWindowMarkers = memo(function PitWindowMarkers({
         const c = projectToSvg(geom, m.x, m.y);
         const next = projectToSvg(geom, m.x + m.dx, m.y + m.dy);
         const len = Math.hypot(next.sx - c.sx, next.sy - c.sy) || 1;
-        // Normal to the direction of travel, in SVG space.
         const nx = -(next.sy - c.sy) / len;
         const ny = (next.sx - c.sx) / len;
-        const lx = c.sx + nx * (TICK_HALF + 6);
-        const ly = c.sy + ny * (TICK_HALF + 6);
+        const label = pitMarkerLabelAt(geom, m.x, m.y, window.labelTravel, rotationDeg);
         return (
           <g key={m.condition} data-testid={`pit-window-marker-${m.condition}`}>
             <line
-              x1={c.sx - nx * TICK_HALF}
-              y1={c.sy - ny * TICK_HALF}
-              x2={c.sx + nx * TICK_HALF}
-              y2={c.sy + ny * TICK_HALF}
+              x1={c.sx - nx * PIT_TICK_HALF}
+              y1={c.sy - ny * PIT_TICK_HALF}
+              x2={c.sx + nx * PIT_TICK_HALF}
+              y2={c.sy + ny * PIT_TICK_HALF}
               stroke={PIT_MARKER_COLOR}
               strokeWidth={3}
               strokeDasharray="2 1.5"
             />
             <text
-              x={lx}
-              y={ly}
-              transform={`rotate(${-rotationDeg.toFixed(1)} ${lx.toFixed(1)} ${ly.toFixed(1)})`}
-              textAnchor="middle"
-              dominantBaseline="middle"
-              fontSize={6}
-              fontWeight="900"
+              x={label.x}
+              y={label.y}
+              transform={label.transform}
               fill={PIT_MARKER_COLOR}
-              stroke="rgba(0,0,0,0.55)"
-              strokeWidth={0.6}
-              paintOrder="stroke"
-              fontFamily="Inter, sans-serif"
+              {...PIT_MARKER_LABEL_PROPS}
             >
               {PIT_CONDITION_LABEL[m.condition]}
             </text>

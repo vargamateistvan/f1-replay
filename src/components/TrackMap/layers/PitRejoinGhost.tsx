@@ -1,4 +1,7 @@
 import { memo } from "react";
+import type { MapPitWindow } from "../usePitWindow";
+import { PIT_MARKER_LABEL_PROPS, pitMarkerLabelAt } from "../pitMarkerLabel";
+import { projectToSvg, type TrackGeometry } from "../trackGeometry";
 
 /**
  * Dashed "ghost" car where the focused driver would rejoin if they pitted
@@ -7,51 +10,39 @@ import { memo } from "react";
  * the pit lane and the ghost is where it will rejoin.
  */
 export const PitRejoinGhost = memo(function PitRejoinGhost({
-  x,
-  y,
+  geom,
+  ghost,
+  labelTravel,
   color,
   position,
   rotationDeg,
   inPit = false,
 }: {
-  x: number;
-  y: number;
+  geom: TrackGeometry;
+  ghost: NonNullable<MapPitWindow["ghost"]>;
+  labelTravel: MapPitWindow["labelTravel"];
   color: string;
   position: number;
   rotationDeg: number;
   inPit?: boolean;
 }) {
-  const labelX = 9;
-  const labelY = 10;
+  const { sx, sy } = projectToSvg(geom, ghost.x, ghost.y);
+  const label = pitMarkerLabelAt(geom, ghost.x, ghost.y, labelTravel, rotationDeg);
   return (
-    <g
-      transform={`translate(${x.toFixed(1)},${y.toFixed(1)})`}
-      pointerEvents="none"
-      data-testid="pit-rejoin-ghost"
-    >
-      <circle r={9} fill={color} opacity={0.12} />
-      <circle
-        r={6}
-        fill="none"
-        stroke={color}
-        strokeWidth={1.4}
-        strokeDasharray="2.4 1.8"
-        opacity={0.95}
-      />
-      <circle r={1.6} fill={color} opacity={0.95} />
-      <text
-        x={labelX}
-        y={labelY}
-        transform={`rotate(${-rotationDeg.toFixed(1)} ${labelX} ${labelY})`}
-        fontSize={7}
-        fill={color}
-        stroke="rgba(0,0,0,0.55)"
-        strokeWidth={0.6}
-        paintOrder="stroke"
-        fontFamily="Inter, sans-serif"
-        fontWeight="900"
-        letterSpacing="0.04em"
-      >
+    <g pointerEvents="none" data-testid="pit-rejoin-ghost">
+      <g transform={`translate(${sx.toFixed(1)},${sy.toFixed(1)})`}>
+        <circle r={9} fill={color} opacity={0.12} />
+        <circle
+          r={6}
+          fill="none"
+          stroke={color}
+          strokeWidth={1.4}
+          strokeDasharray="2.4 1.8"
+          opacity={0.95}
+        />
+        <circle r={1.6} fill={color} opacity={0.95} />
+      </g>
+      <text x={label.x} y={label.y} transform={label.transform} fill={color} {...PIT_MARKER_LABEL_PROPS}>
         {`${inPit ? "REJOIN" : "PIT"} P${position}`}
       </text>
     </g>

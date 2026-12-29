@@ -195,10 +195,14 @@ describe("TrackMap sector flag state rendering", () => {
     timelineT = 10_000;
     vi.mocked(useTrackOutline).mockReturnValue(mockTrackOutlineQueryResult(mockOutline));
     const pitWindow = vi.spyOn(pitWindowHook, "usePitWindow").mockReturnValue({
-      projection: { position: 2, ahead: null, behind: null },
-      lossS: 20, condition: "normal", inPit: false,
-      ghost: { x: 50, y: 0 }, behind: [{ x: 50, y: 0 }, { x: 100, y: 0 }],
-      ahead: [], markers: [], highlight: new Set(),
+      window: {
+        projection: { position: 2, ahead: null, behind: null },
+        lossS: 20, condition: "normal", inPit: false,
+        ghost: { x: 50, y: 0 }, behind: [{ x: 50, y: 0 }, { x: 100, y: 0 }],
+        ahead: [], markers: [], highlight: new Set(),
+        labelTravel: { dx: 1, dy: 0 },
+      },
+      computeVisualAt: () => null,
     });
     render(<TrackMap sessionKey={1} drivers={[mockDriver]} locationData={mockLocationData}
       sessionStartMs={0} focusDriver={1} showFocusedHud={false}

@@ -458,7 +458,7 @@ const PIT_TICK_HALF_M = 10;
  */
 export function buildPitWindowFeatures(
   geo: CircuitGeoref,
-  window: Pick<MapPitWindow, "behind" | "ahead" | "markers"> | null,
+  window: Pick<MapPitWindow, "behind" | "ahead" | "markers" | "labelTravel"> | null,
 ): {
   bands: FeatureCollection<LineFeature>;
   ticks: FeatureCollection<LineFeature>;
@@ -480,11 +480,18 @@ export function buildPitWindowFeatures(
         geometry: { type: "LineString", coordinates: points.map((p) => f1ToLngLat(geo, p.x, p.y)) },
       });
     }
+    const travelOrigin = f1ToEnu(geo, 0, 0);
+    const travelTip = f1ToEnu(geo, window.labelTravel.dx, window.labelTravel.dy);
+    const tLen = Math.hypot(travelTip.x - travelOrigin.x, travelTip.y - travelOrigin.y) || 1;
+    const tx = (travelTip.x - travelOrigin.x) / tLen;
+    const ty = (travelTip.y - travelOrigin.y) / tLen;
+    const labelNx = -ty;
+    const labelNy = tx;
+    const labelOutsetM = PIT_TICK_HALF_M + 8;
     for (const m of window.markers) {
       const c = f1ToEnu(geo, m.x, m.y);
       const next = f1ToEnu(geo, m.x + m.dx, m.y + m.dy);
       const len = Math.hypot(next.x - c.x, next.y - c.y) || 1;
-      // Normal to the direction of travel, in local metres.
       const nx = -(next.y - c.y) / len;
       const ny = (next.x - c.x) / len;
       const at = (d: number): Enu => ({ x: c.x + nx * d, y: c.y + ny * d });
@@ -496,7 +503,13 @@ export function buildPitWindowFeatures(
       labels.push({
         type: "Feature",
         properties: { label: PIT_CONDITION_LABEL[m.condition] },
-        geometry: { type: "Point", coordinates: toLL(at(PIT_TICK_HALF_M + 8)) },
+        geometry: {
+          type: "Point",
+          coordinates: toLL({
+            x: c.x + labelNx * labelOutsetM,
+            y: c.y + labelNy * labelOutsetM,
+          }),
+        },
       });
     }
   }

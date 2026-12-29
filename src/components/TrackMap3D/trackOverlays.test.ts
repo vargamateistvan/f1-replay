@@ -293,6 +293,7 @@ describe("buildPitWindowFeatures", () => {
         { x: 900, y: 0 },
       ],
       markers: [{ condition: "sc", x: 200, y: 0, dx: 1, dy: 0 }],
+      labelTravel: { dx: 1, dy: 0 },
     });
     expect(bands.features.map((f) => f.properties.opacity)).toEqual([0.25, 0.55]);
     expect(bands.features[1]!.geometry.coordinates).toHaveLength(2);

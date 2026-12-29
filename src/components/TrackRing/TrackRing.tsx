@@ -34,6 +34,7 @@ import { getPitLane } from "@/data/pitLanes";
 import { useCarDataWindow } from "@/hooks/useCarDataWindow";
 import { useCircuitGeometry } from "@/hooks/useCircuitGeometry";
 import { useCoarseTime } from "@/hooks/useCoarseTime";
+import { useTimeline } from "@/timeline/clock";
 import { chunkIndexFor } from "@/hooks/useLocationChunks";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useStartLightsSound } from "@/hooks/useStartLightsSound";
@@ -220,8 +221,10 @@ export function TrackRing({
   onEnter2d,
   onEnter3d,
 }: Props) {
+  const playing = useTimeline((s) => s.playing);
+  const smoothT = useTimeline((s) => s.t);
   const timelineT = useCoarseTime(100);
-  const t = previewTimeMs ?? timelineT;
+  const t = previewTimeMs ?? (playing ? smoothT : timelineT);
   const weatherEffects = useSettings((s) => s.mapWeatherEffectsEnabled);
   const tyreGuidance = useMemo(() => {
     if (!weatherOverlay) return null;

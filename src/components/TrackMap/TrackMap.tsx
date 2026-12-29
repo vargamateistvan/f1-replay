@@ -89,6 +89,7 @@ import {
   MarshalSectorDots,
 } from "./layers/CircuitLayers";
 import { MotionCarLayer } from "./layers/MotionCarLayer";
+import { MotionPitWindowLayer } from "./layers/MotionPitWindowLayer";
 import { buildTrackCarPositions } from "@/utils/trackCarPositions";
 import { MapBackground } from "./layers/MapBackground";
 import { buildRingModel } from "../TrackRing/ringModel";
@@ -679,8 +680,9 @@ export function TrackMap({
     trackVehicles: activeTrackVehicles,
     excluded: retiredDrivers,
   });
-  const pitWindow = showPitProjection ? pitWindowResult : null;
-  const pitNow = showPitNowWidget ? pitWindowResult : null;
+  const pitWindow = showPitProjection ? pitWindowResult?.window ?? null : null;
+  const pitNow = showPitNowWidget ? pitWindowResult?.window ?? null : null;
+  const pitWindowVisualAt = pitWindowResult?.computeVisualAt;
 
   // Current-moment car telemetry for the focused driver — binary search on the
   // rolling 5-min window (same source as FocusedTelemetry). O(log n) per tick.
@@ -787,10 +789,6 @@ export function TrackMap({
   const zoomTransform = `translate(${pivotX.toFixed(1)} ${pivotY.toFixed(1)}) scale(${scale.toFixed(3)}) translate(${-pivotX.toFixed(1)} ${-pivotY.toFixed(1)})`;
   const trackTransform = `translate(${shiftX.toFixed(1)} ${shiftY.toFixed(1)}) rotate(${rotationDeg.toFixed(1)} ${pivotX.toFixed(1)} ${pivotY.toFixed(1)}) ${zoomTransform}`;
 
-  const pitRejoinGhost =
-    pitWindow?.ghost && focusedPos
-      ? projectToSvg(trackGeometry, pitWindow.ghost.x, pitWindow.ghost.y)
-      : null;
   const focusColor =
     focusDriver !== null
       ? teamColor(driverByNumber.get(focusDriver)?.team_colour, "#ffffff")
@@ -908,9 +906,6 @@ export function TrackMap({
               circuitLayout={circuitLayout}
             />
           )}
-          {pitWindow && focusedPos && (
-            <PitWindowBands geom={trackGeometry} window={pitWindow} />
-          )}
           <SpeedHeatLayer segments={heatSegments} />
           <TintedSegmentLayer
             segments={deltaSegments}
@@ -976,24 +971,39 @@ export function TrackMap({
               lightMode={lightMode}
             />
           )}
-          {pitWindow && focusedPos && (
-            <PitWindowMarkers
-              geom={trackGeometry}
-              window={pitWindow}
-              rotationDeg={rotationDeg}
-            />
-          )}
-
-          {pitWindow && pitRejoinGhost && (
-            <PitRejoinGhost
-              x={pitRejoinGhost.sx}
-              y={pitRejoinGhost.sy}
-              color={focusColor}
-              position={pitWindow.projection.position}
-              rotationDeg={rotationDeg}
-              inPit={pitWindow.inPit}
-            />
-          )}
+          {pitWindow &&
+            focusedPos &&
+            (carMotionEnabled && pitWindowVisualAt ? (
+              <MotionPitWindowLayer
+                motionEnabled={carMotionEnabled}
+                staticTimeMs={previewTimeMs}
+                seedWindow={pitWindow}
+                computeVisualAt={pitWindowVisualAt}
+                geom={trackGeometry}
+                rotationDeg={rotationDeg}
+                focusColor={focusColor}
+              />
+            ) : (
+              <>
+                <PitWindowBands geom={trackGeometry} window={pitWindow} />
+                <PitWindowMarkers
+                  geom={trackGeometry}
+                  window={pitWindow}
+                  rotationDeg={rotationDeg}
+                />
+                {pitWindow.ghost && (
+                  <PitRejoinGhost
+                    geom={trackGeometry}
+                    ghost={pitWindow.ghost}
+                    labelTravel={pitWindow.labelTravel}
+                    color={focusColor}
+                    position={pitWindow.projection.position}
+                    rotationDeg={rotationDeg}
+                    inPit={pitWindow.inPit}
+                  />
+                )}
+              </>
+            ))}
 
           <MotionCarLayer
             motionEnabled={carMotionEnabled}
@@ -1008,6 +1018,7 @@ export function TrackMap({
             pulseDrivers={pulseDrivers}
             battlingDrivers={battlingDrivers}
             pitWindowDrivers={pitWindow?.highlight}
+            computePitWindowAt={pitWindowVisualAt}
             activeCompounds={activeCompounds}
             safetyCarSirenOn={safetyCarSirenOn}
             rotationDeg={rotationDeg}

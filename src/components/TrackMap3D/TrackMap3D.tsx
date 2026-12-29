@@ -423,8 +423,10 @@ export function TrackMap3D({
 }: Props) {
   const isCompactViewport = useMediaQuery("(max-width: 767px)");
   const widgetLayout = useMapWidgetLayout("3d", isCompactViewport);
+  const playing = useTimeline((s) => s.playing);
+  const smoothT = useTimeline((s) => s.t);
   const timelineT = useCoarseTime(100);
-  const t = previewTimeMs ?? timelineT;
+  const t = previewTimeMs ?? (playing ? smoothT : timelineT);
   const lightMode = useSettings((s) => s.lightMode);
   const metricSystem = useSettings((s) => s.metricSystem);
   const mapShowCornerNumbers = useSettings((s) => s.mapShowCornerNumbers);
@@ -526,9 +528,16 @@ export function TrackMap3D({
     trackVehicles: activeTrackVehicles,
     excluded: retiredDrivers,
   });
-  const pitRejoin = showPitProjection ? pitRejoinResult : null;
-  const pitNow = showPitNowWidget ? pitRejoinResult : null;
+  const pitRejoin = showPitProjection ? pitRejoinResult?.window ?? null : null;
+  const pitNow = showPitNowWidget ? pitRejoinResult?.window ?? null : null;
   const pitWindowDrivers = pitRejoin?.highlight;
+  const pitWindowVisualAt = pitRejoinResult?.computeVisualAt;
+  const pitOverlayMotionRef = useRef({
+    computeVisualAt: undefined as typeof pitWindowVisualAt,
+    focusColor: "#ffffff",
+    showPitProjection,
+    previewTimeMs,
+  });
 
   // ── Telemetry overlays (same data and builders as the 2D map) ─────────────
   const arc = useMemo(
@@ -1294,6 +1303,51 @@ export function TrackMap3D({
     let gapRibbonsShown = false;
     let lastFrame = performance.now();
     let lastT = Number.NaN;
+    let lastPitOverlayT = Number.NaN;
+
+    const applyPitOverlay = (playhead: number) => {
+      const pitMotion = pitOverlayMotionRef.current;
+      if (!pitMotion.showPitProjection || pitMotion.previewTimeMs !== undefined) return;
+      const pit = pitMotion.computeVisualAt?.(playhead) ?? null;
+      const ghostSource = map.getSource(SRC_GHOST) as mapboxgl.GeoJSONSource | undefined;
+      const bands = map.getSource(SRC_PIT_WINDOW) as mapboxgl.GeoJSONSource | undefined;
+      const ticks = map.getSource(SRC_PIT_TICKS) as mapboxgl.GeoJSONSource | undefined;
+      const labels = map.getSource(SRC_PIT_LABELS) as mapboxgl.GeoJSONSource | undefined;
+      if (!ghostSource || !bands || !ticks || !labels) return;
+      const ghost = pit?.ghost;
+      if (ghost) {
+        ensureGhostIcon(
+          map,
+          pitMotion.focusColor,
+          carScaleFor(
+            containerRef.current?.clientWidth ?? 0,
+            containerRef.current?.clientHeight ?? 0,
+          ),
+        );
+      }
+      ghostSource.setData({
+        type: "FeatureCollection",
+        features: ghost
+          ? [
+              {
+                type: "Feature",
+                properties: {
+                  color: pitMotion.focusColor,
+                  label: `${pit!.inPit ? "REJOIN" : "PIT"} P${pit!.projection.position}`,
+                },
+                geometry: {
+                  type: "Point",
+                  coordinates: f1ToLngLat(geo, ghost.x, ghost.y),
+                },
+              },
+            ]
+          : [],
+      });
+      const features = buildPitWindowFeatures(geo, pit);
+      bands.setData(features.bands);
+      ticks.setData(features.ticks);
+      labels.setData(features.labels);
+    };
 
     const probe = map3dDebugEnabled()
       ? createFrameProbe(2000, (s) =>
@@ -1330,13 +1384,26 @@ export function TrackMap3D({
       if ((playhead !== lastT || live.dirty) && canSendCars(carSync, now)) {
         const source = map.getSource(CAR_SOURCE) as mapboxgl.GeoJSONSource | undefined;
         if (source) {
-          const cars = buildCarFeatures(geo, playhead, live);
+          const pitMotion = pitOverlayMotionRef.current;
+          const pitHighlight =
+            pitMotion.showPitProjection && pitMotion.previewTimeMs === undefined
+              ? pitMotion.computeVisualAt?.(playhead)?.highlight
+              : undefined;
+          const cars = buildCarFeatures(geo, playhead, {
+            ...live,
+            pitWindowDrivers: pitHighlight ?? live.pitWindowDrivers,
+          });
           ensureCarIcons(map, cars, carScaleRef.current, live.lightMode, carIconsRef.current);
           source.setData(cars);
           markCarsSent(carSync, playhead, now);
           lastT = playhead;
           live.dirty = false;
         }
+      }
+
+      if (playhead !== lastPitOverlayT) {
+        applyPitOverlay(playhead);
+        lastPitOverlayT = playhead;
       }
 
       // Focused car's trail, refreshed at ~10 Hz.
@@ -1636,9 +1703,19 @@ export function TrackMap3D({
       : "#ffffff";
 
   useEffect(() => {
+    pitOverlayMotionRef.current = {
+      computeVisualAt: pitWindowVisualAt,
+      focusColor,
+      showPitProjection,
+      previewTimeMs,
+    };
+  }, [pitWindowVisualAt, focusColor, showPitProjection, previewTimeMs]);
+
+  useEffect(() => {
     const map = mapRef.current;
     const source = map?.getSource(SRC_GHOST) as mapboxgl.GeoJSONSource | undefined;
     if (!map || !source || !geo) return;
+    if (previewTimeMs === undefined && useTimeline.getState().playing) return;
     const ghost = pitRejoin?.ghost;
     if (ghost) {
       const container = containerRef.current;
@@ -1663,12 +1740,13 @@ export function TrackMap3D({
           ]
         : [],
     });
-  }, [pitRejoin, focusColor, geo, styleReady]);
+  }, [pitRejoin, focusColor, geo, styleReady, previewTimeMs]);
 
   // Pit window bands and condition ticks.
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !geo) return;
+    if (previewTimeMs === undefined && useTimeline.getState().playing) return;
     const bands = map.getSource(SRC_PIT_WINDOW) as mapboxgl.GeoJSONSource | undefined;
     const ticks = map.getSource(SRC_PIT_TICKS) as mapboxgl.GeoJSONSource | undefined;
     const labels = map.getSource(SRC_PIT_LABELS) as mapboxgl.GeoJSONSource | undefined;
@@ -1677,7 +1755,7 @@ export function TrackMap3D({
     bands.setData(features.bands);
     ticks.setData(features.ticks);
     labels.setData(features.labels);
-  }, [pitRejoin, geo, styleReady]);
+  }, [pitRejoin, geo, styleReady, previewTimeMs]);
 
   // Speed trail: the RAF loop recolours the trail on each refresh from this.
   const trailSpeedAt = useMemo(
