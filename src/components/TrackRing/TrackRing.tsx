@@ -15,10 +15,7 @@ import {
 import { ErrorMessage } from "@/components/ErrorMessage";
 import { RainLayer } from "@/components/TrackMap/layers/RainLayer";
 import {
-  RING_LABEL_MIN_GAP,
-  RING_LABEL_RADIUS,
   FLAG_COLORS,
-  RING_PIT_ENTRY_LOOKBACK_MS,
   RING_PIT_RADIUS,
   RING_RADIUS,
   RING_REF_REFRESH_MS,
@@ -34,21 +31,14 @@ import { getPitLane } from "@/data/pitLanes";
 import { useCarDataWindow } from "@/hooks/useCarDataWindow";
 import { useCircuitGeometry } from "@/hooks/useCircuitGeometry";
 import { useCoarseTime } from "@/hooks/useCoarseTime";
-import { useTimeline } from "@/timeline/clock";
 import { chunkIndexFor } from "@/hooks/useLocationChunks";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useStartLightsSound } from "@/hooks/useStartLightsSound";
-import { isOffTrackPlaceholder, useTrackOutline } from "@/hooks/useTrackMap";
+import { useTrackOutline } from "@/hooks/useTrackMap";
 import { trackEvent } from "@/lib/analytics";
 import { useSettings } from "@/stores/settings";
-import { buildDriverIndexes, interpolateXY } from "@/timeline/interpolate";
-import {
-  alternativePitLosses,
-  parsePitLoss,
-  pitRejoinView,
-  pitWindowRivals,
-  type PitRejoinNeighbour,
-} from "@/utils/pitRejoin";
+import { buildDriverIndexes } from "@/timeline/interpolate";
+import { parsePitLoss, type PitRejoinNeighbour } from "@/utils/pitRejoin";
 import {
   isActiveTrackFlag,
   projectToTimingSectors,
@@ -66,7 +56,7 @@ import { StartReplayHint } from "../TrackMap/overlays/StartReplayHint";
 import { StatusBadges } from "../TrackMap/overlays/StatusBadges";
 import { TrackControls, type TrackControlButton } from "../TrackMap/overlays/TrackControls";
 import { buildStatusBadges, type ActiveTrackVehicles } from "../TrackMap/statusBadges";
-import { buildTrackGeometry, carDataAt, projectToSvg } from "../TrackMap/trackGeometry";
+import { buildTrackGeometry, carDataAt } from "../TrackMap/trackGeometry";
 import { mapBackgroundColor, overlayBackgroundColor, windDir } from "../TrackMap/trackMapFormat";
 import {
   buildRingModel,
@@ -74,26 +64,18 @@ import {
   formatFocusGap,
   formatLapTime,
   formatRingGap,
-  lapTimeFraction,
-  layoutRingCars,
-  nearbyRingDrivers,
-  placeCar,
-  signedTimeDelta,
-  toDisplay,
   traceReferenceLaps,
   updateReferenceProfile,
-  type RingCar,
   type RingScale,
 } from "./ringModel";
-import { cachedPitEntry, cleanRejoinGaps, createPitEntryCache, inPitRejoin } from "./pitWindow";
+import { cleanRejoinGaps, createPitEntryCache } from "./pitWindow";
+import { computeRingVisuals } from "./ringVisuals";
+import { MotionRingLayer } from "./MotionRingLayer";
 import {
-  RingCars,
   RingCardinalDirections,
   RingCenter,
-  RingGapMeasure,
   RingLegend,
   RingPitLane,
-  RingPitWindow,
   RingTrack,
   type RingStatus,
 } from "./RingLayers";
@@ -221,10 +203,9 @@ export function TrackRing({
   onEnter2d,
   onEnter3d,
 }: Props) {
-  const playing = useTimeline((s) => s.playing);
-  const smoothT = useTimeline((s) => s.t);
   const timelineT = useCoarseTime(100);
-  const t = previewTimeMs ?? (playing ? smoothT : timelineT);
+  const t = previewTimeMs ?? timelineT;
+  const carMotionEnabled = previewTimeMs === undefined;
   const weatherEffects = useSettings((s) => s.mapWeatherEffectsEnabled);
   const tyreGuidance = useMemo(() => {
     if (!weatherOverlay) return null;
@@ -483,155 +464,30 @@ export function TrackRing({
     );
   }
 
-  // Per tick: interpolate each car, then place it on the lap.
-  const ringCars: RingCar[] = [];
-  // Lap time fraction (before the flip) of every car on track.
-  const timeFractions = new Map<number, number>();
-  const hints = hintsRef.current;
-  let focusInPit = false;
-  for (const [num, idx] of locationIndexes) {
-    if (retiredDrivers?.has(num)) continue;
-    const pos = interpolateXY(idx, t);
-    if (!pos || isOffTrackPlaceholder(pos)) continue;
-    const { sx, sy } = projectToSvg(trackGeometry, pos.x, pos.y);
-    const placed = placeCar(model, sx, sy, hints.get(num) ?? -1);
-    if (!placed) continue;
-    hints.set(num, placed.segment);
-    ringCars.push({ num, fraction: toDisplay(scale, placed.fraction), inPit: placed.inPit });
-    if (!placed.inPit) timeFractions.set(num, lapTimeFraction(scale, placed.fraction));
-    else if (num === focusDriver) focusInPit = true;
-  }
-  if (!focusInPit) pitEntryRef.current.current = null;
-  const focusTimeFraction = focusDriver === null ? null : (timeFractions.get(focusDriver) ?? null);
-  const carLayout = layoutRingCars(ringCars, {
-    cx: CX,
-    cy: CY,
-    ringR: RING_RADIUS,
-    pitR: RING_PIT_RADIUS,
-    labelR: RING_LABEL_RADIUS,
-    minGap: RING_LABEL_MIN_GAP,
-  });
-
-  // Pit window: on a time dial the rejoin point is simply "now minus the
-  // pit loss"; on the distance dial, where the car was that long ago.
-  const rejoin =
-    focusDriver !== null && focusTimeFraction !== null
-      ? pitRejoinView({
-          gaps: rejoinGaps,
-          pitLoss,
-          track: activeTrackVehicles,
-          focusDriver,
-          excluded: retiredDrivers,
-          index: locationIndexes.get(focusDriver),
-          t,
-        })
-      : null;
-  let pitWindow: Omit<Parameters<typeof RingPitWindow>[0], "cx" | "cy" | "r" | "scale"> | null = null;
-  let pitWindowRivalsResult: { passedBy: number[]; dropBehind: number[] } | null = null;
-  const highlightDrivers = new Set<number>();
-  if (rejoin && focusTimeFraction !== null && focusDriver !== null) {
-    const lossTf = (s: number) => (profile ? (s * 1000) / profile.lapMs : null);
-    let behindTf: number | null = null;
-    const loss = lossTf(rejoin.lossS);
-    if (loss !== null) {
-      behindTf = focusTimeFraction - loss;
-    } else if (rejoin.ghost) {
-      const g = projectToSvg(trackGeometry, rejoin.ghost.x, rejoin.ghost.y);
-      const placed = placeCar(model, g.sx, g.sy, -1);
-      // Distance dial: time fraction = distance fraction.
-      if (placed) behindTf = placed.fraction;
-      // Keep the band running backwards from the car.
-      if (behindTf !== null && behindTf > focusTimeFraction) behindTf -= 1;
-    }
-    if (behindTf !== null) {
-      pitWindow = {
-        carTf: focusTimeFraction,
-        behindTf,
-        aheadTf: loss === null ? null : focusTimeFraction + loss,
-        markers:
-          pitLoss && loss !== null
-            ? alternativePitLosses(pitLoss, rejoin.condition).map(({ condition, seconds }) => ({
-                condition,
-                tf: focusTimeFraction - lossTf(seconds)!,
-              }))
-            : [],
-        position: rejoin.projection.position,
-        lossS: rejoin.lossS,
-      };
-      const rivals = rejoinGaps ? pitWindowRivals(rejoinGaps, focusDriver, rejoin.lossS, retiredDrivers) : null;
-      pitWindowRivalsResult = rivals;
-      if (showPitProjection) {
-        for (const num of [...(rivals?.passedBy ?? []), ...(rivals?.dropBehind ?? [])]) highlightDrivers.add(num);
-      }
-    }
-  }
-
-  // Already in the pits (time dial): the rejoin point is where the car would
-  // be had it stayed out (its pit entry, moved on at field speed) minus the
-  // pit loss, so it holds still against the field until the car rejoins.
-  let inPitRejoinResult: ReturnType<typeof inPitRejoin> = null;
-  const focusIndex = focusDriver === null ? undefined : locationIndexes.get(focusDriver);
-  if (focusInPit && focusDriver !== null && focusIndex && profile && pitLoss && rejoinGaps?.has(focusDriver)) {
-    const entry = cachedPitEntry(
-      pitEntryRef.current,
-      model,
-      trackGeometry,
-      focusDriver,
-      focusIndex,
-      t,
-      RING_PIT_ENTRY_LOOKBACK_MS,
-    );
-    const rejoinInPit = entry
-      ? inPitRejoin({
-          driver: focusDriver,
-          entry,
-          entryTf: lapTimeFraction(scale, entry.fraction),
-          t,
-          lapMs: profile.lapMs,
-          pitLoss,
-          track: activeTrackVehicles,
-          timeFractions,
-          gaps: rejoinGaps,
-          excluded: retiredDrivers,
-        })
-      : null;
-    if (rejoinInPit) {
-      const { projection } = rejoinInPit;
-      inPitRejoinResult = rejoinInPit;
-      pitWindow = {
-        carTf: rejoinInPit.carTf,
-        behindTf: rejoinInPit.behindTf,
-        aheadTf: null,
-        markers: [],
-        position: projection.position,
-        lossS: rejoinInPit.lossS,
-        inPit: true,
-      };
-      if (showPitProjection) {
-        for (const n of [projection.ahead, projection.behind]) if (n) highlightDrivers.add(n.driverNumber);
-      }
-    }
-  }
-
-  // Inspecting a focused or hovered car emphasizes the closest two cars on
-  // either side, while preserving the pit-window and gap-measure highlights.
-  const inspectedDriver = hoverDriver ?? focusDriver;
-  if (inspectedDriver !== null && timeFractions.has(inspectedDriver)) {
-    highlightDrivers.add(inspectedDriver);
-    for (const num of nearbyRingDrivers(timeFractions, inspectedDriver)) highlightDrivers.add(num);
-  }
-
-  // Gap measure: the on-track time between the focused car and the hovered one.
-  let measure: { fromTf: number; toTf: number; gapMs: number } | null = null;
-  const hoverTf = hoverDriver === null ? undefined : timeFractions.get(hoverDriver);
-  if (profile && focusTimeFraction !== null && hoverTf !== undefined && hoverDriver !== focusDriver) {
-    measure = {
-      fromTf: focusTimeFraction,
-      toTf: hoverTf,
-      gapMs: Math.abs(signedTimeDelta(focusTimeFraction, hoverTf)) * profile.lapMs,
-    };
-    highlightDrivers.add(hoverDriver!);
-  }
+  const visualInput = {
+    model,
+    trackGeometry,
+    locationIndexes,
+    retiredDrivers,
+    hints: hintsRef.current,
+    pitEntryCache: pitEntryRef.current,
+    scale,
+    profile,
+    focusDriver,
+    hoverDriver,
+    pitLoss,
+    rejoinGaps,
+    activeTrackVehicles,
+    showPitProjection,
+  };
+  const visual = computeRingVisuals({ ...visualInput, t });
+  const computeVisualAt = (playhead: number) => computeRingVisuals({ ...visualInput, t: playhead });
+  const {
+    pitWindow,
+    pitWindowRivals: pitWindowRivalsResult,
+    inPitRejoin: inPitRejoinResult,
+    rejoin,
+  } = visual;
 
   const overlayBackground = overlayBackgroundColor(lightMode);
   const status = ringStatus(trackFlagState, activeTrackVehicles, lapLabel != null);
@@ -843,32 +699,38 @@ export function TrackRing({
             patternId={patternId}
             lightMode={lightMode}
           />
-          {showPitProjection && pitWindow && <RingPitWindow cx={CX} cy={CY} r={RING_RADIUS} scale={scale} {...pitWindow} />}
-          {measure && (
-            <RingGapMeasure cx={CX} cy={CY} r={RING_RADIUS} scale={scale} lightMode={lightMode} {...measure} />
-          )}
-          <RingCardinalDirections
-            cx={CX}
-            cy={CY}
-            rotationDeg={circuitGeom?.rotation ?? 0}
-            lightMode={lightMode}
-          />
-          <RingCars
-            cars={carLayout}
-            gapText={gapText}
-            driverByNumber={driverByNumber}
+          <MotionRingLayer
+            motionEnabled={carMotionEnabled}
+            seed={visual}
+            computeAt={computeVisualAt}
+            scale={scale}
             focusDriver={focusDriver}
-            highlightDrivers={highlightDrivers}
-            pulseDrivers={pulseDrivers}
-            battlingDrivers={battlingDrivers}
-            activeCompounds={activeCompounds}
-            safetyCarSirenOn={safetyCarSirenOn}
+            showPitProjection={showPitProjection}
             lightMode={lightMode}
-            showAcronym={showAcronym}
-            showNumberInside={showNumberInside}
-            onSelectDriver={onSelectDriver}
-            onHoverDriver={setHoverDriver}
-          />
+            cars={{
+              cars: visual.carLayout,
+              gapText,
+              driverByNumber,
+              focusDriver,
+              highlightDrivers: visual.highlightDrivers,
+              pulseDrivers,
+              battlingDrivers,
+              activeCompounds,
+              safetyCarSirenOn,
+              lightMode,
+              showAcronym,
+              showNumberInside,
+              onSelectDriver,
+              onHoverDriver: setHoverDriver,
+            }}
+          >
+            <RingCardinalDirections
+              cx={CX}
+              cy={CY}
+              rotationDeg={circuitGeom?.rotation ?? 0}
+              lightMode={lightMode}
+            />
+          </MotionRingLayer>
         </g>
       </svg>
 

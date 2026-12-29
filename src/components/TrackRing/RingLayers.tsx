@@ -45,7 +45,8 @@ import {
   type RingScale,
 } from "./ringModel";
 
-const RING_WIDTH = 14;
+export const RING_TRACK_WIDTH = 14;
+const RING_WIDTH = RING_TRACK_WIDTH;
 const PIT_WIDTH = 6;
 const FONT = "Inter, sans-serif";
 const MONO = FONT_FAMILIES.mono.join(", ");
@@ -886,6 +887,7 @@ export function RingPitWindow({
     <g pointerEvents="none" data-testid="ring-pit-window">
       {!inPit && (
         <path
+          data-part="behind"
           d={timeArc(scale, cx, cy, r, behindTf, carTf)}
           fill="none"
           stroke={PIT_WINDOW_COLOR}
@@ -895,6 +897,7 @@ export function RingPitWindow({
       )}
       {aheadTf !== null && (
         <path
+          data-part="ahead"
           d={timeArc(scale, cx, cy, r, carTf, aheadTf)}
           fill="none"
           stroke={PIT_WINDOW_COLOR}
@@ -908,7 +911,7 @@ export function RingPitWindow({
         const b = ringPoint(cx, cy, r + bandW / 2, d);
         const t = ringPoint(cx, cy, r + bandW / 2 + 6, d);
         return (
-          <g key={condition}>
+          <g key={condition} data-marker={condition}>
             <line
               x1={a.x}
               y1={a.y}
@@ -934,8 +937,17 @@ export function RingPitWindow({
           </g>
         );
       })}
-      <circle cx={ghost.x} cy={ghost.y} r={7} fill="none" stroke="#ffffff" strokeWidth={1.6} strokeDasharray="2.5 2" />
-      <g fontFamily={FONT} textAnchor="middle">
+      <circle
+        data-part="ghost"
+        cx={ghost.x}
+        cy={ghost.y}
+        r={7}
+        fill="none"
+        stroke="#ffffff"
+        strokeWidth={1.6}
+        strokeDasharray="2.5 2"
+      />
+      <g data-part="tag" fontFamily={FONT} textAnchor="middle">
         <rect
           x={tag.x - tagHalfW}
           y={tag.y - 9}
@@ -945,10 +957,25 @@ export function RingPitWindow({
           fill={PIT_WINDOW_COLOR}
           fillOpacity={0.9}
         />
-        <text x={tag.x} y={tag.y - 2.5} fontSize={6.5} fontWeight="900" fill="#ffffff" dominantBaseline="middle">
+        <text
+          data-part="tag-title"
+          x={tag.x}
+          y={tag.y - 2.5}
+          fontSize={6.5}
+          fontWeight="900"
+          fill="#ffffff"
+          dominantBaseline="middle"
+        >
           {inPit ? `REJOIN P${position}` : `PIT → P${position}`}
         </text>
-        <text x={tag.x} y={tag.y + 4.5} fontSize={5.5} fill="#f3e8ff" dominantBaseline="middle">
+        <text
+          data-part="tag-loss"
+          x={tag.x}
+          y={tag.y + 4.5}
+          fontSize={5.5}
+          fill="#f3e8ff"
+          dominantBaseline="middle"
+        >
           −{lossS.toFixed(1)}s
         </text>
       </g>
@@ -977,8 +1004,16 @@ export function RingGapMeasure({
   const w = text.length * 5 + 10;
   return (
     <g pointerEvents="none" data-testid="ring-gap-measure">
-      <path d={timeArc(scale, cx, cy, arcR, a, b)} fill="none" stroke={fg} strokeWidth={2.2} strokeLinecap="round" />
+      <path
+        data-part="arc"
+        d={timeArc(scale, cx, cy, arcR, a, b)}
+        fill="none"
+        stroke={fg}
+        strokeWidth={2.2}
+        strokeLinecap="round"
+      />
       <rect
+        data-part="bubble"
         x={bubble.x - w / 2}
         y={bubble.y - 8}
         width={w}
@@ -989,6 +1024,7 @@ export function RingGapMeasure({
         strokeWidth={0.9}
       />
       <text
+        data-part="label"
         x={bubble.x}
         y={bubble.y + 0.5}
         textAnchor="middle"
@@ -1082,6 +1118,7 @@ function RingCarMarker({
 
   return (
     <g
+      data-ring-driver={num}
       opacity={dimmed ? (highlightDrivers?.size ? 0.3 : 0.4) : 1}
       onClick={() => {
         trackEvent("trackmap_driver_selected", { driver_number: num, view: "ring" });
@@ -1093,8 +1130,15 @@ function RingCarMarker({
     >
       {showAcronym && (
         <>
-          <line {...car.leader} stroke={color} strokeWidth={focused ? 1.2 : 0.8} strokeOpacity={0.55} />
+          <line
+            data-ring-leader=""
+            {...car.leader}
+            stroke={color}
+            strokeWidth={focused ? 1.2 : 0.8}
+            strokeOpacity={0.55}
+          />
           <g
+            data-ring-label=""
             data-pit-scaled={car.inPit && !special ? "true" : undefined}
             transform={
               car.inPit && !special
@@ -1103,6 +1147,7 @@ function RingCarMarker({
             }
           >
             <rect
+              data-ring-label-box=""
               x={boxX}
               y={boxY}
               width={boxW}
@@ -1113,6 +1158,7 @@ function RingCarMarker({
               strokeWidth={focused ? 1.4 : 0.6}
             />
             <text
+              data-ring-label-name=""
               x={car.labelX}
               y={boxY + 7}
               textAnchor="middle"
@@ -1127,6 +1173,7 @@ function RingCarMarker({
             </text>
             {gap && (
               <text
+                data-ring-label-gap=""
                 x={car.labelX}
                 y={boxY + 15.5}
                 textAnchor="middle"
@@ -1143,7 +1190,7 @@ function RingCarMarker({
           </g>
         </>
       )}
-      <g transform={`translate(${car.x.toFixed(1)},${car.y.toFixed(1)})`}>
+      <g data-ring-dot="" transform={`translate(${car.x.toFixed(1)},${car.y.toFixed(1)})`}>
         {battlingDrivers?.has(num) && !pulsing && (
           <circle
             r={focused ? 12 : 9}
